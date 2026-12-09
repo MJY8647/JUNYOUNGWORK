@@ -86,7 +86,27 @@ local function setChaseCam(on: boolean)
 	else
 		camera.CameraType = Enum.CameraType.Custom
 		camera.FieldOfView = 70
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			camera.CameraSubject = humanoid
+		end
 	end
+end
+
+-- 캐릭터가 새로 나올 때마다(첫 접속·리스폰) 카메라가 캐릭터를 보게 해요
+local function focusCharacter(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid or not humanoid:IsA("Humanoid") or chaseCam then
+		return
+	end
+	camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
+	camera.CameraSubject = humanoid
+end
+player.CharacterAdded:Connect(focusCharacter)
+if player.Character then
+	task.spawn(focusCharacter, player.Character)
 end
 
 -- 상태

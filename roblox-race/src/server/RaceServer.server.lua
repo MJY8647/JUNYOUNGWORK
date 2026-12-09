@@ -18,17 +18,32 @@ local Modes = Config.Modes
 local Tags = Config.Tags
 
 print("[스노우 루프 레이스] 서버 시작")
-CourseBuilder.Build()
-Obstacles.Start()
-print("[스노우 루프 레이스] 맵 준비 완료. 로비에서 기다리면 경기가 시작돼요")
 
--- 클라이언트와 통신할 RemoteEvent
+-- 캐릭터는 항상 자동으로 나오게 (Studio 설정이 꺼져 있어도 켜요)
+Players.CharacterAutoLoads = true
+
+-- 클라이언트와 통신할 RemoteEvent (맵보다 먼저 만들어서, 맵에 문제가 있어도 화면 UI는 떠요)
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
 remotes.Parent = ReplicatedStorage
 local raceState = Instance.new("RemoteEvent")
 raceState.Name = "RaceState"
 raceState.Parent = remotes
+
+-- 맵 준비. 여기서 오류가 나도 게임 진행은 멈추지 않고 Output에 이유를 남겨요
+local mapOk, mapErr = pcall(function()
+	CourseBuilder.Build()
+end)
+if not mapOk then
+	warn("[스노우 루프 레이스] 맵 준비 오류: " .. tostring(mapErr))
+end
+local obstaclesOk, obstaclesErr = pcall(function()
+	Obstacles.Start()
+end)
+if not obstaclesOk then
+	warn("[스노우 루프 레이스] 장애물 준비 오류: " .. tostring(obstaclesErr))
+end
+print("[스노우 루프 레이스] 맵 준비 완료. 로비에서 기다리면 경기가 시작돼요")
 
 -- 팀 만들기
 local teamObjects: { Team } = {}
@@ -284,11 +299,29 @@ local function onCharacterAdded(player: Player, character: Model)
 	end
 end
 
+-- 몇 초가 지나도 캐릭터가 없으면 직접 불러와요
+local function ensureCharacter(player: Player)
+	task.delay(3, function()
+		if player.Parent and not player.Character then
+			warn("[스노우 루프 레이스] " .. player.Name .. " 캐릭터가 안 보여서 다시 불러와요")
+			local p: any = player
+			if not pcall(function()
+				p:LoadCharacterAsync()
+			end) then
+				pcall(function()
+					p:LoadCharacter()
+				end)
+			end
+		end
+	end)
+end
+
 Players.PlayerAdded:Connect(function(player)
 	setupLeaderstats(player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, character)
 	end)
+	ensureCharacter(player)
 end)
 
 Players.PlayerRemoving:Connect(function(player)
@@ -305,6 +338,7 @@ for _, player in Players:GetPlayers() do
 	if player.Character then
 		task.spawn(onCharacterAdded, player, player.Character)
 	end
+	ensureCharacter(player)
 end
 
 ---------------------------------------------------------------------
