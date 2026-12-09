@@ -65,22 +65,27 @@ local function attach(model: Model, root: BasePart, name: string, size: Vector3,
 	return p
 end
 
--- 루돌프 한 마리 (base = 몸통 가운데 기준)
-local function buildDeer(model: Model, root: BasePart, base: CFrame)
-	attach(model, root, "DeerBody", Vector3.new(2.6, 2.6, 5.6), base, BROWN)
-	attach(model, root, "DeerNeck", Vector3.new(1.2, 2.4, 1.2), base * CFrame.new(0, 1.4, -2.6) * CFrame.Angles(math.rad(25), 0, 0), BROWN)
-	attach(model, root, "DeerHead", Vector3.new(1.6, 1.6, 2.4), base * CFrame.new(0, 2.6, -3.6), BROWN)
-	local nose = attach(model, root, "DeerNose", Vector3.new(0.9, 0.9, 0.9), base * CFrame.new(0, 2.4, -4.9), RED, Enum.Material.Neon, Enum.PartType.Ball)
+-- 루돌프 한 마리 (base = 몸통 가운데 기준, k = 크기 배율)
+local function buildDeer(model: Model, root: BasePart, base: CFrame, k: number?)
+	local scale = k or 1
+	local function at(name: string, size: Vector3, rel: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+		local cf = base * CFrame.new(rel.Position * scale) * rel.Rotation
+		return attach(model, root, name, size * scale, cf, color, material, shape)
+	end
+	at("DeerBody", Vector3.new(2.6, 2.6, 5.6), CFrame.new(), BROWN)
+	at("DeerNeck", Vector3.new(1.2, 2.4, 1.2), CFrame.new(0, 1.4, -2.6) * CFrame.Angles(math.rad(25), 0, 0), BROWN)
+	at("DeerHead", Vector3.new(1.6, 1.6, 2.4), CFrame.new(0, 2.6, -3.6), BROWN)
+	local nose = at("DeerNose", Vector3.new(0.9, 0.9, 0.9), CFrame.new(0, 2.4, -4.9), RED, Enum.Material.Neon, Enum.PartType.Ball)
 	local glow = Instance.new("PointLight")
 	glow.Color = RED
 	glow.Range = 12
 	glow.Parent = nose
 	for _, sx in { -1, 1 } do
-		attach(model, root, "DeerAntler", Vector3.new(0.3, 2.2, 0.3), base * CFrame.new(sx * 0.6, 4, -3.4) * CFrame.Angles(0, 0, math.rad(-sx * 25)), DARK)
-		attach(model, root, "DeerAntlerTip", Vector3.new(0.3, 1.2, 0.3), base * CFrame.new(sx * 1.2, 4.6, -3.2) * CFrame.Angles(math.rad(30), 0, math.rad(-sx * 50)), DARK)
+		at("DeerAntler", Vector3.new(0.3, 2.2, 0.3), CFrame.new(sx * 0.6, 4, -3.4) * CFrame.Angles(0, 0, math.rad(-sx * 25)), DARK)
+		at("DeerAntlerTip", Vector3.new(0.3, 1.2, 0.3), CFrame.new(sx * 1.2, 4.6, -3.2) * CFrame.Angles(math.rad(30), 0, math.rad(-sx * 50)), DARK)
 		-- 날아가는 자세: 다리를 앞뒤로 뻗어요
-		attach(model, root, "DeerLegFront", Vector3.new(0.6, 2.6, 0.6), base * CFrame.new(sx * 0.8, -1.4, -2.4) * CFrame.Angles(math.rad(60), 0, 0), BROWN)
-		attach(model, root, "DeerLegBack", Vector3.new(0.6, 2.6, 0.6), base * CFrame.new(sx * 0.8, -1.4, 2.2) * CFrame.Angles(math.rad(-60), 0, 0), BROWN)
+		at("DeerLegFront", Vector3.new(0.6, 2.6, 0.6), CFrame.new(sx * 0.8, -1.4, -2.4) * CFrame.Angles(math.rad(60), 0, 0), BROWN)
+		at("DeerLegBack", Vector3.new(0.6, 2.6, 0.6), CFrame.new(sx * 0.8, -1.4, 2.2) * CFrame.Angles(math.rad(-60), 0, 0), BROWN)
 	end
 	-- 반짝이 꼬리
 	local body = model:FindFirstChild("DeerBody")
@@ -91,13 +96,34 @@ local function buildDeer(model: Model, root: BasePart, base: CFrame)
 		sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		sparkle.Color = ColorSequence.new(GOLD)
 		sparkle.LightEmission = 1
-		sparkle.Size = NumberSequence.new(0.5, 0)
+		sparkle.Size = NumberSequence.new(0.5 * scale, 0)
 		sparkle.Lifetime = NumberRange.new(0.6, 1)
 		sparkle.Rate = 40
 		sparkle.Speed = NumberRange.new(1, 3)
 		sparkle.SpreadAngle = Vector2.new(40, 40)
 		sparkle.Parent = att
 	end
+end
+
+-- 방울을 먹으면 작은 루돌프가 어깨 옆에서 같이 날아요 (이륙할 때까지, 다른 사람에게도 보여요)
+local function clearBuddy(player: Player)
+	local character = player.Character
+	local old = character and character:FindFirstChild("DeerBuddy")
+	if old then
+		old:Destroy()
+	end
+end
+
+local function addBuddy(player: Player)
+	local root = getRoot(player)
+	if not root then
+		return
+	end
+	clearBuddy(player)
+	local model = Instance.new("Model")
+	model.Name = "DeerBuddy"
+	buildDeer(model, root, CFrame.new(3.4, 2.2, 0.6), 0.42)
+	model.Parent = player.Character
 end
 
 local function mountReindeer(player: Player)
@@ -144,6 +170,7 @@ function Reindeer.Start()
 		local player = playerFromHit(hit)
 		if player and player:GetAttribute("Racing") == true and player:GetAttribute("HasReindeer") ~= true then
 			player:SetAttribute("HasReindeer", true)
+			addBuddy(player)
 		end
 	end
 	local function hook(inst: Instance)
@@ -162,6 +189,7 @@ function Reindeer.Start()
 		if what == "FlyStart" then
 			if player:GetAttribute("Racing") == true and player:GetAttribute("HasReindeer") == true and player:GetAttribute("Flying") ~= true then
 				player:SetAttribute("Flying", true)
+				clearBuddy(player)
 				mountReindeer(player)
 			end
 		elseif what == "Sleigh" then
@@ -188,6 +216,7 @@ function Reindeer.Reset(player: Player)
 	player:SetAttribute("HasSleigh", false)
 	player:SetAttribute("Flying", false)
 	clearMount(player)
+	clearBuddy(player)
 end
 
 return Reindeer

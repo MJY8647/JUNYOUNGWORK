@@ -12,6 +12,20 @@ Config.MinPlayersForRace = 2 -- 이보다 적으면 혼자 타임어택
 Config.MinPlayersForTeam = 4 -- 이 인원 이상이면 팀전이 번갈아 나와요
 Config.MaxRacers = 8
 
+-- 로비: 모두 '준비 완료'를 누르면 ReadyCountdown초 뒤 출발
+-- (2명 이상이 준비했고 절반 이상이 준비한 채로 ReadyTimeout초가 지나면, 준비한 사람끼리 먼저 출발해요: 잠수 방지)
+Config.ReadyCountdown = 5
+Config.ReadyTimeout = 30
+Config.PartyMax = 8 -- 파티(우리끼리 방) 최대 인원
+
+-- 배경음악: Studio에서 음악 파일을 올리고 받은 번호(애셋 ID)를 넣어요. 비어 있으면 음악 없이 진행돼요
+Config.Music = {
+	Lobby = "", -- 예: "rbxassetid://1234567890"  (SnowRoofRace-로비.ogg)
+	Race = "", -- (SnowRoofRace-레이스.ogg)
+	Sky = "", -- 루돌프 비행 중 (SnowRoofRace-하늘길.ogg)
+}
+Config.MusicVolume = 0.45
+
 -- 시간 (초)
 Config.IntermissionTime = 15
 Config.CountdownTime = 3

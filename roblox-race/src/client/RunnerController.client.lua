@@ -129,6 +129,40 @@ hintLabel.Text = "← 밀어서 길을 고르세요 →"
 hintLabel.Visible = false
 hintLabel.Parent = hintGui
 
+-- 알림(방울·썰매·고리)은 갈림길 안내와 따로 띄워요 (예전엔 갈림길 안내가 알림을 바로 지워 버렸어요)
+local flashLabel = hintLabel:Clone()
+flashLabel.Name = "Flash"
+flashLabel.Position = UDim2.fromScale(0.5, 0.26)
+flashLabel.Size = UDim2.fromScale(0.86, 0.09)
+flashLabel.Text = ""
+flashLabel.Parent = hintGui
+
+-- 루돌프 상태 표시 (방울을 먹은 뒤 이륙할 때까지 계속 떠 있어요)
+local deerChip = Instance.new("TextLabel")
+deerChip.Name = "DeerChip"
+deerChip.AnchorPoint = Vector2.new(0.5, 1)
+deerChip.Position = UDim2.fromScale(0.5, 0.96)
+deerChip.Size = UDim2.fromScale(0.62, 0.065)
+deerChip.BackgroundColor3 = Color3.fromRGB(170, 30, 36)
+deerChip.BackgroundTransparency = 0.1
+deerChip.TextColor3 = Color3.fromRGB(255, 240, 200)
+deerChip.Font = Enum.Font.GothamBold
+deerChip.TextScaled = true
+deerChip.Text = "🦌 루돌프 탑승권! 빨간 발판에서 하늘로 날아요"
+deerChip.Visible = false
+deerChip.Parent = hintGui
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 12)
+	c.Parent = deerChip
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.Parent = deerChip
+end
+
 -- 상태
 local autoRun = false
 local lane = 0
@@ -149,11 +183,20 @@ local function getHumanoid(): (Humanoid?, BasePart?)
 	return nil, nil
 end
 
+-- 갈림길이 가까우면 한 번 밀면 바로 그 쪽 길로 가요
+-- (예전엔 왼쪽 줄에서 오른쪽으로 밀면 가운데 줄이 돼서 가운데 굴뚝에 막혔어요)
+local nearSplit = false
+local bellHinted = false
+local padHinted = false
 local function changeLane(delta: number)
 	if not autoRun then
 		return
 	end
-	lane = math.clamp(lane + delta, -1, 1)
+	if nearSplit then
+		lane = if delta > 0 then 1 else -1
+	else
+		lane = math.clamp(lane + delta, -1, 1)
+	end
 end
 
 local isFlying: () -> boolean = function()
@@ -206,6 +249,8 @@ local function startAutoRun()
 	end
 	autoRun = true
 	usedDoubleJump = false
+	bellHinted = false
+	padHinted = false
 	player:SetAttribute("AutoRun", true)
 	setDefaultControls(false)
 end
@@ -216,6 +261,8 @@ local function stopAutoRun(restoreControls: boolean)
 		endFlightHook()
 	end
 	hintLabel.Visible = false
+	flashLabel.Visible = false
+	deerChip.Visible = false
 	player:SetAttribute("AutoRun", false)
 	local humanoid = getHumanoid()
 	if humanoid then
@@ -337,23 +384,47 @@ local function skyAt(dist: number): (Vector3, Vector3)
 end
 
 -- 화면 가운데 큰 알림 (방울·썰매·고리)
-local function flash(text: string, color: Color3?)
-	hintLabel.Text = text
-	hintLabel.TextColor3 = color or Color3.fromRGB(255, 236, 120)
-	hintLabel.Visible = true
-	local token = text
-	task.delay(1.6, function()
-		if hintLabel.Text == token then
-			hintLabel.Visible = false
+local flashToken = 0
+local function flash(text: string, color: Color3?, seconds: number?)
+	flashToken += 1
+	local token = flashToken
+	flashLabel.Text = text
+	flashLabel.TextColor3 = color or Color3.fromRGB(255, 236, 120)
+	flashLabel.Visible = true
+	task.delay(seconds or 2.2, function()
+		if flashToken == token then
+			flashLabel.Visible = false
 		end
 	end)
 end
 
+local function updateDeerChip()
+	deerChip.Visible = autoRun and player:GetAttribute("HasReindeer") == true and player:GetAttribute("Flying") ~= true
+end
 player:GetAttributeChangedSignal("HasReindeer"):Connect(function()
 	if player:GetAttribute("HasReindeer") == true then
-		flash("루돌프 방울 획득! 썰매 발판에서 하늘로!", Color3.fromRGB(255, 120, 120))
+		flash("🔔 루돌프 방울 획득! 12구간 빨간 발판에서 하늘로!", Color3.fromRGB(255, 140, 140), 3)
 	end
+	updateDeerChip()
 end)
+player:GetAttributeChangedSignal("Flying"):Connect(updateDeerChip)
+
+-- 방울 위치 안내: 방울 앞 90칸쯤에서 한 번, 빨간 발판을 방울 없이 지나면 한 번
+local bellParts: { BasePart } = {}
+local function loadBells()
+	if #bellParts > 0 then
+		return
+	end
+	local course = workspace:FindFirstChild("Course")
+	if not course then
+		return
+	end
+	for _, d in course:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "ReindeerBell" then
+			table.insert(bellParts, d)
+		end
+	end
+end
 
 local function startFlight()
 	if flying or not loadSky() then
@@ -491,13 +562,29 @@ RunService.RenderStepped:Connect(function(dt: number)
 		return
 	end
 	-- 방울이 있으면 썰매 발판 위에서 하늘로
-	if player:GetAttribute("HasReindeer") == true and loadSky() then
+	local hasDeer = player:GetAttribute("HasReindeer") == true
+	if loadSky() then
 		for _, pad in sky.pads do
 			local d = root.Position - pad.Position
 			local lp = pad.CFrame:PointToObjectSpace(root.Position)
 			if math.abs(lp.X) < pad.Size.X / 2 + 1 and math.abs(lp.Z) < pad.Size.Z / 2 + 1 and d.Y > -1 and d.Y < 7 then
-				startFlight()
-				return
+				if hasDeer then
+					startFlight()
+					return
+				elseif not padHinted then
+					padHinted = true
+					flash("방울이 없어서 못 날아요! (10구간 오른쪽 줄 방울)", Color3.fromRGB(200, 210, 230), 3)
+				end
+			end
+		end
+	end
+	if not hasDeer and not bellHinted then
+		loadBells()
+		for _, bell in bellParts do
+			local d = bell.Position - root.Position
+			if d.Magnitude < 90 and d.Magnitude > 20 and math.abs(d.Y) < 20 then
+				bellHinted = true
+				flash("🔔 루돌프 방울이 오른쪽 줄에! 밀어서 오른쪽으로 →", Color3.fromRGB(255, 220, 110), 3.5)
 			end
 		end
 	end
@@ -508,10 +595,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6, steerState, dt)
 	hint = steer.segment
 	humanoid:Move(Vector3.new(steer.dx, 0, steer.dz), false)
-	-- 앞 40칸 안에 갈림길이 있는데 가운데 줄이면 안내
-	local _, _, _, _, splitAhead = PathFollow.PointAt(points, cum, steer.distance + 40)
-	local _, _, _, _, splitNear = PathFollow.PointAt(points, cum, steer.distance + 12)
-	hintLabel.Visible = lane == 0 and (splitAhead or splitNear)
+	-- 앞 50칸 안에 갈림길이 있는데 가운데 줄이면 안내
+	local _, _, _, _, splitAhead = PathFollow.PointAt(points, cum, steer.distance + 50)
+	local _, _, _, _, splitMid = PathFollow.PointAt(points, cum, steer.distance + 25)
+	local _, _, _, _, splitNear = PathFollow.PointAt(points, cum, steer.distance + 6)
+	local _, _, _, _, splitHere = PathFollow.PointAt(points, cum, steer.distance)
+	nearSplit = splitAhead or splitMid or splitNear or splitHere
+	hintLabel.Visible = lane == 0 and nearSplit
 	local _, _, fx, fz = PathFollow.PointAt(points, cum, steer.distance + 8)
 	camForward = camForward:Lerp(Vector3.new(fx, 0, fz), 0.08)
 end)

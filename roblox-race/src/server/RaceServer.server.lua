@@ -1,5 +1,5 @@
 --!strict
--- 레이스 진행: 대기 → 카운트다운 → 레이스 → 결과 → 다시 대기
+-- 레이스 진행: 로비(준비 완료) → 카운트다운 → 레이스 → 결과 → 다시 로비
 -- 모드: 혼자면 타임어택, 2명 이상이면 개인전, 4명 이상이면 개인전/팀전 번갈아
 
 local CollectionService = game:GetService("CollectionService")
@@ -13,6 +13,7 @@ local Scoring = require(ReplicatedStorage.Shared.Scoring)
 local CourseBuilder = require(script.Parent.CourseBuilder)
 local Obstacles = require(script.Parent.Obstacles)
 local Reindeer = require(script.Parent.Reindeer)
+local Lobby = require(script.Parent.Lobby)
 
 local States = Config.States
 local Modes = Config.Modes
@@ -44,13 +45,19 @@ end)
 if not reindeerOk then
 	warn("[스노우 루프 레이스] 루돌프 준비 오류: " .. tostring(reindeerErr))
 end
+local lobbyOk, lobbyErr = pcall(function()
+	Lobby.Start()
+end)
+if not lobbyOk then
+	warn("[스노우 루프 레이스] 로비 준비 오류: " .. tostring(lobbyErr))
+end
 local obstaclesOk, obstaclesErr = pcall(function()
 	Obstacles.Start()
 end)
 if not obstaclesOk then
 	warn("[스노우 루프 레이스] 장애물 준비 오류: " .. tostring(obstaclesErr))
 end
-print("[스노우 루프 레이스] 맵 준비 완료. 로비에서 기다리면 경기가 시작돼요")
+print("[스노우 루프 레이스] 맵 준비 완료. 로비에서 '준비 완료'를 누르면 경기가 시작돼요")
 
 -- 팀 만들기
 local teamObjects: { Team } = {}
@@ -361,17 +368,6 @@ local function chooseMode(count: number): string
 	return Modes.Solo
 end
 
-local function readyPlayers(): { Player }
-	local list = {}
-	for _, player in Players:GetPlayers() do
-		local humanoid = getHumanoid(player)
-		if humanoid and humanoid.Health > 0 then
-			table.insert(list, player)
-		end
-	end
-	return list
-end
-
 local function shuffle<T>(list: { T })
 	for i = #list, 2, -1 do
 		local j = math.random(1, i)
@@ -379,21 +375,7 @@ local function shuffle<T>(list: { T })
 	end
 end
 
-local function intermission()
-	while #readyPlayers() == 0 do
-		broadcast(States.Waiting, {})
-		task.wait(1)
-	end
-	local endsAt = now() + Config.IntermissionTime
-	broadcast(States.Intermission, {
-		endsAt = endsAt,
-		mode = chooseMode(#readyPlayers()),
-	})
-	task.wait(Config.IntermissionTime)
-end
-
-local function startRace(): boolean
-	local players = readyPlayers()
+local function startRace(players: { Player }): boolean
 	if #players == 0 then
 		return false
 	end
@@ -548,6 +530,7 @@ local function showResults()
 	for player in racers do
 		if player.Parent then
 			player:SetAttribute("Racing", false)
+			Lobby.ClearReady(player)
 			Reindeer.Reset(player)
 			player.Team = nil
 			player.Neutral = true
@@ -559,8 +542,8 @@ local function showResults()
 end
 
 while true do
-	intermission()
-	if startRace() then
+	local ready = Lobby.WaitForStart(broadcast, chooseMode)
+	if startRace(ready) then
 		waitForRaceEnd()
 		showResults()
 		roundNumber += 1

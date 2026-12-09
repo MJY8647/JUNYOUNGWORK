@@ -225,9 +225,9 @@ end
 
 local handlers: { [string]: (any) -> () } = {}
 
-handlers[States.Waiting] = function()
+handlers[States.Waiting] = function(data)
 	resetTimers()
-	bannerText.Text = "친구를 기다리는 중..."
+	bannerText.Text = if data and data.text then data.text else "친구를 기다리는 중..."
 	timer.Text = ""
 end
 
@@ -338,7 +338,7 @@ RunService.RenderStepped:Connect(function()
 	local t = now()
 	if intermissionEndsAt then
 		local left = math.max(0, math.ceil(intermissionEndsAt - t))
-		bannerText.Text = "다음 경기: " .. modeLabel(intermissionMode) .. " · " .. left .. "초"
+		bannerText.Text = "모두 준비! " .. modeLabel(intermissionMode) .. " " .. left .. "초 뒤 출발"
 	end
 	if raceStartedAt then
 		if myFinishTime then

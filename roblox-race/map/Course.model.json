@@ -2664,7 +2664,99 @@
             ]
            ]
           },
-          "Text": "스노우 루프 레이스\n잠시 후 경기가 시작돼요!",
+          "Text": "스노우 루프 레이스\n모두 '준비 완료'를 누르면 출발해요!",
+          "TextColor3": {
+           "Color3": [
+            0.9412,
+            0.9647,
+            0.9882
+           ]
+          },
+          "TextScaled": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "className": "Part",
+     "name": "Sign",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         41.5,
+         10.0,
+         0.0
+        ],
+        "orientation": [
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          0.0,
+          1.0,
+          -0.0
+         ],
+         [
+          -1.0,
+          0.0,
+          -0.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        0.4314,
+        0.2902,
+        0.1882
+       ]
+      },
+      "Material": "Wood",
+      "Size": {
+       "Vector3": [
+        26.0,
+        12.0,
+        0.5
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     },
+     "children": [
+      {
+       "className": "SurfaceGui",
+       "name": "SurfaceGui",
+       "properties": {
+        "Face": "Front"
+       },
+       "children": [
+        {
+         "className": "TextLabel",
+         "name": "TextLabel",
+         "properties": {
+          "BackgroundTransparency": 1,
+          "Font": "GothamBold",
+          "Size": {
+           "UDim2": [
+            [
+             1,
+             0
+            ],
+            [
+             1,
+             0
+            ]
+           ]
+          },
+          "Text": "🦌 루돌프 하늘길\n① 10구간 오른쪽 줄 '방울'을 먹고\n② 12구간 빨간 발판에 올라타면\n③ 하늘 지름길! 중간에 썰매도 있어요",
           "TextColor3": {
            "Color3": [
             0.9412,
@@ -24897,13 +24989,13 @@
         "position": [
          97.0,
          52.0,
-         247.5
+         249.5
         ],
         "orientation": [
          [
-          -1.0,
+          -0.707107,
           0.0,
-          0.0
+          -0.707107
          ],
          [
           0.0,
@@ -24911,9 +25003,9 @@
           0.0
          ],
          [
+          0.707107,
           0.0,
-          0.0,
-          -1.0
+          -0.707107
          ]
         ]
        }
@@ -24929,9 +25021,9 @@
       "Material": "Brick",
       "Size": {
        "Vector3": [
-        7.0,
+        6.0,
         12.0,
-        7.0
+        6.0
        ]
       },
       "TopSurface": "Smooth",
@@ -24949,13 +25041,13 @@
         "position": [
          97.0,
          58.3,
-         247.5
+         249.5
         ],
         "orientation": [
          [
-          -1.0,
+          -0.707107,
           0.0,
-          0.0
+          -0.707107
          ],
          [
           0.0,
@@ -24963,9 +25055,9 @@
           0.0
          ],
          [
+          0.707107,
           0.0,
-          0.0,
-          -1.0
+          -0.707107
          ]
         ]
        }
@@ -24981,9 +25073,9 @@
       "Material": "Snow",
       "Size": {
        "Vector3": [
-        7.6,
+        6.6,
         0.6,
-        7.6
+        6.6
        ]
       },
       "TopSurface": "Smooth",
@@ -25068,6 +25160,294 @@
            ]
           },
           "Text": "← 안전한 길   지름길 →",
+          "TextColor3": {
+           "Color3": [
+            0.9412,
+            0.9647,
+            0.9882
+           ]
+          },
+          "TextScaled": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "className": "Part",
+     "name": "SplitGuide",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         105.0,
+         47.06,
+         238.5
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          -1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        0.4706,
+        0.7843,
+        1.0
+       ]
+      },
+      "Material": "Neon",
+      "Size": {
+       "Vector3": [
+        2.4,
+        0.12,
+        11.0
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     }
+    },
+    {
+     "className": "Part",
+     "name": "Sign",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         106.0,
+         53.0,
+         243.0
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          -0.0
+         ],
+         [
+          -0.0,
+          1.0,
+          -0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        0.4314,
+        0.2902,
+        0.1882
+       ]
+      },
+      "Material": "Wood",
+      "Size": {
+       "Vector3": [
+        8.0,
+        2.4,
+        0.4
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     },
+     "children": [
+      {
+       "className": "SurfaceGui",
+       "name": "SurfaceGui",
+       "properties": {
+        "Face": "Front"
+       },
+       "children": [
+        {
+         "className": "TextLabel",
+         "name": "TextLabel",
+         "properties": {
+          "BackgroundTransparency": 1,
+          "Font": "GothamBold",
+          "Size": {
+           "UDim2": [
+            [
+             1,
+             0
+            ],
+            [
+             1,
+             0
+            ]
+           ]
+          },
+          "Text": "← 안전",
+          "TextColor3": {
+           "Color3": [
+            0.9412,
+            0.9647,
+            0.9882
+           ]
+          },
+          "TextScaled": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "className": "Part",
+     "name": "SplitGuide",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         89.0,
+         47.06,
+         238.5
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          -1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        1.0,
+        0.8039,
+        0.3529
+       ]
+      },
+      "Material": "Neon",
+      "Size": {
+       "Vector3": [
+        2.4,
+        0.12,
+        11.0
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     }
+    },
+    {
+     "className": "Part",
+     "name": "Sign",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         88.0,
+         53.0,
+         243.0
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          -0.0
+         ],
+         [
+          -0.0,
+          1.0,
+          -0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        0.4314,
+        0.2902,
+        0.1882
+       ]
+      },
+      "Material": "Wood",
+      "Size": {
+       "Vector3": [
+        8.0,
+        2.4,
+        0.4
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     },
+     "children": [
+      {
+       "className": "SurfaceGui",
+       "name": "SurfaceGui",
+       "properties": {
+        "Face": "Front"
+       },
+       "children": [
+        {
+         "className": "TextLabel",
+         "name": "TextLabel",
+         "properties": {
+          "BackgroundTransparency": 1,
+          "Font": "GothamBold",
+          "Size": {
+           "UDim2": [
+            [
+             1,
+             0
+            ],
+            [
+             1,
+             0
+            ]
+           ]
+          },
+          "Text": "지름길 →",
           "TextColor3": {
            "Color3": [
             0.9412,
@@ -54519,9 +54899,9 @@
       "Shape": "Ball",
       "Size": {
        "Vector3": [
-        2.6,
-        2.6,
-        2.6
+        3.6,
+        3.6,
+        3.6
        ]
       },
       "TopSurface": "Smooth",
@@ -54535,6 +54915,7 @@
        "className": "PointLight",
        "name": "PointLight",
        "properties": {
+        "Brightness": 3,
         "Color": {
          "Color3": [
           1.0,
@@ -54542,7 +54923,20 @@
           0.3529
          ]
         },
-        "Range": 14
+        "Range": 24
+       }
+      },
+      {
+       "className": "Sparkles",
+       "name": "Sparkles",
+       "properties": {
+        "SparkleColor": {
+         "Color3": [
+          1.0,
+          0.8039,
+          0.3529
+         ]
+        }
        }
       }
      ]
@@ -54557,7 +54951,7 @@
        "CFrame": {
         "position": [
          -273.0,
-         55.2,
+         55.8,
          639.0
         ],
         "orientation": [
@@ -54590,9 +54984,9 @@
       "Material": "SmoothPlastic",
       "Size": {
        "Vector3": [
-        2.2,
-        0.8,
-        0.8
+        3.0,
+        1.0,
+        1.0
        ]
       },
       "TopSurface": "Smooth",
@@ -54609,7 +55003,7 @@
        "CFrame": {
         "position": [
          -273.0,
-         58.1,
+         59.1,
          639.0
         ],
         "orientation": [
@@ -54682,6 +55076,129 @@
             0.9412,
             0.9647,
             0.9882
+           ]
+          },
+          "TextScaled": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "className": "Part",
+     "name": "Beacon",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -273.0,
+         85.6,
+         639.0
+        ],
+        "orientation": [
+         [
+          -0.0,
+          0.0,
+          1.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          -0.0,
+          1.0,
+          -0.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "CanQuery": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "Color": {
+       "Color3": [
+        1.0,
+        0.8039,
+        0.3529
+       ]
+      },
+      "Material": "Neon",
+      "Shape": "Cylinder",
+      "Size": {
+       "Vector3": [
+        60.0,
+        2.4,
+        2.4
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0.55
+     },
+     "children": [
+      {
+       "className": "BillboardGui",
+       "name": "BeaconLabel",
+       "properties": {
+        "AlwaysOnTop": true,
+        "MaxDistance": 260,
+        "Size": {
+         "UDim2": [
+          [
+           0,
+           230
+          ],
+          [
+           0,
+           54
+          ]
+         ]
+        },
+        "StudsOffsetWorldSpace": {
+         "Vector3": [
+          0.0,
+          -20.0,
+          0.0
+         ]
+        }
+       },
+       "children": [
+        {
+         "className": "TextLabel",
+         "name": "TextLabel",
+         "properties": {
+          "BackgroundColor3": {
+           "Color3": [
+            0.6667,
+            0.1176,
+            0.1412
+           ]
+          },
+          "BackgroundTransparency": 0.15,
+          "Font": "GothamBlack",
+          "Size": {
+           "UDim2": [
+            [
+             1,
+             0
+            ],
+            [
+             1,
+             0
+            ]
+           ]
+          },
+          "Text": "🔔 루돌프 방울",
+          "TextColor3": {
+           "Color3": [
+            1.0,
+            0.9412,
+            0.7843
            ]
           },
           "TextScaled": true
@@ -60493,13 +61010,13 @@
         "position": [
          -389.0,
          56.0,
-         673.5
+         675.5
         ],
         "orientation": [
          [
-          -1.0,
+          -0.707107,
           0.0,
-          0.0
+          -0.707107
          ],
          [
           0.0,
@@ -60507,9 +61024,9 @@
           0.0
          ],
          [
+          0.707107,
           0.0,
-          0.0,
-          -1.0
+          -0.707107
          ]
         ]
        }
@@ -60525,9 +61042,9 @@
       "Material": "Brick",
       "Size": {
        "Vector3": [
-        7.0,
+        6.0,
         12.0,
-        7.0
+        6.0
        ]
       },
       "TopSurface": "Smooth",
@@ -60545,13 +61062,13 @@
         "position": [
          -389.0,
          62.3,
-         673.5
+         675.5
         ],
         "orientation": [
          [
-          -1.0,
+          -0.707107,
           0.0,
-          0.0
+          -0.707107
          ],
          [
           0.0,
@@ -60559,9 +61076,9 @@
           0.0
          ],
          [
+          0.707107,
           0.0,
-          0.0,
-          -1.0
+          -0.707107
          ]
         ]
        }
@@ -60577,9 +61094,9 @@
       "Material": "Snow",
       "Size": {
        "Vector3": [
-        7.6,
+        6.6,
         0.6,
-        7.6
+        6.6
        ]
       },
       "TopSurface": "Smooth",
@@ -60664,6 +61181,294 @@
            ]
           },
           "Text": "← 안전한 길   지름길 →",
+          "TextColor3": {
+           "Color3": [
+            0.9412,
+            0.9647,
+            0.9882
+           ]
+          },
+          "TextScaled": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "className": "Part",
+     "name": "SplitGuide",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -381.0,
+         51.06,
+         664.5
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          -1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        0.4706,
+        0.7843,
+        1.0
+       ]
+      },
+      "Material": "Neon",
+      "Size": {
+       "Vector3": [
+        2.4,
+        0.12,
+        11.0
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     }
+    },
+    {
+     "className": "Part",
+     "name": "Sign",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -380.0,
+         57.0,
+         669.0
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          -0.0
+         ],
+         [
+          -0.0,
+          1.0,
+          -0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        0.4314,
+        0.2902,
+        0.1882
+       ]
+      },
+      "Material": "Wood",
+      "Size": {
+       "Vector3": [
+        8.0,
+        2.4,
+        0.4
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     },
+     "children": [
+      {
+       "className": "SurfaceGui",
+       "name": "SurfaceGui",
+       "properties": {
+        "Face": "Front"
+       },
+       "children": [
+        {
+         "className": "TextLabel",
+         "name": "TextLabel",
+         "properties": {
+          "BackgroundTransparency": 1,
+          "Font": "GothamBold",
+          "Size": {
+           "UDim2": [
+            [
+             1,
+             0
+            ],
+            [
+             1,
+             0
+            ]
+           ]
+          },
+          "Text": "← 안전",
+          "TextColor3": {
+           "Color3": [
+            0.9412,
+            0.9647,
+            0.9882
+           ]
+          },
+          "TextScaled": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "className": "Part",
+     "name": "SplitGuide",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -397.0,
+         51.06,
+         664.5
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          -1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        1.0,
+        0.8039,
+        0.3529
+       ]
+      },
+      "Material": "Neon",
+      "Size": {
+       "Vector3": [
+        2.4,
+        0.12,
+        11.0
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     }
+    },
+    {
+     "className": "Part",
+     "name": "Sign",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -398.0,
+         57.0,
+         669.0
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          -0.0
+         ],
+         [
+          -0.0,
+          1.0,
+          -0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "Color": {
+       "Color3": [
+        0.4314,
+        0.2902,
+        0.1882
+       ]
+      },
+      "Material": "Wood",
+      "Size": {
+       "Vector3": [
+        8.0,
+        2.4,
+        0.4
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0
+     },
+     "children": [
+      {
+       "className": "SurfaceGui",
+       "name": "SurfaceGui",
+       "properties": {
+        "Face": "Front"
+       },
+       "children": [
+        {
+         "className": "TextLabel",
+         "name": "TextLabel",
+         "properties": {
+          "BackgroundTransparency": 1,
+          "Font": "GothamBold",
+          "Size": {
+           "UDim2": [
+            [
+             1,
+             0
+            ],
+            [
+             1,
+             0
+            ]
+           ]
+          },
+          "Text": "지름길 →",
           "TextColor3": {
            "Color3": [
             0.9412,
@@ -63688,6 +64493,129 @@
             0.9412,
             0.9647,
             0.9882
+           ]
+          },
+          "TextScaled": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "className": "Part",
+     "name": "Beacon",
+     "properties": {
+      "Anchored": true,
+      "BottomSurface": "Smooth",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -413.0,
+         73.9,
+         753.0
+        ],
+        "orientation": [
+         [
+          -0.0,
+          0.0,
+          1.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          -0.0,
+          1.0,
+          -0.0
+         ]
+        ]
+       }
+      },
+      "CanCollide": false,
+      "CanQuery": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "Color": {
+       "Color3": [
+        0.902,
+        0.1961,
+        0.2196
+       ]
+      },
+      "Material": "Neon",
+      "Shape": "Cylinder",
+      "Size": {
+       "Vector3": [
+        45.0,
+        2.4,
+        2.4
+       ]
+      },
+      "TopSurface": "Smooth",
+      "Transparency": 0.55
+     },
+     "children": [
+      {
+       "className": "BillboardGui",
+       "name": "BeaconLabel",
+       "properties": {
+        "AlwaysOnTop": true,
+        "MaxDistance": 260,
+        "Size": {
+         "UDim2": [
+          [
+           0,
+           230
+          ],
+          [
+           0,
+           54
+          ]
+         ]
+        },
+        "StudsOffsetWorldSpace": {
+         "Vector3": [
+          0.0,
+          -12.5,
+          0.0
+         ]
+        }
+       },
+       "children": [
+        {
+         "className": "TextLabel",
+         "name": "TextLabel",
+         "properties": {
+          "BackgroundColor3": {
+           "Color3": [
+            0.6667,
+            0.1176,
+            0.1412
+           ]
+          },
+          "BackgroundTransparency": 0.15,
+          "Font": "GothamBlack",
+          "Size": {
+           "UDim2": [
+            [
+             1,
+             0
+            ],
+            [
+             1,
+             0
+            ]
+           ]
+          },
+          "Text": "🦌 하늘길 출발",
+          "TextColor3": {
+           "Color3": [
+            1.0,
+            0.9412,
+            0.7843
            ]
           },
           "TextScaled": true

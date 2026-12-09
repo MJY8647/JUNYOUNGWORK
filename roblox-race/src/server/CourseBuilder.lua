@@ -187,7 +187,9 @@ local function buildLobby(root: Model)
 	for _, p in { Vector3.new(-24, 0, -10), Vector3.new(24, 0, -10), Vector3.new(-24, 0, 24), Vector3.new(24, 0, 24) } do
 		lamp(lobby, p)
 	end
-	sign(lobby, Config.GameName .. "\n잠시 후 경기가 시작돼요!", Vector3.new(0, 14, -41.5), Vector3.new(32, 8, 0.5), Vector3.new(0, 0, 1))
+	sign(lobby, Config.GameName .. "\n모두 '준비 완료'를 누르면 출발해요!", Vector3.new(0, 14, -41.5), Vector3.new(32, 8, 0.5), Vector3.new(0, 0, 1))
+	-- 루돌프 안내판 (오른쪽 벽)
+	sign(lobby, "🦌 루돌프 하늘길\n① 10구간 오른쪽 줄 '방울'을 먹고\n② 12구간 빨간 발판에 올라타면\n③ 하늘 지름길! 중간에 썰매도 있어요", Vector3.new(41.5, 10, 0), Vector3.new(26, 12, 0.5), Vector3.new(-1, 0, 0))
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "LobbySpawn"
@@ -583,10 +585,17 @@ local function segSplit(parent: Instance, cur: Cursor, requested: number)
 		local f = length * k / 3
 		part({ Name = "SnowPile", Size = Vector3.new(8, 3, 3), CFrame = loc(cur, -9, 1.5, f), Color = C.Snow, Material = Enum.Material.Snow, Parent = parent })
 	end
-	-- 가운데를 막는 큰 굴뚝 + 안내판
-	local wall = chimneyAt(parent, loc(cur, 0, -1, 2.5), 12, 7)
+	-- 가운데 굴뚝은 마름모(45도)로 세워서, 모서리가 달려오는 쪽을 향해요.
+	-- 고른 쪽으로 미끄러지듯 비켜 가고, 안 고르면 가운데 틈으로 떨어져요(체크포인트에서 다시 시작)
+	local wall = chimneyAt(parent, loc(cur, 0, -1, 4.5) * CFrame.Angles(0, math.rad(45), 0), 12, 6)
 	wall.Name = "SplitWall"
 	sign(parent, "← 안전한 길   지름길 →", loc(cur, 0, 14, 1).Position, Vector3.new(22, 3.5, 0.5), facingBack(cur))
+	-- 바닥 안내선: 왼쪽 하늘색(안전), 오른쪽 금색(지름길). 앞 지붕(체크포인트)부터 이어져요
+	for _, side in { -1, 1 } do
+		local color = if side < 0 then Color3.fromRGB(120, 200, 255) else C.Gold
+		part({ Name = "SplitGuide", Size = Vector3.new(2.4, 0.12, 11), CFrame = loc(cur, side * 8, 0.06, -6.5), Color = color, Material = Enum.Material.Neon, CanCollide = false, Parent = parent })
+		sign(parent, if side < 0 then "← 안전" else "지름길 →", loc(cur, side * 9, 6, -2).Position, Vector3.new(8, 2.4, 0.4), facingBack(cur))
+	end
 	local heights = { 0, 1.5, 3, 1.5, 0, 1.5, 3, 1.5 }
 	for i = 1, count do
 		local top = heights[(i - 1) % #heights + 1]
@@ -785,15 +794,55 @@ local function segFinish(parent: Instance, cur: Cursor)
 end
 
 -- 루돌프 방울: 먹은 사람만 썰매 발판에서 하늘로 날아가요 (지붕 위 한 줄에 떠 있어요)
+-- 멀리서도 보이는 표시: 하늘로 솟는 빛기둥 + 벽 너머로도 보이는 이름표
+local function beacon(parent: Instance, base: CFrame, color: Color3, text: string, height: number)
+	local pillar = part({
+		Name = "Beacon",
+		Size = Vector3.new(height, 2.4, 2.4),
+		CFrame = base * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = color,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Transparency = 0.55,
+		Parent = parent,
+	})
+	pillar.CanTouch = false
+	pillar.CanQuery = false
+	pillar.CastShadow = false
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "BeaconLabel"
+	gui.Size = UDim2.new(0, 230, 0, 54)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, -height / 2 + 10, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 260
+	gui.Adornee = pillar
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(170, 30, 36)
+	label.BackgroundTransparency = 0.15
+	label.Text = text
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBlack
+	label.TextColor3 = Color3.fromRGB(255, 240, 200)
+	label.Parent = gui
+	gui.Parent = pillar
+end
+
 local function reindeerBell(parent: Instance, cf: CFrame)
-	local bell = part({ Name = "ReindeerBell", Size = Vector3.new(2.6, 2.6, 2.6), CFrame = cf, Color = C.Gold, Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, CanCollide = false, Parent = parent })
-	part({ Name = "ReindeerBellBow", Size = Vector3.new(2.2, 0.8, 0.8), CFrame = cf * CFrame.new(0, 1.6, 0), Color = Color3.fromRGB(200, 36, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+	local bell = part({ Name = "ReindeerBell", Size = Vector3.new(3.6, 3.6, 3.6), CFrame = cf, Color = C.Gold, Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, CanCollide = false, Parent = parent })
+	part({ Name = "ReindeerBellBow", Size = Vector3.new(3, 1, 1), CFrame = cf * CFrame.new(0, 2.2, 0), Color = Color3.fromRGB(200, 36, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
 	local light = Instance.new("PointLight")
 	light.Color = C.Gold
-	light.Range = 14
+	light.Range = 24
+	light.Brightness = 3
 	light.Parent = bell
+	local sparkle = Instance.new("Sparkles")
+	sparkle.SparkleColor = C.Gold
+	sparkle.Parent = bell
 	CollectionService:AddTag(bell, "ReindeerPickup")
-	sign(parent, "루돌프 방울!", (cf * CFrame.new(0, 4.5, 0)).Position, Vector3.new(8, 2.2, 0.4), -cf.LookVector)
+	sign(parent, "루돌프 방울!", (cf * CFrame.new(0, 5.5, 0)).Position, Vector3.new(8, 2.2, 0.4), -cf.LookVector)
+	beacon(parent, cf * CFrame.new(0, 2, 0), C.Gold, "🔔 루돌프 방울", 60)
 end
 
 -- 썰매 발판: 방울이 있으면 여기서 하늘로! (없으면 그냥 지나가요)
@@ -802,6 +851,7 @@ local function segSleighPad(parent: Instance, cur: Cursor)
 	local pad = part({ Name = "SleighPad", Size = Vector3.new(WIDTH - 2, 0.4, 6), CFrame = loc(cur, 0, 0.2, 12), Color = Color3.fromRGB(200, 36, 40), Material = Enum.Material.Neon, Parent = parent })
 	CollectionService:AddTag(pad, "SleighPad")
 	sign(parent, "방울이 있으면 하늘로!", loc(cur, 0, 10, 4).Position, Vector3.new(18, 3, 0.5), facingBack(cur))
+	beacon(parent, loc(cur, WIDTH / 2 - 2, 0.4, 12), Color3.fromRGB(230, 50, 56), "🦌 하늘길 출발", 45)
 	skyTakeoff = loc(cur, 0, 3, 12)
 	advance(cur, 18)
 end

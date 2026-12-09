@@ -147,6 +147,8 @@ export type SteerState = { s: number?, offset: number? }
 
 -- 줄을 바꿀 때 옆으로 움직이는 속도 (초당 칸)
 PathFollow.LaneShiftSpeed = 20
+-- 갈림길 앞에서는 더 빨리 옆으로 비켜요 (늦게 밀어도 가운데 굴뚝을 피할 수 있게)
+PathFollow.SplitShiftSpeed = 34
 
 -- 코너에서 갑자기 꺾이지 않게, 앞뒤 두 점을 잇는 방향을 써요 (코너를 지나며 부드럽게 돌아가요)
 local function smoothDir(points: { Point }, cum: { number }, s: number, w: number): (number, number)
@@ -203,7 +205,7 @@ function PathFollow.Steer(
 	local offset = want
 	if state and dt and state.offset then
 		local cur = state.offset :: number
-		local step = PathFollow.LaneShiftSpeed * dt
+		local step = (if split then PathFollow.SplitShiftSpeed else PathFollow.LaneShiftSpeed) * dt
 		offset = cur + math.clamp(want - cur, -step, step)
 	end
 	if state then

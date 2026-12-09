@@ -255,6 +255,48 @@ do
 			end
 		end
 	end
+	-- 갈림길 늦게 고르기: 가운데 줄로 달리다 갈림길 10칸 전에 밀어도 가운데 마름모 굴뚝(반 대각선 4.24, 앞 4.5칸)을
+	-- 캐릭터(반폭 1)가 피해 가는지. (예전 버그: 늦게 밀거나 옆줄에서 밀면 가운데로 가서 굴뚝에 막힘)
+	do
+		local splitStarts = {}
+		for k = 1, #pts - 1 do
+			if pts[k + 1].split and not pts[k].split then
+				table.insert(splitStarts, cum[k])
+			end
+		end
+		for _, pick in { -1, 1 } do
+			local x, z = pts[1].x, pts[1].z
+			local hint, rawHint, state = 1, 1, {}
+			local dt, speed = 1 / 30, 24
+			local worst = math.huge
+			for _ = 1, 30 * 300 do
+				local rawSeg, rawT, rawOff = PathFollow.Nearest(pts, x, z, rawHint)
+				rawHint = rawSeg
+				local rawS = cum[rawSeg] + rawT * (cum[rawSeg + 1] - cum[rawSeg])
+				local lane = 0
+				for _, s0 in splitStarts do
+					if rawS >= s0 - 10 and rawS <= s0 + 30 then
+						lane = pick
+					end
+					local f = rawS - s0
+					if f >= 0.3 and f <= 8.7 then
+						local half = 4.24 - math.abs(f - 4.5)
+						worst = math.min(worst, rawOff - (half + 1))
+					end
+				end
+				local r = PathFollow.Steer(rpts, rcum, x, z, hint, lane, 8, 9, 6, state, dt)
+				hint = r.segment
+				x += r.dx * speed * dt
+				z += r.dz * speed * dt
+				if r.distance >= rtotal - 1 then
+					break
+				end
+			end
+			if #splitStarts > 0 then
+				check(string.format("late swipe %+d at split clears center chimney (margin %.1f)", pick, worst), worst >= 0)
+			end
+		end
+	end
 	-- 코너 바로 앞뒤에서 줄을 바꿔도 덜덜 떨지 않는지 (예전 버그: 코너에서 왔다갔다)
 	local function nearCorner(h: number): boolean
 		for k = math.max(2, h - 1), math.min(#pts - 1, h + 2) do
