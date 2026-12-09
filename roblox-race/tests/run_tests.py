@@ -29,4 +29,8 @@ for short in (False, True):
         f.write(src)
     ok = run(f.name) and ok
     os.unlink(f.name)
+# 게임 파일에 들어가는 구운 맵이 코드와 같은지
+r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bake_map.py"), "--check", "--luau", LUAU], capture_output=True, text=True)
+print(r.stdout.strip() or r.stderr.strip())
+ok = ok and r.returncode == 0
 sys.exit(0 if ok else 1)

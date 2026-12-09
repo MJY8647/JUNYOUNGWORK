@@ -39,7 +39,8 @@
 1. [create.roblox.com](https://create.roblox.com)에서 로블록스 계정으로 로그인하고 **Roblox Studio**를 설치해요 (윈도우 또는 맥 PC 필요).
 2. 이 폴더의 `build/SnowRoofRace.rbxlx` 파일을 내려받아요.
 3. Studio에서 **File → Open from File**로 그 파일을 열어요.
-   - 처음 열면 화면이 비어 보여요. 맵은 게임을 시작할 때 코드가 자동으로 만들어요.
+   - 맵이 파일 안에 들어 있어서 편집 화면에서 바로 보여요. 오른쪽 Explorer의 **Workspace → Course** 안에 로비(Lobby), 코스(Track), 자동 달리기 경로(RacePath)가 있어요.
+   - 코스가 멀리 있어서 처음 화면엔 로비만 보일 수 있어요. Explorer에서 `Track`을 클릭하고 키보드 **F**를 누르면 카메라가 코스로 가요.
 4. 위쪽 **Test** 탭 → **Play**를 누르면 혼자 타임어택으로 시작돼요.
 5. 여러 명 테스트: **Test** 탭 → Clients and Servers에서 플레이어 수를 2~4로 고르고 **Start**.
 6. 폰 화면 확인: **Test** 탭 → **Device**에서 iPhone/Android 기기를 골라요.
@@ -57,11 +58,14 @@ Studio 상단 **File → Game Settings → Security → Enable Studio Access to 
 
 ## 맵을 직접 꾸미고 싶을 때 (태그 규칙)
 
-지금은 `CourseBuilder.lua`가 네모 블록으로 마을을 자동으로 만들어요. 코스 순서는 `buildCourse` 함수에서 `segCorner`, `segRoofSteps`, `segStairs` 같은 구간을 한 줄씩 넣고 빼서 바꿀 수 있어요. Studio에서 직접 맵을 만들려면:
+맵은 `CourseBuilder.lua`가 만든 것을 `tools/bake_map.py`로 `map/Course.model.json`에 구워서 게임 파일에 넣어요.
+Studio에서 바로 옮기고 꾸민 뒤 저장하면 돼요. 게임을 시작할 때 Workspace에 `Course`가 있으면 코드는 맵을 새로 만들지 않고 그대로 써요.
+- 코스 모양을 크게 바꿨다면 `Course → RacePath` 안의 투명한 점(P001, P002…)도 새 길 가운데로 옮겨 주세요. 자동 달리기가 이 점들을 순서대로 따라가요.
+- 짧은 코스를 쓰려면 `python3 tools/bake_map.py --short` 후 다시 빌드하거나, Workspace의 `Course`를 지우고 `Config.ShortCourse = true`로 두면 시작할 때 코드가 만들어요.
 
-1. Play 중에 Workspace의 `Course` 모델을 복사 → Stop → Workspace에 붙여넣기
-2. 그 뒤로는 코드가 맵을 만들지 않고, 붙여넣은 `Course`를 써요. 마음대로 옮기고 꾸미면 돼요.
-3. 새로 만든 부품은 **Tag Editor**(View → Tag Editor)로 아래 태그를 달면 동작해요.
+ 코스 순서는 `buildCourse` 함수에서 `segCorner`, `segRoofSteps`, `segStairs` 같은 구간을 한 줄씩 넣고 빼서 바꿀 수 있어요. Studio에서 직접 맵을 만들려면:
+
+새로 만든 부품은 **Tag Editor**(View → Tag Editor)로 아래 태그를 달면 동작해요.
 
 | 태그 | 역할 | 추가 설정 |
 |---|---|---|
@@ -74,7 +78,7 @@ Studio 상단 **File → Game Settings → Security → Enable Studio Access to 
 | `Spinner` | 회전 막대 (HingeConstraint 모터 필요) | |
 
 로비 스폰 위치는 이름이 `LobbySpawn`인 SpawnLocation이에요.
-직접 만든 맵에는 자동 달리기 경로(`ReplicatedStorage.RacePath`)가 없어서, 레이스 중에도 원래 조이스틱 조작으로 달려요.
+`Course` 안에 `RacePath` 폴더가 없으면 자동 달리기를 끄고 원래 조이스틱 조작으로 달려요.
 
 ## 자동 테스트
 
@@ -93,6 +97,7 @@ python3 tests/run_tests.py            # luau가 PATH에 있을 때
 
 ```
 rojo serve            # Studio의 Rojo 플러그인에서 Connect
+python3 tools/bake_map.py                 # 코드로 만든 맵을 map/Course.model.json에 굽기
 rojo build -o build/SnowRoofRace.rbxlx   # 플레이스 파일 다시 만들기
 ```
 

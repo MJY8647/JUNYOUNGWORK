@@ -67,10 +67,15 @@ local function enumProxy(path)
 	return setmetatable({}, {__index = function(_, k) return enumProxy(path == "" and k or (path .. "." .. k)) end, __tostring = function() return path end})
 end
 local Enum = enumProxy("")
-local UDim2 = setmetatable({}, {__index = function() return function() return {} end end})
-local UDim = UDim2
+local UDim2 = {
+	new = function(sx, ox, sy, oy) return {kind = "UDim2", sx = sx, ox = ox, sy = sy, oy = oy} end,
+	fromScale = function(sx, sy) return {kind = "UDim2", sx = sx, ox = 0, sy = sy, oy = 0} end,
+	fromOffset = function(ox, oy) return {kind = "UDim2", sx = 0, ox = ox, sy = 0, oy = oy} end,
+}
+local UDim = { new = function(s, o) return {kind = "UDim", s = s, o = o} end }
 
 local allParts = {}
+local allInstances = {}
 local Inst = {}
 Inst.__index = function(t, k)
 	local raw = rawget(t, "_p")
@@ -99,6 +104,7 @@ end
 local Instance = {
 	new = function(cls)
 		local o = setmetatable({_p = {ClassName = cls, CFrame = cf(v3())}}, Inst)
+		table.insert(allInstances, o)
 		if cls == "Part" or cls == "WedgePart" or cls == "SpawnLocation" then table.insert(allParts, o) end
 		if cls == "TextLabel" or cls == "PointLight" then table.insert(allParts, o) end
 		return o
@@ -115,7 +121,7 @@ local services = {
 	ReplicatedStorage = {},
 }
 local game = { GetService = function(_, n) return services[n] end }
-local workspace = { FindFirstChild = function() return nil end }
+local workspace = { FindFirstChild = function() return nil end, SetAttribute = function() end }
 
 local function num(n) return string.format("%.3f", n) end
 local function dump()
@@ -146,4 +152,57 @@ local function dump()
 		end
 	end
 	print("[" .. table.concat(out, ",\n") .. "]")
+end
+
+
+-- 맵 굽기용: 인스턴스 트리를 JSON으로 출력
+local SKIP = { Parent = true, ClassName = true, Name = true, Tags = true, Attributes = true, HasLight = true, SignText = true }
+local function jstr(x) return '"' .. string.gsub(string.gsub(x, "\\", "\\\\"), '"', '\\"'):gsub("\n", "\\n") .. '"' end
+local function jval(v)
+	local t = type(v)
+	if t == "number" then
+		if v == math.huge then return '{"huge":true}' end
+		return string.format("%.6g", v)
+	elseif t == "boolean" then return tostring(v)
+	elseif t == "string" then return jstr(v)
+	elseif t == "table" then
+		local mt = getmetatable(v)
+		if mt and rawget(mt, "__tostring") then return '{"enum":' .. jstr(tostring(v)) .. '}' end
+		if mt == Vector3 then return string.format('{"v3":[%.4f,%.4f,%.4f]}', v.X, v.Y, v.Z) end
+		if mt == CF then
+			local R = v.R
+			return string.format('{"cf":[%.4f,%.4f,%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f]}', v.p.X, v.p.Y, v.p.Z,
+				R[1][1], R[1][2], R[1][3], R[2][1], R[2][2], R[2][3], R[3][1], R[3][2], R[3][3])
+		end
+		if v.r and v.g and v.b then return string.format('{"c3":[%.4f,%.4f,%.4f]}', v.r, v.g, v.b) end
+		if v.kind == "UDim2" then return string.format('{"udim2":[%g,%g,%g,%g]}', v.sx, v.ox, v.sy, v.oy) end
+		if v.kind == "UDim" then return string.format('{"udim":[%g,%g]}', v.s, v.o) end
+		if v.name then return '{"brick":' .. jstr(v.name) .. '}' end
+		local ok, str = pcall(tostring, v)
+		if ok and str and string.sub(str, 1, 6) ~= "table:" then return '{"enum":' .. jstr(str) .. '}' end
+	end
+	return "null"
+end
+local function serialize(node)
+	local p = rawget(node, "_p")
+	local props = {}
+	for k, v in p do
+		if not SKIP[k] and not (k == "CFrame" and not (p.ClassName == "Part" or p.ClassName == "WedgePart" or p.ClassName == "SpawnLocation")) then
+			local ok, res = pcall(jval, v)
+			if not ok then error(tostring(p.ClassName) .. "." .. k .. ": " .. res) end
+			table.insert(props, jstr(k) .. ":" .. res)
+		end
+	end
+	table.sort(props)
+	local attrs = {}
+	for k, v in (p.Attributes or {}) do table.insert(attrs, jstr(k) .. ":" .. jval(v)) end
+	local tags = {}
+	for k in (p.Tags or {}) do table.insert(tags, jstr(k)) end
+	table.sort(tags)
+	local children = {}
+	for _, c in allInstances do
+		if rawget(c, "_p").Parent == node then table.insert(children, serialize(c)) end
+	end
+	return string.format('{"class":%s,"name":%s,"props":{%s},"attrs":{%s},"tags":[%s],"children":[%s]}',
+		jstr(p.ClassName), jstr(p.Name or p.ClassName), table.concat(props, ","), table.concat(attrs, ","), table.concat(tags, ","), table.concat(children, ","))
 end

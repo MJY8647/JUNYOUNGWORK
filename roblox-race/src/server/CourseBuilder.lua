@@ -423,45 +423,27 @@ local function segGable(parent: Instance, cur: Cursor, length: number, height: n
 		Parent = parent,
 	})
 	local peak = loc(cur, 0, height, half)
-	local post = part({
+	part({
 		Name = "VanePost",
 		Size = Vector3.new(4, 1.5, 1.5), -- 원통은 X가 길이
 		CFrame = CFrame.new(peak.Position + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = C.Wood,
 		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
+		CanCollide = false, -- 막대와 부딪히지 않게
 		Parent = parent,
 	})
+	-- 막대는 게임이 시작되면 Obstacles가 힌지 모터를 달아 돌려요 (편집 화면에서는 고정)
 	local bar = part({
 		Name = "VaneBar",
 		Size = Vector3.new(WIDTH - 4, 1.2, 1.2),
 		Position = peak.Position + Vector3.new(0, 1.5, 0),
 		Color = C.Danger,
 		Material = Enum.Material.SmoothPlastic,
-		Anchored = false,
 		Parent = parent,
 	})
+	bar:SetAttribute("SpinSpeed", 1.4)
 	CollectionService:AddTag(bar, Tags.Spinner)
-	-- 힌지는 Attachment의 X축을 중심으로 돌아요. X축을 위(세로)로 맞춰요.
-	local pivot = CFrame.fromMatrix(peak.Position + Vector3.new(0, 1.5, 0), Vector3.yAxis, Vector3.xAxis)
-	local a0 = Instance.new("Attachment")
-	a0.Parent = post
-	a0.WorldCFrame = pivot
-	local a1 = Instance.new("Attachment")
-	a1.Parent = bar
-	a1.WorldCFrame = pivot
-	local hinge = Instance.new("HingeConstraint")
-	hinge.Attachment0 = a0
-	hinge.Attachment1 = a1
-	hinge.ActuatorType = Enum.ActuatorType.Motor
-	hinge.MotorMaxTorque = math.huge
-	hinge.MotorMaxAcceleration = math.huge
-	hinge.AngularVelocity = 1.4
-	hinge.Parent = bar
-	local noCollide = Instance.new("NoCollisionConstraint")
-	noCollide.Part0 = post
-	noCollide.Part1 = bar
-	noCollide.Parent = bar
 	advance(cur, length)
 end
 
@@ -648,32 +630,74 @@ local function setupLighting()
 	end
 end
 
-function CourseBuilder.Build()
-	setupLighting()
-	if workspace:FindFirstChild("Course") then
+-- 경로 표시점(투명 부품)을 Course 안에 남겨요. Studio에서 맵을 고치면 이 점들도 같이 옮기면 돼요.
+local function addPathMarkers(root: Model)
+	local folder = Instance.new("Folder")
+	folder.Name = "RacePath"
+	for i, p in pathPoints do
+		local m = part({
+			Name = string.format("P%03d", i),
+			Size = Vector3.new(1, 1, 1),
+			Position = p.pos + Vector3.new(0, 3, 0),
+			Color = C.Accent,
+			Material = Enum.Material.Neon,
+			Transparency = 1,
+			CanCollide = false,
+			Parent = folder,
+		})
+		m.CanQuery = false
+		m.CanTouch = false
+		m.CastShadow = false
+		m:SetAttribute("Split", p.split)
+	end
+	folder.Parent = root
+end
+
+-- Course.RacePath 표시점을 읽어 클라이언트용 ReplicatedStorage.RacePath로 올려요
+local function publishPath()
+	local course = workspace:FindFirstChild("Course")
+	local markers = course and course:FindFirstChild("RacePath")
+	if not markers then
 		return
 	end
+	local list = {}
+	for _, m in markers:GetChildren() do
+		if m:IsA("BasePart") then
+			table.insert(list, m)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.Name < b.Name
+	end)
+	local folder = Instance.new("Folder")
+	folder.Name = "RacePath"
+	folder:SetAttribute("Count", #list)
+	for i, m in list do
+		folder:SetAttribute("P" .. i, m.Position)
+		folder:SetAttribute("S" .. i, m:GetAttribute("Split") == true)
+	end
+	folder.Parent = ReplicatedStorage
+end
+
+-- 맵 만들기. 게임 파일에 이미 Course가 들어 있으면(미리 구운 맵, 또는 Studio에서 고친 맵) 그대로 써요.
+function CourseBuilder.Build()
+	setupLighting()
+	if not workspace:FindFirstChild("Course") then
+		workspace:SetAttribute("CourseBuiltByScript", true)
+		local root = CourseBuilder.Create()
+		root.Parent = workspace
+	end
+	publishPath()
+end
+
+-- Course 모델을 새로 만들어 돌려줘요 (부모는 정하지 않음). 맵 굽기 도구도 이걸 써요.
+function CourseBuilder.Create(): Model
 	local root = Instance.new("Model")
 	root.Name = "Course"
 	buildLobby(root)
 	buildCourse(root)
-	root.Parent = workspace
-
-	-- 경로를 클라이언트가 읽을 수 있게 ReplicatedStorage에 올려요
-	local pathFolder = Instance.new("Folder")
-	pathFolder.Name = "RacePath"
-	pathFolder:SetAttribute("Count", #pathPoints)
-	for i, p in pathPoints do
-		pathFolder:SetAttribute("P" .. i, p.pos)
-		pathFolder:SetAttribute("S" .. i, p.split)
-	end
-	pathFolder.Parent = ReplicatedStorage
-
-	for _, bar in CollectionService:GetTagged(Tags.Spinner) do
-		if bar:IsA("BasePart") then
-			bar:SetNetworkOwner(nil)
-		end
-	end
+	addPathMarkers(root)
+	return root
 end
 
 return CourseBuilder

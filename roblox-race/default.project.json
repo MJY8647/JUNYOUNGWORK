@@ -3,21 +3,56 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "Shared": { "$path": "src/shared" }
+      "Shared": {
+        "$path": "src/shared"
+      }
     },
     "ServerScriptService": {
-      "Server": { "$path": "src/server" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "Client": { "$path": "src/client" }
+        "Client": {
+          "$path": "src/client"
+        }
       }
     },
-    "Teams": { "$className": "Teams" },
+    "Teams": {
+      "$className": "Teams"
+    },
     "Lighting": {
       "$properties": {
         "ClockTime": 17.6,
-        "Brightness": 2
+        "Brightness": 2,
+        "OutdoorAmbient": [
+          0.47,
+          0.51,
+          0.67
+        ]
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.3,
+          "Color": [
+            0.78,
+            0.745,
+            0.9
+          ],
+          "Decay": [
+            0.47,
+            0.39,
+            0.63
+          ]
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "Course": {
+        "$path": "map/Course.model.json"
       }
     }
   }

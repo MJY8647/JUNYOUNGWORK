@@ -6,7 +6,7 @@
 
 ## 준비 (처음 한 번, 약 15분)
 1. [create.roblox.com](https://create.roblox.com)에서 로그인 → Roblox Studio 설치
-2. `roblox-race/build/SnowRoofRace.rbxlx` 내려받기 → Studio에서 **File → Open from File**
+2. `SnowRoofRace.rbxlx` 내려받기 → Studio에서 **File → Open from File** → 편집 화면에 눈 덮인 광장이 보이면 정상 (코스는 Explorer에서 `Workspace → Course → Track` 클릭 후 **F** 키)
 
 ## 1. 혼자 한 바퀴 (Test 탭 → Play)
 - [ ] 로비 광장에 스폰되고, 15초 뒤 출발 지붕으로 이동하는가
