@@ -11,6 +11,7 @@ export type SteerResult = {
 	segment: number, -- 다음 계산 때 힌트로 넘겨요
 	distance: number, -- 출발점부터 지금까지 진행 거리
 	offPath: number, -- 가운데 선에서 떨어진 거리
+	scale: number, -- 옆으로 움직이는 동안 앞으로 가는 속도가 줄지 않게 곱할 배율 (1 이상)
 }
 
 local PathFollow = {}
@@ -145,10 +146,12 @@ end
 -- (코너에서 앞뒤로 떨지 않게 진행 거리는 뒤로 가지 않고, 줄 바꾸기는 부드럽게 옮겨가요)
 export type SteerState = { s: number?, offset: number? }
 
--- 줄을 바꿀 때 옆으로 움직이는 속도 (초당 칸)
-PathFollow.LaneShiftSpeed = 20
--- 갈림길 앞에서는 더 빨리 옆으로 비켜요 (늦게 밀어도 가운데 굴뚝을 피할 수 있게)
-PathFollow.SplitShiftSpeed = 34
+-- v11 조작: 목표 줄은 거의 바로 바뀌고(LaneShiftSpeed), 캐릭터는 목표 줄과의 차이에 비례해서 옆으로 바로 움직여요.
+-- 예전에는 "앞쪽 한 점"을 겨냥해 비스듬히 걸어가는 방식이라 한 줄 옮기는 데 0.8초 넘게 걸렸어요.
+PathFollow.LaneShiftSpeed = 70 -- 목표 줄 이동 (초당 칸)
+PathFollow.SplitShiftSpeed = 70
+PathFollow.LateralGain = 0.45 -- 줄 차이 1칸당 옆으로 가는 비율
+PathFollow.MaxLateral = 1.8 -- 옆으로 가는 속도 최대 = 앞으로 가는 속도의 1.8배 (한 줄 약 0.25초)
 
 -- 코너에서 갑자기 꺾이지 않게, 앞뒤 두 점을 잇는 방향을 써요 (코너를 지나며 부드럽게 돌아가요)
 local function smoothDir(points: { Point }, cum: { number }, s: number, w: number): (number, number)
@@ -212,20 +215,20 @@ function PathFollow.Steer(
 		state.s = s
 		state.offset = offset
 	end
-	-- 옆줄은 코너 안쪽에서 제자리걸음하지 않게 더 멀리 봐요
-	-- (갈림길 발판 위에서는 곧게 가야 하니 멀리 보지 않아요)
-	local look = if splitHere then lookahead else lookahead + 1.5 * math.abs(offset)
-	local tx, tz = PathFollow.PointAt(points, cum, s + look)
-	local fx, fz = smoothDir(points, cum, s + look, 2)
-	-- 오른쪽 = (-fz, fx)
-	tx += -fz * offset
-	tz += fx * offset
-	local dx, dz = tx - px, tz - pz
+	-- 진행 방향(접선)과, 지금 서 있는 곳이 가운데 선에서 옆으로 얼마나 떨어졌는지(부호 있음)
+	local cx, cz = PathFollow.PointAt(points, cum, s)
+	local fx, fz = smoothDir(points, cum, s + 2, 2)
+	local rx, rz = -fz, fx -- 오른쪽
+	local lateral = (px - cx) * rx + (pz - cz) * rz
+	local err = offset - lateral
+	local side = math.clamp(err * PathFollow.LateralGain, -PathFollow.MaxLateral, PathFollow.MaxLateral)
+	-- 갈 방향 = 앞 + 옆. 옆으로 가는 동안에도 앞으로 가는 속도는 그대로 (scale)
+	local dx, dz = fx + rx * side, fz + rz * side
 	local len = math.sqrt(dx * dx + dz * dz)
 	if len < 1e-6 then
 		dx, dz, len = fx, fz, 1
 	end
-	return { dx = dx / len, dz = dz / len, segment = seg, distance = s, offPath = offPath }
+	return { dx = dx / len, dz = dz / len, segment = seg, distance = s, offPath = offPath, scale = len }
 end
 
 return PathFollow

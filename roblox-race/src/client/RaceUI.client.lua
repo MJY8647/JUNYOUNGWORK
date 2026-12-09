@@ -274,7 +274,7 @@ handlers[States.Countdown] = function(data)
 	if data.count == Config.CountdownTime then
 		local touch = game:GetService("UserInputService").TouchEnabled
 		showToast(if touch
-			then "탭 = 점프 (공중에서 한 번 더 = 2단 점프) · 좌우로 밀기 = 줄 바꾸기"
+			then "살짝 좌우로 밀기 = 줄 바꾸기 (계속 밀면 두 줄) · 탭 또는 위로 밀기 = 점프"
 			else "스페이스 = 점프 (한 번 더 = 2단 점프) · A/D = 줄 바꾸기", Config.CountdownTime + 2)
 	end
 end

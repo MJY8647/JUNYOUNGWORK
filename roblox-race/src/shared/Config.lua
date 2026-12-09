@@ -49,7 +49,10 @@ Config.FlySpeed = 42
 Config.DoubleJumpPower = 45 -- 공중에서 한 번 더 탭하면 위로 튀는 힘
 Config.LaneWidth = 8 -- 좌우 줄 간격 (줄은 왼쪽·가운데·오른쪽 3개)
 Config.SplitLaneWidth = 9 -- 갈림길에서 쉬운 길/빠른 길 중심까지 거리
-Config.SwipeDistance = 40 -- 이 픽셀 이상 좌우로 밀면 줄 바꾸기
+-- 밀기(스와이프): 화면 폭의 3.5%(최소 18픽셀)만 밀어도 바로 줄이 바뀌어요. 손을 떼지 않고 한 번 더 밀면 한 줄 더
+-- 위로 밀기 = 점프, 짧게 탭 = 점프
+Config.SwipeFraction = 0.035
+Config.SwipeMinPixels = 18
 Config.BoostMultiplier = 1.6
 Config.BoostDuration = 2
 Config.JumpPadPower = 90

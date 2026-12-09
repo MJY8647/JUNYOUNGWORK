@@ -89,7 +89,10 @@ Config.FlySpeed = 42
 Config.DoubleJumpPower = 45 -- 공중에서 한 번 더 탭하면 위로 튀는 힘
 Config.LaneWidth = 8 -- 좌우 줄 간격 (줄은 왼쪽·가운데·오른쪽 3개)
 Config.SplitLaneWidth = 9 -- 갈림길에서 쉬운 길/빠른 길 중심까지 거리
-Config.SwipeDistance = 40 -- 이 픽셀 이상 좌우로 밀면 줄 바꾸기
+-- 밀기(스와이프): 화면 폭의 3.5%(최소 18픽셀)만 밀어도 바로 줄이 바뀌어요. 손을 떼지 않고 한 번 더 밀면 한 줄 더
+-- 위로 밀기 = 점프, 짧게 탭 = 점프
+Config.SwipeFraction = 0.035
+Config.SwipeMinPixels = 18
 Config.BoostMultiplier = 1.6
 Config.BoostDuration = 2
 Config.JumpPadPower = 90
@@ -174,6 +177,7 @@ export type SteerResult = {
 	segment: number, -- 다음 계산 때 힌트로 넘겨요
 	distance: number, -- 출발점부터 지금까지 진행 거리
 	offPath: number, -- 가운데 선에서 떨어진 거리
+	scale: number, -- 옆으로 움직이는 동안 앞으로 가는 속도가 줄지 않게 곱할 배율 (1 이상)
 }
 
 local PathFollow = {}
@@ -308,10 +312,12 @@ end
 -- (코너에서 앞뒤로 떨지 않게 진행 거리는 뒤로 가지 않고, 줄 바꾸기는 부드럽게 옮겨가요)
 export type SteerState = { s: number?, offset: number? }
 
--- 줄을 바꿀 때 옆으로 움직이는 속도 (초당 칸)
-PathFollow.LaneShiftSpeed = 20
--- 갈림길 앞에서는 더 빨리 옆으로 비켜요 (늦게 밀어도 가운데 굴뚝을 피할 수 있게)
-PathFollow.SplitShiftSpeed = 34
+-- v11 조작: 목표 줄은 거의 바로 바뀌고(LaneShiftSpeed), 캐릭터는 목표 줄과의 차이에 비례해서 옆으로 바로 움직여요.
+-- 예전에는 "앞쪽 한 점"을 겨냥해 비스듬히 걸어가는 방식이라 한 줄 옮기는 데 0.8초 넘게 걸렸어요.
+PathFollow.LaneShiftSpeed = 70 -- 목표 줄 이동 (초당 칸)
+PathFollow.SplitShiftSpeed = 70
+PathFollow.LateralGain = 0.45 -- 줄 차이 1칸당 옆으로 가는 비율
+PathFollow.MaxLateral = 1.8 -- 옆으로 가는 속도 최대 = 앞으로 가는 속도의 1.8배 (한 줄 약 0.25초)
 
 -- 코너에서 갑자기 꺾이지 않게, 앞뒤 두 점을 잇는 방향을 써요 (코너를 지나며 부드럽게 돌아가요)
 local function smoothDir(points: { Point }, cum: { number }, s: number, w: number): (number, number)
@@ -375,20 +381,20 @@ function PathFollow.Steer(
 		state.s = s
 		state.offset = offset
 	end
-	-- 옆줄은 코너 안쪽에서 제자리걸음하지 않게 더 멀리 봐요
-	-- (갈림길 발판 위에서는 곧게 가야 하니 멀리 보지 않아요)
-	local look = if splitHere then lookahead else lookahead + 1.5 * math.abs(offset)
-	local tx, tz = PathFollow.PointAt(points, cum, s + look)
-	local fx, fz = smoothDir(points, cum, s + look, 2)
-	-- 오른쪽 = (-fz, fx)
-	tx += -fz * offset
-	tz += fx * offset
-	local dx, dz = tx - px, tz - pz
+	-- 진행 방향(접선)과, 지금 서 있는 곳이 가운데 선에서 옆으로 얼마나 떨어졌는지(부호 있음)
+	local cx, cz = PathFollow.PointAt(points, cum, s)
+	local fx, fz = smoothDir(points, cum, s + 2, 2)
+	local rx, rz = -fz, fx -- 오른쪽
+	local lateral = (px - cx) * rx + (pz - cz) * rz
+	local err = offset - lateral
+	local side = math.clamp(err * PathFollow.LateralGain, -PathFollow.MaxLateral, PathFollow.MaxLateral)
+	-- 갈 방향 = 앞 + 옆. 옆으로 가는 동안에도 앞으로 가는 속도는 그대로 (scale)
+	local dx, dz = fx + rx * side, fz + rz * side
 	local len = math.sqrt(dx * dx + dz * dz)
 	if len < 1e-6 then
 		dx, dz, len = fx, fz, 1
 	end
-	return { dx = dx / len, dz = dz / len, segment = seg, distance = s, offPath = offPath }
+	return { dx = dx / len, dz = dz / len, segment = seg, distance = s, offPath = offPath, scale = len }
 end
 
 return PathFollow
@@ -4251,7 +4257,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local player = Players.LocalPlayer
 local lastJump = 0
-local boostToken = 0
 
 local function myParts(hit: BasePart): (Humanoid?, BasePart?)
 	local character = player.Character
@@ -4285,20 +4290,8 @@ local function onBooster(_pad: BasePart, hit: BasePart)
 	if not humanoid or humanoid.WalkSpeed == 0 then
 		return
 	end
-	boostToken += 1
-	local token = boostToken
-	-- 루돌프를 타고 있으면 그 속도를 기준으로 빨라져요
-	local function baseSpeed(): number
-		return if Players.LocalPlayer:GetAttribute("Riding") == true then Config.RideSpeed else Config.WalkSpeed
-	end
-	humanoid.WalkSpeed = baseSpeed() * Config.BoostMultiplier
-	task.delay(Config.BoostDuration, function()
-		-- 그 사이 서버가 멈춤(0)으로 바꿨으면 건드리지 않아요
-		local base = baseSpeed()
-		if token == boostToken and humanoid.Parent and humanoid.WalkSpeed > base then
-			humanoid.WalkSpeed = base
-		end
-	end)
+	-- 속도는 달리기 조종(RunnerController)이 매 프레임 정해요. 여기서는 "언제까지 부스터"만 알려줘요
+	Players.LocalPlayer:SetAttribute("BoostUntil", os.clock() + Config.BoostDuration)
 end
 
 local function bind(tag: string, handler: (BasePart, BasePart) -> ())
@@ -4599,7 +4592,7 @@ handlers[States.Countdown] = function(data)
 	if data.count == Config.CountdownTime then
 		local touch = game:GetService("UserInputService").TouchEnabled
 		showToast(if touch
-			then "탭 = 점프 (공중에서 한 번 더 = 2단 점프) · 좌우로 밀기 = 줄 바꾸기"
+			then "살짝 좌우로 밀기 = 줄 바꾸기 (계속 밀면 두 줄) · 탭 또는 위로 밀기 = 점프"
 			else "스페이스 = 점프 (한 번 더 = 2단 점프) · A/D = 줄 바꾸기", Config.CountdownTime + 2)
 	end
 end
@@ -4874,6 +4867,38 @@ do
 	pad.Parent = deerChip
 end
 
+-- 지금 줄 표시 (화면 아래 가운데 점 3개, 내 줄이 크게 빛나요)
+local laneBar = Instance.new("Frame")
+laneBar.Name = "LaneBar"
+laneBar.AnchorPoint = Vector2.new(0.5, 1)
+laneBar.Position = UDim2.fromScale(0.5, 0.885)
+laneBar.Size = UDim2.fromOffset(150, 26)
+laneBar.BackgroundTransparency = 1
+laneBar.Visible = false
+laneBar.Parent = hintGui
+local laneDots: { Frame } = {}
+for i = 1, 3 do
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(0, 25 + (i - 1) * 50, 0.5, 0)
+	dot.Size = UDim2.fromOffset(14, 14)
+	dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	dot.BackgroundTransparency = 0.55
+	dot.Parent = laneBar
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = dot
+	laneDots[i] = dot
+end
+local function showLane(l: number)
+	for i, dot in laneDots do
+		local on = i - 2 == l
+		dot.Size = if on then UDim2.fromOffset(24, 24) else UDim2.fromOffset(14, 14)
+		dot.BackgroundColor3 = if on then Color3.fromRGB(255, 214, 90) else Color3.fromRGB(255, 255, 255)
+		dot.BackgroundTransparency = if on then 0 else 0.55
+	end
+end
+
 -- 상태
 local autoRun = false
 local lane = 0
@@ -4908,6 +4933,7 @@ local function changeLane(delta: number)
 	else
 		lane = math.clamp(lane + delta, -1, 1)
 	end
+	showLane(lane)
 end
 
 local isFlying: () -> boolean = function()
@@ -4960,6 +4986,8 @@ local function startAutoRun()
 	end
 	autoRun = true
 	usedDoubleJump = false
+	laneBar.Visible = true
+	showLane(lane)
 	bellHinted = {}
 	padHinted = false
 	player:SetAttribute("AutoRun", true)
@@ -4974,6 +5002,7 @@ local function stopAutoRun(restoreControls: boolean)
 	hintLabel.Visible = false
 	flashLabel.Visible = false
 	deerChip.Visible = false
+	laneBar.Visible = false
 	player:SetAttribute("AutoRun", false)
 	local humanoid = getHumanoid()
 	if humanoid then
@@ -5234,7 +5263,7 @@ local function flightStep(dt: number)
 	local upv = right:Cross(dir).Unit
 	-- 줄 바꾸기는 부드럽게, 탭은 살짝 솟았다 내려와요
 	local want = lane * Config.LaneWidth
-	flyOffset += math.clamp(want - flyOffset, -24 * dt, 24 * dt)
+	flyOffset += math.clamp(want - flyOffset, -60 * dt, 60 * dt)
 	flyLiftVel -= 60 * dt
 	flyLift = math.max(0, flyLift + flyLiftVel * dt)
 	if flyLift == 0 then
@@ -5322,6 +5351,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6, steerState, dt)
 	hint = steer.segment
 	humanoid:Move(Vector3.new(steer.dx, 0, steer.dz), false)
+	-- 속도: 평소/루돌프/부스터. 옆으로 비킬 때는 앞으로 가는 속도가 줄지 않게 그만큼 더해요 (steer.scale)
+	if humanoid.WalkSpeed > 0 then
+		local base = if player:GetAttribute("Riding") == true then Config.RideSpeed else Config.WalkSpeed
+		local boostUntil = player:GetAttribute("BoostUntil")
+		if typeof(boostUntil) == "number" and os.clock() < boostUntil then
+			base *= Config.BoostMultiplier
+		end
+		humanoid.WalkSpeed = base * steer.scale
+	end
 	-- 앞 50칸 안에 갈림길이 있는데 가운데 줄이면 안내
 	local _, _, _, _, splitAhead = PathFollow.PointAt(points, cum, steer.distance + 50)
 	local _, _, _, _, splitMid = PathFollow.PointAt(points, cum, steer.distance + 25)
@@ -5377,7 +5415,7 @@ RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1
 end)
 
 -- 터치: 짧게 탭하면 점프, 좌우로 밀면 줄 바꾸기
-type TouchInfo = { start: Vector3, swiped: boolean }
+type TouchInfo = { start: Vector3, swiped: boolean, jumped: boolean }
 local touches: { [InputObject]: TouchInfo } = {}
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -5385,7 +5423,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.Touch then
-		touches[input] = { start = input.Position, swiped = false }
+		touches[input] = { start = input.Position, swiped = false, jumped = false }
 	elseif input.UserInputType == Enum.UserInputType.Keyboard then
 		local key = input.KeyCode
 		if key == Enum.KeyCode.Space then
@@ -5400,15 +5438,31 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+local function swipeThreshold(): number
+	local cam = workspace.CurrentCamera
+	local w = if cam then cam.ViewportSize.X else 800
+	return math.max(Config.SwipeMinPixels, w * Config.SwipeFraction)
+end
+
 UserInputService.InputChanged:Connect(function(input)
 	local info = touches[input]
-	if not info or info.swiped then
+	if not info then
 		return
 	end
 	local dx = input.Position.X - info.start.X
-	if math.abs(dx) >= Config.SwipeDistance then
+	local dy = input.Position.Y - info.start.Y
+	local th = swipeThreshold()
+	if math.abs(dx) >= th and math.abs(dx) > math.abs(dy) then
+		-- 짧게 밀어도 바로 바뀌고, 손을 떼지 않고 계속 밀면 한 줄 더 (시작점을 지금 위치로 옮겨요)
 		info.swiped = true
+		info.start = input.Position
 		changeLane(if dx > 0 then 1 else -1)
+	elseif dy <= -th and math.abs(dy) > math.abs(dx) and not info.jumped then
+		-- 위로 밀기 = 점프
+		info.swiped = true
+		info.jumped = true
+		info.start = input.Position
+		jump()
 	end
 end)
 
@@ -5451,7 +5505,6 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 
 local player = Players.LocalPlayer
 
@@ -5576,10 +5629,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local speed01 = player:GetAttribute("RunSpeed01")
 	local sp = if typeof(speed01) == "number" then speed01 else 0
 
-	-- 부스터 감지: 걷는 속도가 평소보다 높아지는 순간
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local boosting = humanoid ~= nil and humanoid.WalkSpeed > Config.WalkSpeed + 0.5
+	-- 부스터 감지: 부스터 발판을 밟으면 ObstaclesClient가 BoostUntil(언제까지)을 적어 둬요
+	local boostUntil = player:GetAttribute("BoostUntil")
+	local boosting = typeof(boostUntil) == "number" and os.clock() < boostUntil
 	if boosting and not wasBoosting then
 		boostKick = 1
 		blur.Size = 14

@@ -12,7 +12,6 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 
 local player = Players.LocalPlayer
 
@@ -137,10 +136,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local speed01 = player:GetAttribute("RunSpeed01")
 	local sp = if typeof(speed01) == "number" then speed01 else 0
 
-	-- 부스터 감지: 걷는 속도가 평소보다 높아지는 순간
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local boosting = humanoid ~= nil and humanoid.WalkSpeed > Config.WalkSpeed + 0.5
+	-- 부스터 감지: 부스터 발판을 밟으면 ObstaclesClient가 BoostUntil(언제까지)을 적어 둬요
+	local boostUntil = player:GetAttribute("BoostUntil")
+	local boosting = typeof(boostUntil) == "number" and os.clock() < boostUntil
 	if boosting and not wasBoosting then
 		boostKick = 1
 		blur.Size = 14

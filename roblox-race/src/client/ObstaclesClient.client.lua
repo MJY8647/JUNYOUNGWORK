@@ -9,7 +9,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local player = Players.LocalPlayer
 local lastJump = 0
-local boostToken = 0
 
 local function myParts(hit: BasePart): (Humanoid?, BasePart?)
 	local character = player.Character
@@ -43,20 +42,8 @@ local function onBooster(_pad: BasePart, hit: BasePart)
 	if not humanoid or humanoid.WalkSpeed == 0 then
 		return
 	end
-	boostToken += 1
-	local token = boostToken
-	-- 루돌프를 타고 있으면 그 속도를 기준으로 빨라져요
-	local function baseSpeed(): number
-		return if Players.LocalPlayer:GetAttribute("Riding") == true then Config.RideSpeed else Config.WalkSpeed
-	end
-	humanoid.WalkSpeed = baseSpeed() * Config.BoostMultiplier
-	task.delay(Config.BoostDuration, function()
-		-- 그 사이 서버가 멈춤(0)으로 바꿨으면 건드리지 않아요
-		local base = baseSpeed()
-		if token == boostToken and humanoid.Parent and humanoid.WalkSpeed > base then
-			humanoid.WalkSpeed = base
-		end
-	end)
+	-- 속도는 달리기 조종(RunnerController)이 매 프레임 정해요. 여기서는 "언제까지 부스터"만 알려줘요
+	Players.LocalPlayer:SetAttribute("BoostUntil", os.clock() + Config.BoostDuration)
 end
 
 local function bind(tag: string, handler: (BasePart, BasePart) -> ())

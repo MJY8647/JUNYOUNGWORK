@@ -217,8 +217,8 @@ do
 				backs += 1
 			end
 			pdx, pdz, lastS = r.dx, r.dz, math.max(lastS, r.distance)
-			x += r.dx * speed * dt
-			z += r.dz * speed * dt
+			x += r.dx * speed * (r.scale or 1) * dt
+			z += r.dz * speed * (r.scale or 1) * dt
 			local rawSeg, rawT, rawOff = PathFollow.Nearest(pts, x, z, rawHint)
 			rawHint = rawSeg
 			local seg = pts[rawSeg + 1]
@@ -264,6 +264,27 @@ do
 			reached and maxOff <= 11.5 and nMax <= 2.5 and (sMin == math.huge or (sMin >= 5 and sMax <= 13)))
 	end
 	simSpeed = 24
+	-- 줄 바꾸기 반응 속도: 곧은 길에서 가운데 → 오른쪽 줄(8칸)까지 몇 초 걸리는지 (예전 방식은 약 0.8초)
+	do
+		local line = { { x = 0, z = 0, split = false }, { x = 0, z = 400, split = false } }
+		local lcum = PathFollow.Cumulative(line)
+		local x, z, st = 0, 0, {}
+		local t, reachedAt = 0, nil
+		for step = 1, 90 do
+			local laneNow = if step > 15 then 1 else 0
+			local r = PathFollow.Steer(line, lcum, x, z, 1, laneNow, 8, 9, 6, st, 1 / 60)
+			x += r.dx * 24 * (r.scale or 1) / 60
+			z += r.dz * 24 * (r.scale or 1) / 60
+			if step > 15 then
+				t += 1 / 60
+				-- 오른쪽 = (-fz, fx) = (-1, 0) 이라 x가 -8 근처면 도착
+				if not reachedAt and math.abs(-x - 8) < 1 then
+					reachedAt = t
+				end
+			end
+		end
+		check(string.format("lane change 0 -> 1 takes %.2fs (needs <= 0.35s)", reachedAt or 99), (reachedAt or 99) <= 0.35)
+	end
 	-- 갈림길 늦게 고르기: 가운데 줄로 달리다 갈림길 10칸 전에 밀어도 가운데 마름모 굴뚝(반 대각선 4.24, 앞 4.5칸)을
 	-- 캐릭터(반폭 1)가 피해 가는지. (예전 버그: 늦게 밀거나 옆줄에서 밀면 가운데로 가서 굴뚝에 막힘)
 	do
@@ -295,8 +316,8 @@ do
 				end
 				local r = PathFollow.Steer(rpts, rcum, x, z, hint, lane, 8, 9, 6, state, dt)
 				hint = r.segment
-				x += r.dx * speed * dt
-				z += r.dz * speed * dt
+				x += r.dx * speed * (r.scale or 1) * dt
+				z += r.dz * speed * (r.scale or 1) * dt
 				if r.distance >= rtotal - 1 then
 					break
 				end

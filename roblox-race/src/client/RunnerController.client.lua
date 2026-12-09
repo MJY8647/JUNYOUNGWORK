@@ -163,6 +163,38 @@ do
 	pad.Parent = deerChip
 end
 
+-- 지금 줄 표시 (화면 아래 가운데 점 3개, 내 줄이 크게 빛나요)
+local laneBar = Instance.new("Frame")
+laneBar.Name = "LaneBar"
+laneBar.AnchorPoint = Vector2.new(0.5, 1)
+laneBar.Position = UDim2.fromScale(0.5, 0.885)
+laneBar.Size = UDim2.fromOffset(150, 26)
+laneBar.BackgroundTransparency = 1
+laneBar.Visible = false
+laneBar.Parent = hintGui
+local laneDots: { Frame } = {}
+for i = 1, 3 do
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(0, 25 + (i - 1) * 50, 0.5, 0)
+	dot.Size = UDim2.fromOffset(14, 14)
+	dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	dot.BackgroundTransparency = 0.55
+	dot.Parent = laneBar
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = dot
+	laneDots[i] = dot
+end
+local function showLane(l: number)
+	for i, dot in laneDots do
+		local on = i - 2 == l
+		dot.Size = if on then UDim2.fromOffset(24, 24) else UDim2.fromOffset(14, 14)
+		dot.BackgroundColor3 = if on then Color3.fromRGB(255, 214, 90) else Color3.fromRGB(255, 255, 255)
+		dot.BackgroundTransparency = if on then 0 else 0.55
+	end
+end
+
 -- 상태
 local autoRun = false
 local lane = 0
@@ -197,6 +229,7 @@ local function changeLane(delta: number)
 	else
 		lane = math.clamp(lane + delta, -1, 1)
 	end
+	showLane(lane)
 end
 
 local isFlying: () -> boolean = function()
@@ -249,6 +282,8 @@ local function startAutoRun()
 	end
 	autoRun = true
 	usedDoubleJump = false
+	laneBar.Visible = true
+	showLane(lane)
 	bellHinted = {}
 	padHinted = false
 	player:SetAttribute("AutoRun", true)
@@ -263,6 +298,7 @@ local function stopAutoRun(restoreControls: boolean)
 	hintLabel.Visible = false
 	flashLabel.Visible = false
 	deerChip.Visible = false
+	laneBar.Visible = false
 	player:SetAttribute("AutoRun", false)
 	local humanoid = getHumanoid()
 	if humanoid then
@@ -523,7 +559,7 @@ local function flightStep(dt: number)
 	local upv = right:Cross(dir).Unit
 	-- 줄 바꾸기는 부드럽게, 탭은 살짝 솟았다 내려와요
 	local want = lane * Config.LaneWidth
-	flyOffset += math.clamp(want - flyOffset, -24 * dt, 24 * dt)
+	flyOffset += math.clamp(want - flyOffset, -60 * dt, 60 * dt)
 	flyLiftVel -= 60 * dt
 	flyLift = math.max(0, flyLift + flyLiftVel * dt)
 	if flyLift == 0 then
@@ -611,6 +647,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6, steerState, dt)
 	hint = steer.segment
 	humanoid:Move(Vector3.new(steer.dx, 0, steer.dz), false)
+	-- 속도: 평소/루돌프/부스터. 옆으로 비킬 때는 앞으로 가는 속도가 줄지 않게 그만큼 더해요 (steer.scale)
+	if humanoid.WalkSpeed > 0 then
+		local base = if player:GetAttribute("Riding") == true then Config.RideSpeed else Config.WalkSpeed
+		local boostUntil = player:GetAttribute("BoostUntil")
+		if typeof(boostUntil) == "number" and os.clock() < boostUntil then
+			base *= Config.BoostMultiplier
+		end
+		humanoid.WalkSpeed = base * steer.scale
+	end
 	-- 앞 50칸 안에 갈림길이 있는데 가운데 줄이면 안내
 	local _, _, _, _, splitAhead = PathFollow.PointAt(points, cum, steer.distance + 50)
 	local _, _, _, _, splitMid = PathFollow.PointAt(points, cum, steer.distance + 25)
@@ -666,7 +711,7 @@ RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1
 end)
 
 -- 터치: 짧게 탭하면 점프, 좌우로 밀면 줄 바꾸기
-type TouchInfo = { start: Vector3, swiped: boolean }
+type TouchInfo = { start: Vector3, swiped: boolean, jumped: boolean }
 local touches: { [InputObject]: TouchInfo } = {}
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -674,7 +719,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.Touch then
-		touches[input] = { start = input.Position, swiped = false }
+		touches[input] = { start = input.Position, swiped = false, jumped = false }
 	elseif input.UserInputType == Enum.UserInputType.Keyboard then
 		local key = input.KeyCode
 		if key == Enum.KeyCode.Space then
@@ -689,15 +734,31 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+local function swipeThreshold(): number
+	local cam = workspace.CurrentCamera
+	local w = if cam then cam.ViewportSize.X else 800
+	return math.max(Config.SwipeMinPixels, w * Config.SwipeFraction)
+end
+
 UserInputService.InputChanged:Connect(function(input)
 	local info = touches[input]
-	if not info or info.swiped then
+	if not info then
 		return
 	end
 	local dx = input.Position.X - info.start.X
-	if math.abs(dx) >= Config.SwipeDistance then
+	local dy = input.Position.Y - info.start.Y
+	local th = swipeThreshold()
+	if math.abs(dx) >= th and math.abs(dx) > math.abs(dy) then
+		-- 짧게 밀어도 바로 바뀌고, 손을 떼지 않고 계속 밀면 한 줄 더 (시작점을 지금 위치로 옮겨요)
 		info.swiped = true
+		info.start = input.Position
 		changeLane(if dx > 0 then 1 else -1)
+	elseif dy <= -th and math.abs(dy) > math.abs(dx) and not info.jumped then
+		-- 위로 밀기 = 점프
+		info.swiped = true
+		info.jumped = true
+		info.start = input.Position
+		jump()
 	end
 end)
 
