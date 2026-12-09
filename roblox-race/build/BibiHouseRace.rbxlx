@@ -1,0 +1,1496 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2</float>
+      <float name="ClockTime">14.5</float>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--!strict
+-- 게임 전체 설정. 숫자만 바꾸면 게임 밸런스가 바뀌어요.
+local Config = {}
+
+Config.GameName = "비비하우스 레이스"
+
+-- 인원
+Config.MinPlayersForRace = 2 -- 이보다 적으면 혼자 타임어택
+Config.MinPlayersForTeam = 4 -- 이 인원 이상이면 팀전이 번갈아 나와요
+Config.MaxRacers = 8
+
+-- 시간 (초)
+Config.IntermissionTime = 15
+Config.CountdownTime = 3
+Config.RaceTimeLimit = 180
+Config.AfterFirstFinishTime = 30 -- 1등 도착 후 남은 사람에게 주는 시간
+Config.ResultsTime = 8
+
+-- 캐릭터
+Config.WalkSpeed = 20
+Config.JumpPower = 50
+Config.BoostMultiplier = 1.6
+Config.BoostDuration = 2
+Config.JumpPadPower = 90
+
+-- 팀전 (카페 메뉴 이름으로 팀 이름을 바꿀 수 있어요)
+Config.Teams = {
+	{ Name = "라떼팀", Color = BrickColor.new("Nougat") },
+	{ Name = "초코팀", Color = BrickColor.new("Reddish brown") },
+}
+
+-- 순위별 점수: 1등 10점, 2등 8점 ... (팀전 합산용)
+Config.PointsByRank = { 10, 8, 6, 5, 4, 3, 2, 1 }
+
+-- 카페 테마 색상
+Config.Colors = {
+	Floor = Color3.fromRGB(236, 222, 199), -- 크림
+	Wood = Color3.fromRGB(140, 94, 60), -- 원목
+	Coffee = Color3.fromRGB(92, 58, 38), -- 커피
+	Mint = Color3.fromRGB(152, 214, 190), -- 포인트 민트
+	Pink = Color3.fromRGB(246, 178, 190), -- 딸기 크림
+	Gold = Color3.fromRGB(255, 205, 90),
+	Danger = Color3.fromRGB(230, 90, 80),
+}
+
+-- 오브젝트 태그 (CollectionService)
+Config.Tags = {
+	Spinner = "Spinner",
+	FallingTile = "FallingTile",
+	JumpPad = "JumpPad",
+	Booster = "Booster",
+	Checkpoint = "Checkpoint",
+	FallZone = "FallZone",
+	Finish = "Finish",
+}
+
+-- 서버 -> 클라이언트 상태 이름
+Config.States = {
+	Waiting = "Waiting",
+	Intermission = "Intermission",
+	Countdown = "Countdown",
+	Racing = "Racing",
+	PlayerFinished = "PlayerFinished",
+	Results = "Results",
+}
+
+Config.Modes = {
+	Solo = "Solo",
+	Team = "Team",
+	TimeTrial = "TimeTrial",
+}
+
+Config.ModeLabels = {
+	Solo = "개인전",
+	Team = "팀 대항전",
+	TimeTrial = "타임어택",
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="4">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="5">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">CourseBuilder</string>
+          <string name="Source"><![CDATA[--!strict
+-- 비비하우스 카페 테마 레이스 코스를 코드로 만들어요.
+-- Workspace에 "Course"라는 모델이 이미 있으면(Studio에서 직접 만든 맵) 아무것도 만들지 않아요.
+-- 직접 맵을 만들 때는 README의 "태그 규칙"을 따라주세요.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Tags = Config.Tags
+local C = Config.Colors
+
+local CourseBuilder = {}
+
+-- 코스 기준 위치: 로비(원점)와 떨어진 공중
+local ORIGIN = Vector3.new(200, 30, 0)
+local WIDTH = 24
+
+type PartProps = {
+	Name: string?,
+	Size: Vector3,
+	Position: Vector3,
+	Color: Color3?,
+	Material: Enum.Material?,
+	Shape: Enum.PartType?,
+	Anchored: boolean?,
+	CanCollide: boolean?,
+	Transparency: number?,
+	Parent: Instance,
+}
+
+local function part(props: PartProps): Part
+	local p = Instance.new("Part")
+	p.Name = props.Name or "Part"
+	p.Size = props.Size
+	p.Position = props.Position
+	p.Color = props.Color or C.Floor
+	p.Material = props.Material or Enum.Material.SmoothPlastic
+	if props.Shape then
+		p.Shape = props.Shape
+	end
+	p.Anchored = if props.Anchored == nil then true else props.Anchored
+	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
+	p.Transparency = props.Transparency or 0
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = props.Parent
+	return p
+end
+
+-- 코스 좌표 → 월드 좌표 (x: 좌우, y: 높이, z: 진행 방향)
+local function at(x: number, y: number, z: number): Vector3
+	return ORIGIN + Vector3.new(x, y, z)
+end
+
+local function floor(parent: Instance, name: string, x: number, z: number, w: number, d: number, y: number?, color: Color3?): Part
+	return part({
+		Name = name,
+		Size = Vector3.new(w, 2, d),
+		Position = at(x, y or 0, z),
+		Color = color or C.Floor,
+		Material = Enum.Material.WoodPlanks,
+		Parent = parent,
+	})
+end
+
+local function checkpoint(p: Part, index: number)
+	p.Color = C.Mint
+	p.Material = Enum.Material.SmoothPlastic
+	p:SetAttribute("Index", index)
+	CollectionService:AddTag(p, Tags.Checkpoint)
+end
+
+local function sign(parent: Instance, text: string, position: Vector3, size: Vector3, facing: Vector3)
+	local board = part({
+		Name = "Sign",
+		Size = size,
+		Position = position,
+		Color = C.Coffee,
+		Material = Enum.Material.Wood,
+		Parent = parent,
+	})
+	board.CFrame = CFrame.lookAt(position, position + facing)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.PixelsPerStud = 40
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = C.Floor
+	label.Parent = gui
+end
+
+-- 회전하는 커피 스틱 (물리로 플레이어를 밀어내요)
+local function spinner(parent: Instance, z: number, speed: number)
+	local floorTop = 1
+	local post = part({
+		Name = "SpinnerPost",
+		Size = Vector3.new(4, 2, 2), -- 원통은 X가 길이
+		Position = at(0, floorTop + 2, z),
+		Color = C.Wood,
+		Shape = Enum.PartType.Cylinder,
+		Parent = parent,
+	})
+	post.CFrame = CFrame.new(post.Position) * CFrame.Angles(0, 0, math.rad(90))
+
+	local bar = part({
+		Name = "SpinnerBar",
+		Size = Vector3.new(WIDTH - 2, 1.5, 1.5),
+		Position = at(0, floorTop + 2.5, z),
+		Color = C.Pink,
+		Anchored = false,
+		Parent = parent,
+	})
+	CollectionService:AddTag(bar, Tags.Spinner)
+
+	-- 힌지는 Attachment의 X축을 중심으로 돌아요. X축을 위(세로)로 맞춰요.
+	local pivot = CFrame.fromMatrix(at(0, floorTop + 2.5, z), Vector3.yAxis, Vector3.xAxis)
+	local a0 = Instance.new("Attachment")
+	a0.Parent = post
+	a0.WorldCFrame = pivot
+	local a1 = Instance.new("Attachment")
+	a1.Parent = bar
+	a1.WorldCFrame = pivot
+
+	local hinge = Instance.new("HingeConstraint")
+	hinge.Attachment0 = a0
+	hinge.Attachment1 = a1
+	hinge.ActuatorType = Enum.ActuatorType.Motor
+	hinge.MotorMaxTorque = math.huge
+	hinge.MotorMaxAcceleration = math.huge
+	hinge.AngularVelocity = speed
+	hinge.Parent = bar
+
+	local noCollide = Instance.new("NoCollisionConstraint")
+	noCollide.Part0 = post
+	noCollide.Part1 = bar
+	noCollide.Parent = bar
+end
+
+local function buildLobby(root: Model)
+	local lobby = Instance.new("Model")
+	lobby.Name = "Lobby"
+	lobby.Parent = root
+
+	part({ Name = "LobbyFloor", Size = Vector3.new(80, 2, 80), Position = Vector3.new(0, -1, 0), Color = C.Floor, Material = Enum.Material.WoodPlanks, Parent = lobby })
+	-- 벽
+	for _, w in
+		{
+			{ Vector3.new(80, 16, 2), Vector3.new(0, 8, 40) },
+			{ Vector3.new(80, 16, 2), Vector3.new(0, 8, -40) },
+			{ Vector3.new(2, 16, 80), Vector3.new(40, 8, 0) },
+			{ Vector3.new(2, 16, 80), Vector3.new(-40, 8, 0) },
+		}
+	do
+		part({ Name = "Wall", Size = w[1], Position = w[2], Color = C.Floor, Material = Enum.Material.Plaster, Parent = lobby })
+	end
+	-- 카운터와 테이블 (카페 느낌)
+	part({ Name = "Counter", Size = Vector3.new(30, 4, 4), Position = Vector3.new(0, 2, -32), Color = C.Wood, Material = Enum.Material.Wood, Parent = lobby })
+	for _, pos in { Vector3.new(-20, 0, 10), Vector3.new(20, 0, 10), Vector3.new(-20, 0, 25), Vector3.new(20, 0, 25) } do
+		part({ Name = "TableTop", Size = Vector3.new(1, 6, 6), Position = pos + Vector3.new(0, 3, 0), Color = C.Wood, Shape = Enum.PartType.Cylinder, Parent = lobby }).CFrame =
+			CFrame.new(pos + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	sign(lobby, "비비하우스 레이스\n잠시 후 경기가 시작돼요!", Vector3.new(0, 10, -38.5), Vector3.new(30, 8, 0.5), Vector3.new(0, 0, 1))
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "LobbySpawn"
+	spawn.Size = Vector3.new(12, 1, 12)
+	spawn.Position = Vector3.new(0, 0.5, 0)
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Color = C.Mint
+	spawn.Parent = lobby
+end
+
+local function buildCourse(root: Model)
+	local course = Instance.new("Model")
+	course.Name = "Track"
+	course.Parent = root
+
+	-- 0. 출발대 (체크포인트 0)
+	local start = floor(course, "StartPad", 0, 0, 30, 30)
+	checkpoint(start, 0)
+	start.Color = C.Gold
+	sign(course, "START", at(0, 9, -14), Vector3.new(16, 5, 0.5), Vector3.new(0, 0, 1))
+
+	-- 1. 직선 구간
+	floor(course, "Straight", 0, 35, WIDTH, 40)
+
+	-- 2. 커피 스틱 회전 구간
+	floor(course, "SpinnerZone", 0, 85, WIDTH, 60, nil, C.Coffee)
+	spinner(course, 70, 1.6)
+	spinner(course, 95, -2.0)
+
+	-- 체크포인트 1
+	checkpoint(floor(course, "Checkpoint1", 0, 120, WIDTH, 10), 1)
+
+	-- 3. 쿠키 발판 (밟으면 떨어져요)
+	for row = 0, 5 do
+		for col = -1, 1 do
+			local tile = part({
+				Name = "CookieTile",
+				Size = Vector3.new(6, 1.5, 6),
+				Position = at(col * 8, 0, 131 + row * 10),
+				Color = Color3.fromRGB(214, 160, 96),
+				Material = Enum.Material.Sand,
+				Parent = course,
+			})
+			CollectionService:AddTag(tile, Tags.FallingTile)
+		end
+	end
+
+	-- 체크포인트 2
+	checkpoint(floor(course, "Checkpoint2", 0, 190, WIDTH, 10), 2)
+
+	-- 4. 갈림길: 왼쪽 쉬운 길 / 오른쪽 어려운 지름길(부스터)
+	floor(course, "EasyPath", -9, 236, 8, 82)
+	sign(course, "쉬운 길", at(-9, 6, 197), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
+	sign(course, "빠른 길", at(9, 6, 197), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
+	for i = 0, 5 do
+		local p = floor(course, "HardStep", 9, 201 + i * 14, 8, 8, nil, C.Pink)
+		if i == 1 or i == 3 then
+			local boost = part({
+				Name = "Booster",
+				Size = Vector3.new(6, 0.3, 6),
+				Position = p.Position + Vector3.new(0, 1.15, 0),
+				Color = C.Gold,
+				Material = Enum.Material.Neon,
+				Parent = course,
+			})
+			CollectionService:AddTag(boost, Tags.Booster)
+		end
+	end
+	floor(course, "PathMerge", 0, 282, WIDTH, 10)
+
+	-- 5. 점프대 → 높은 단
+	local pad = part({
+		Name = "JumpPad",
+		Size = Vector3.new(WIDTH, 0.4, 4),
+		Position = at(0, 1.2, 284),
+		Color = C.Mint,
+		Material = Enum.Material.Neon,
+		Parent = course,
+	})
+	CollectionService:AddTag(pad, Tags.JumpPad)
+	local high = floor(course, "HighDeck", 0, 302, WIDTH, 26, 12)
+	checkpoint(high, 3)
+	-- 높은 단 아래 기둥 (벽 역할)
+	part({ Name = "DeckWall", Size = Vector3.new(WIDTH, 12, 2), Position = at(0, 6, 290), Color = C.Wood, Material = Enum.Material.Wood, Parent = course })
+
+	-- 6. 결승
+	floor(course, "FinishDeck", 0, 327, WIDTH, 24, 12, C.Gold)
+	local finish = part({
+		Name = "FinishLine",
+		Size = Vector3.new(WIDTH, 12, 1),
+		Position = at(0, 19, 330),
+		Color = C.Gold,
+		Transparency = 0.6,
+		CanCollide = false,
+		Material = Enum.Material.Neon,
+		Parent = course,
+	})
+	CollectionService:AddTag(finish, Tags.Finish)
+	for _, x in { -WIDTH / 2 - 1, WIDTH / 2 + 1 } do
+		part({ Name = "GatePost", Size = Vector3.new(2, 14, 2), Position = at(x, 20, 330), Color = C.Coffee, Parent = course })
+	end
+	sign(course, "FINISH", at(0, 28, 330), Vector3.new(WIDTH + 4, 4, 1), Vector3.new(0, 0, -1))
+
+	-- 우유 바다: 떨어지면 마지막 체크포인트로 돌아가요
+	local milk = part({
+		Name = "MilkSea",
+		Size = Vector3.new(300, 1, 520),
+		Position = at(0, -18, 165),
+		Color = Color3.fromRGB(250, 246, 238),
+		Material = Enum.Material.Glass,
+		Transparency = 0.15,
+		CanCollide = false,
+		Parent = course,
+	})
+	CollectionService:AddTag(milk, Tags.FallZone)
+
+	-- 장식: 큰 컵들
+	for i, pos in { at(-30, -10, 60), at(32, -8, 150), at(-34, -6, 250), at(30, -4, 310) } do
+		local cup = part({
+			Name = "GiantCup",
+			Size = Vector3.new(16, 14, 14),
+			Position = pos,
+			Color = if i % 2 == 0 then C.Pink else C.Mint,
+			Shape = Enum.PartType.Cylinder,
+			Parent = course,
+		})
+		cup.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+	end
+end
+
+function CourseBuilder.Build()
+	if workspace:FindFirstChild("Course") then
+		return
+	end
+	local root = Instance.new("Model")
+	root.Name = "Course"
+	buildLobby(root)
+	buildCourse(root)
+	root.Parent = workspace
+
+	for _, bar in CollectionService:GetTagged(Tags.Spinner) do
+		if bar:IsA("BasePart") then
+			bar:SetNetworkOwner(nil)
+		end
+	end
+end
+
+return CourseBuilder
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">Obstacles</string>
+          <string name="Source"><![CDATA[--!strict
+-- 서버에서 돌아가는 장애물: 쿠키 발판(밟으면 흔들리다 떨어짐)
+-- 점프대와 부스터는 캐릭터를 직접 움직여야 해서 클라이언트(ObstaclesClient)에서 처리해요.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Obstacles = {}
+
+local WARN_TIME = 0.6
+local GONE_TIME = 3
+
+local function setupFallingTile(tile: BasePart)
+	local busy = false
+	local originalColor = tile.Color
+	tile.Touched:Connect(function(hit)
+		if busy then
+			return
+		end
+		local character = hit:FindFirstAncestorOfClass("Model")
+		if not character or not Players:GetPlayerFromCharacter(character) then
+			return
+		end
+		busy = true
+		tile.Color = Config.Colors.Danger
+		task.wait(WARN_TIME)
+		tile.Transparency = 0.8
+		tile.CanCollide = false
+		task.wait(GONE_TIME)
+		tile.Transparency = 0
+		tile.CanCollide = true
+		tile.Color = originalColor
+		busy = false
+	end)
+end
+
+function Obstacles.Start()
+	for _, tile in CollectionService:GetTagged(Config.Tags.FallingTile) do
+		if tile:IsA("BasePart") then
+			setupFallingTile(tile)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(Config.Tags.FallingTile):Connect(function(tile)
+		if tile:IsA("BasePart") then
+			setupFallingTile(tile)
+		end
+	end)
+end
+
+return Obstacles
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="8">
+        <Properties>
+          <string name="Name">RaceServer</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--!strict
+-- 레이스 진행: 대기 → 카운트다운 → 레이스 → 결과 → 다시 대기
+-- 모드: 혼자면 타임어택, 2명 이상이면 개인전, 4명 이상이면 개인전/팀전 번갈아
+
+local CollectionService = game:GetService("CollectionService")
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Teams = game:GetService("Teams")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local CourseBuilder = require(script.Parent.CourseBuilder)
+local Obstacles = require(script.Parent.Obstacles)
+
+local States = Config.States
+local Modes = Config.Modes
+local Tags = Config.Tags
+
+CourseBuilder.Build()
+Obstacles.Start()
+
+-- 클라이언트와 통신할 RemoteEvent
+local remotes = Instance.new("Folder")
+remotes.Name = "Remotes"
+remotes.Parent = ReplicatedStorage
+local raceState = Instance.new("RemoteEvent")
+raceState.Name = "RaceState"
+raceState.Parent = remotes
+
+-- 팀 만들기
+local teamObjects: { Team } = {}
+for _, info in Config.Teams do
+	local team = Instance.new("Team")
+	team.Name = info.Name
+	team.TeamColor = info.Color
+	team.AutoAssignable = false
+	team.Parent = Teams
+	table.insert(teamObjects, team)
+end
+
+-- 타임어택 개인 최고기록 저장 (Studio에서는 API 접근을 켜야 저장돼요. 실패해도 게임은 계속돼요)
+local bestStore: DataStore? = nil
+pcall(function()
+	bestStore = DataStoreService:GetDataStore("BibiRace_BestTime_v1")
+end)
+local bestTimes: { [number]: number } = {}
+
+-- 레이서 상태
+type Racer = {
+	checkpoint: number,
+	finished: boolean,
+	time: number?,
+	rank: number?,
+	team: Team?,
+	lastTeleport: number,
+}
+
+local racers: { [Player]: Racer } = {}
+local raceActive = false
+local frozen = false
+local currentMode = Modes.Solo
+local raceStartClock = 0
+local finishOrder: { Player } = {}
+local roundNumber = 0
+
+local function broadcast(state: string, data: { [string]: any }?)
+	raceState:FireAllClients(state, data or {})
+end
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+---------------------------------------------------------------------
+-- 코스 정보
+---------------------------------------------------------------------
+local function getCheckpoint(index: number): BasePart?
+	local best: BasePart? = nil
+	for _, cp in CollectionService:GetTagged(Tags.Checkpoint) do
+		if cp:IsA("BasePart") and cp:GetAttribute("Index") == index then
+			best = cp
+		end
+	end
+	return best
+end
+
+local function getLobbySpawn(): CFrame
+	local spawn = workspace:FindFirstChild("LobbySpawn", true)
+	if spawn and spawn:IsA("BasePart") then
+		return spawn.CFrame + Vector3.new(0, 4, 0)
+	end
+	return CFrame.new(0, 10, 0)
+end
+
+local function checkpointCFrame(index: number): CFrame
+	local cp = getCheckpoint(index) or getCheckpoint(0)
+	if not cp then
+		return getLobbySpawn()
+	end
+	-- 진행 방향(+Z)을 보게 세워요
+	local pos = cp.Position + Vector3.new(0, cp.Size.Y / 2 + 3, 0)
+	return CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1))
+end
+
+-- 출발대 위 격자 자리
+local function startSlot(i: number): CFrame
+	local base = checkpointCFrame(0)
+	local col = (i - 1) % 4
+	local row = math.floor((i - 1) / 4)
+	return base * CFrame.new((col - 1.5) * 5, 0, row * 5 - 2)
+end
+
+---------------------------------------------------------------------
+-- 캐릭터 도우미
+---------------------------------------------------------------------
+local function getHumanoid(player: Player): Humanoid?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	return character:FindFirstChildOfClass("Humanoid")
+end
+
+local function setMovement(player: Player, canMove: boolean)
+	local humanoid = getHumanoid(player)
+	if not humanoid then
+		return
+	end
+	humanoid.UseJumpPower = true
+	humanoid.WalkSpeed = if canMove then Config.WalkSpeed else 0
+	humanoid.JumpPower = if canMove then Config.JumpPower else 0
+end
+
+local function teleport(player: Player, cf: CFrame)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+	character:PivotTo(cf)
+end
+
+local function playerFromHit(hit: BasePart): Player?
+	local model = hit:FindFirstAncestorOfClass("Model")
+	if not model then
+		return nil
+	end
+	return Players:GetPlayerFromCharacter(model)
+end
+
+---------------------------------------------------------------------
+-- 순위표 (리더보드)
+---------------------------------------------------------------------
+local function setupLeaderstats(player: Player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local wins = Instance.new("IntValue")
+	wins.Name = "우승"
+	wins.Parent = stats
+	stats.Parent = player
+
+	local store = bestStore
+	if store then
+		task.spawn(function()
+			local ok, value = pcall(function()
+				return store:GetAsync("best_" .. player.UserId)
+			end)
+			if ok and typeof(value) == "number" then
+				bestTimes[player.UserId] = value
+			end
+		end)
+	end
+end
+
+local function addWin(player: Player)
+	local stats = player:FindFirstChild("leaderstats")
+	local wins = stats and stats:FindFirstChild("우승")
+	if wins and wins:IsA("IntValue") then
+		wins.Value += 1
+	end
+end
+
+---------------------------------------------------------------------
+-- 코스 이벤트: 체크포인트, 낙하, 결승
+---------------------------------------------------------------------
+local function onCheckpoint(cp: BasePart, hit: BasePart)
+	local player = playerFromHit(hit)
+	local racer = player and racers[player]
+	if not player or not racer or not raceActive or racer.finished then
+		return
+	end
+	local index = cp:GetAttribute("Index")
+	if typeof(index) == "number" and index > racer.checkpoint then
+		racer.checkpoint = index
+		raceState:FireClient(player, "Checkpoint", { index = index })
+	end
+end
+
+local function onFall(hit: BasePart)
+	local player = playerFromHit(hit)
+	if not player then
+		return
+	end
+	local racer = racers[player]
+	if racer and raceActive and not racer.finished then
+		if os.clock() - racer.lastTeleport < 0.5 then
+			return
+		end
+		racer.lastTeleport = os.clock()
+		teleport(player, checkpointCFrame(racer.checkpoint))
+	else
+		teleport(player, getLobbySpawn())
+	end
+end
+
+local function onFinish(hit: BasePart)
+	local player = playerFromHit(hit)
+	local racer = player and racers[player]
+	if not player or not racer or not raceActive or frozen or racer.finished then
+		return
+	end
+	racer.finished = true
+	racer.time = os.clock() - raceStartClock
+	table.insert(finishOrder, player)
+	racer.rank = #finishOrder
+	broadcast(States.PlayerFinished, {
+		name = player.DisplayName,
+		userId = player.UserId,
+		rank = racer.rank,
+		time = racer.time,
+	})
+end
+
+local function connectTag(tag: string, handler: (BasePart, BasePart) -> ())
+	local function hook(inst: Instance)
+		if inst:IsA("BasePart") then
+			inst.Touched:Connect(function(hit)
+				handler(inst, hit)
+			end)
+		end
+	end
+	for _, inst in CollectionService:GetTagged(tag) do
+		hook(inst)
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(hook)
+end
+
+connectTag(Tags.Checkpoint, onCheckpoint)
+connectTag(Tags.FallZone, function(_, hit)
+	onFall(hit)
+end)
+connectTag(Tags.Finish, function(_, hit)
+	onFinish(hit)
+end)
+
+---------------------------------------------------------------------
+-- 접속/퇴장/리스폰
+---------------------------------------------------------------------
+local function onCharacterAdded(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if not humanoid or not humanoid:IsA("Humanoid") then
+		return
+	end
+	humanoid.UseJumpPower = true
+	humanoid.WalkSpeed = Config.WalkSpeed
+	humanoid.JumpPower = Config.JumpPower
+
+	local racer = racers[player]
+	if racer and raceActive and not racer.finished then
+		task.defer(function()
+			teleport(player, checkpointCFrame(racer.checkpoint))
+			setMovement(player, not frozen)
+		end)
+	end
+end
+
+Players.PlayerAdded:Connect(function(player)
+	setupLeaderstats(player)
+	player.CharacterAdded:Connect(function(character)
+		onCharacterAdded(player, character)
+	end)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	racers[player] = nil
+	bestTimes[player.UserId] = nil
+end)
+
+-- 스크립트보다 먼저 들어온 플레이어 처리 (Studio 테스트용)
+for _, player in Players:GetPlayers() do
+	setupLeaderstats(player)
+	player.CharacterAdded:Connect(function(character)
+		onCharacterAdded(player, character)
+	end)
+	if player.Character then
+		task.spawn(onCharacterAdded, player, player.Character)
+	end
+end
+
+---------------------------------------------------------------------
+-- 경기 진행
+---------------------------------------------------------------------
+local function chooseMode(count: number): string
+	if count < Config.MinPlayersForRace then
+		return Modes.TimeTrial
+	end
+	if count >= Config.MinPlayersForTeam and roundNumber % 2 == 1 then
+		return Modes.Team
+	end
+	return Modes.Solo
+end
+
+local function readyPlayers(): { Player }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		local humanoid = getHumanoid(player)
+		if humanoid and humanoid.Health > 0 then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+
+local function shuffle<T>(list: { T })
+	for i = #list, 2, -1 do
+		local j = math.random(1, i)
+		list[i], list[j] = list[j], list[i]
+	end
+end
+
+local function intermission()
+	while #readyPlayers() == 0 do
+		broadcast(States.Waiting, {})
+		task.wait(1)
+	end
+	local endsAt = now() + Config.IntermissionTime
+	broadcast(States.Intermission, {
+		endsAt = endsAt,
+		mode = chooseMode(#readyPlayers()),
+	})
+	task.wait(Config.IntermissionTime)
+end
+
+local function startRace(): boolean
+	local players = readyPlayers()
+	if #players == 0 then
+		return false
+	end
+	shuffle(players)
+	while #players > Config.MaxRacers do
+		table.remove(players)
+	end
+
+	currentMode = chooseMode(#players)
+	racers = {}
+	finishOrder = {}
+
+	local teamNames = {}
+	for i, player in players do
+		local team: Team? = nil
+		if currentMode == Modes.Team then
+			team = teamObjects[(i - 1) % #teamObjects + 1]
+			player.Team = team
+			player.Neutral = false
+		end
+		racers[player] = {
+			checkpoint = 0,
+			finished = false,
+			time = nil,
+			rank = nil,
+			team = team,
+			lastTeleport = 0,
+		}
+		if team then
+			teamNames[tostring(player.UserId)] = team.Name
+		end
+	end
+
+	-- 출발대로 이동하고 멈춤
+	frozen = true
+	raceActive = true
+	for i, player in players do
+		teleport(player, startSlot(i))
+		setMovement(player, false)
+	end
+
+	for n = Config.CountdownTime, 1, -1 do
+		broadcast(States.Countdown, { count = n, mode = currentMode, teams = teamNames })
+		task.wait(1)
+	end
+
+	frozen = false
+	raceStartClock = os.clock()
+	for player in racers do
+		setMovement(player, true)
+	end
+	broadcast(States.Racing, {
+		startedAt = now(),
+		limit = Config.RaceTimeLimit,
+		mode = currentMode,
+	})
+	return true
+end
+
+local function waitForRaceEnd()
+	local deadline = os.clock() + Config.RaceTimeLimit
+	local firstFinishDeadline: number? = nil
+	while true do
+		task.wait(0.25)
+		local remaining = 0
+		for _, racer in racers do
+			if not racer.finished then
+				remaining += 1
+			end
+		end
+		if remaining == 0 then
+			return
+		end
+		if #finishOrder >= 1 and not firstFinishDeadline and currentMode ~= Modes.TimeTrial then
+			firstFinishDeadline = os.clock() + Config.AfterFirstFinishTime
+			broadcast("Hurry", { endsAt = now() + Config.AfterFirstFinishTime })
+		end
+		if os.clock() > deadline then
+			return
+		end
+		if firstFinishDeadline and os.clock() > firstFinishDeadline then
+			return
+		end
+	end
+end
+
+local function showResults()
+	raceActive = false
+
+	-- 순위표 만들기: 도착한 사람 → 못 들어온 사람
+	local rows = {}
+	for _, player in finishOrder do
+		local racer = racers[player]
+		if racer then
+			table.insert(rows, {
+				name = player.DisplayName,
+				rank = racer.rank,
+				time = racer.time,
+				team = racer.team and racer.team.Name or nil,
+				points = Config.PointsByRank[racer.rank or 0] or 0,
+			})
+		end
+	end
+	for player, racer in racers do
+		if not racer.finished then
+			table.insert(rows, {
+				name = player.DisplayName,
+				rank = nil,
+				time = nil,
+				team = racer.team and racer.team.Name or nil,
+				points = 0,
+			})
+		end
+	end
+
+	local result: { [string]: any } = { mode = currentMode, rows = rows }
+
+	if currentMode == Modes.Team then
+		local scores: { [string]: number } = {}
+		for _, team in teamObjects do
+			scores[team.Name] = 0
+		end
+		for _, row in rows do
+			if row.team then
+				scores[row.team] += row.points
+			end
+		end
+		local winner: string? = nil
+		local top = -1
+		local tie = false
+		for name, score in scores do
+			if score > top then
+				top, winner, tie = score, name, false
+			elseif score == top then
+				tie = true
+			end
+		end
+		result.teamScores = scores
+		result.winnerTeam = if tie then nil else winner
+		if winner and not tie then
+			for player, racer in racers do
+				if racer.team and racer.team.Name == winner then
+					addWin(player)
+				end
+			end
+		end
+	elseif currentMode == Modes.Solo then
+		local first = finishOrder[1]
+		if first and first.Parent then
+			addWin(first)
+		end
+	elseif currentMode == Modes.TimeTrial then
+		for player, racer in racers do
+			if racer.time then
+				local old = bestTimes[player.UserId]
+				local isNew = old == nil or racer.time < old
+				result.best = if isNew then racer.time else old
+				result.newBest = isNew
+				if isNew then
+					bestTimes[player.UserId] = racer.time
+					local store = bestStore
+					local t = racer.time
+					if store then
+						task.spawn(pcall, function()
+							store:SetAsync("best_" .. player.UserId, t)
+						end)
+					end
+				end
+			end
+		end
+	end
+
+	broadcast(States.Results, result)
+	task.wait(Config.ResultsTime)
+
+	-- 로비로 돌려보내기
+	for player in racers do
+		if player.Parent then
+			player.Team = nil
+			player.Neutral = true
+			teleport(player, getLobbySpawn() * CFrame.new(math.random(-8, 8), 0, math.random(-8, 8)))
+			setMovement(player, true)
+		end
+	end
+	racers = {}
+end
+
+while true do
+	intermission()
+	if startRace() then
+		waitForRaceEnd()
+		showResults()
+		roundNumber += 1
+	end
+end
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="9">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="10">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="11">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="LocalScript" referent="12">
+          <Properties>
+            <string name="Name">ObstaclesClient</string>
+            <string name="Source"><![CDATA[--!strict
+-- 내 캐릭터에만 적용되는 장애물: 점프대(위로 튕김), 부스터(잠깐 빨라짐)
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local player = Players.LocalPlayer
+local lastJump = 0
+local boostToken = 0
+
+local function myParts(hit: BasePart): (Humanoid?, BasePart?)
+	local character = player.Character
+	if not character or not hit:IsDescendantOf(character) then
+		return nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and root:IsA("BasePart") then
+		return humanoid, root
+	end
+	return nil, nil
+end
+
+local function onJumpPad(hit: BasePart)
+	local humanoid, root = myParts(hit)
+	if not humanoid or not root or humanoid.WalkSpeed == 0 then
+		return
+	end
+	if os.clock() - lastJump < 0.5 then
+		return
+	end
+	lastJump = os.clock()
+	local v = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(v.X, Config.JumpPadPower, v.Z)
+end
+
+local function onBooster(hit: BasePart)
+	local humanoid = myParts(hit)
+	if not humanoid or humanoid.WalkSpeed == 0 then
+		return
+	end
+	boostToken += 1
+	local token = boostToken
+	humanoid.WalkSpeed = Config.WalkSpeed * Config.BoostMultiplier
+	task.delay(Config.BoostDuration, function()
+		-- 그 사이 서버가 멈춤(0)으로 바꿨으면 건드리지 않아요
+		if token == boostToken and humanoid.Parent and humanoid.WalkSpeed > Config.WalkSpeed then
+			humanoid.WalkSpeed = Config.WalkSpeed
+		end
+	end)
+end
+
+local function bind(tag: string, handler: (BasePart) -> ())
+	local function hook(inst: Instance)
+		if inst:IsA("BasePart") then
+			inst.Touched:Connect(handler)
+		end
+	end
+	for _, inst in CollectionService:GetTagged(tag) do
+		hook(inst)
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(hook)
+end
+
+bind(Config.Tags.JumpPad, onJumpPad)
+bind(Config.Tags.Booster, onBooster)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="13">
+          <Properties>
+            <string name="Name">RaceUI</string>
+            <string name="Source"><![CDATA[--!strict
+-- 화면 UI: 상단 안내, 카운트다운, 타이머, 결과표. 폰에서도 잘 보이게 큰 글씨로 만들어요.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local States = Config.States
+local C = Config.Colors
+
+local player = Players.LocalPlayer
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local raceState = remotes:WaitForChild("RaceState") :: RemoteEvent
+
+---------------------------------------------------------------------
+-- UI 만들기
+---------------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "RaceUI"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function corner(parent: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+
+local function label(parent: Instance, name: string): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Name = name
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBold
+	l.TextScaled = true
+	l.TextColor3 = C.Floor
+	l.Text = ""
+	l.Parent = parent
+	return l
+end
+
+local function maxSize(parent: Instance, w: number, h: number)
+	local s = Instance.new("UISizeConstraint")
+	s.MaxSize = Vector2.new(w, h)
+	s.Parent = parent
+end
+
+-- 상단 안내 배너
+local banner = Instance.new("Frame")
+banner.Name = "Banner"
+banner.AnchorPoint = Vector2.new(0.5, 0)
+banner.Position = UDim2.fromScale(0.5, 0.02)
+banner.Size = UDim2.fromScale(0.8, 0.09)
+banner.BackgroundColor3 = C.Coffee
+banner.BackgroundTransparency = 0.1
+banner.Parent = gui
+corner(banner, 14)
+maxSize(banner, 640, 64)
+local bannerText = label(banner, "Text")
+bannerText.Size = UDim2.new(1, -20, 1, -12)
+bannerText.Position = UDim2.fromOffset(10, 6)
+bannerText.Text = Config.GameName
+
+-- 타이머
+local timer = label(gui, "Timer")
+timer.AnchorPoint = Vector2.new(0.5, 0)
+timer.Position = UDim2.fromScale(0.5, 0.12)
+timer.Size = UDim2.fromScale(0.4, 0.07)
+timer.TextColor3 = Color3.new(1, 1, 1)
+timer.TextStrokeTransparency = 0.3
+maxSize(timer, 320, 52)
+
+-- 가운데 큰 글씨 (카운트다운, 출발, 내 순위)
+local big = label(gui, "Big")
+big.AnchorPoint = Vector2.new(0.5, 0.5)
+big.Position = UDim2.fromScale(0.5, 0.4)
+big.Size = UDim2.fromScale(0.7, 0.22)
+big.TextColor3 = C.Gold
+big.TextStrokeTransparency = 0
+big.TextStrokeColor3 = C.Coffee
+maxSize(big, 700, 180)
+
+-- 잠깐 뜨는 알림 (체크포인트 등)
+local toast = label(gui, "Toast")
+toast.AnchorPoint = Vector2.new(0.5, 0.5)
+toast.Position = UDim2.fromScale(0.5, 0.6)
+toast.Size = UDim2.fromScale(0.6, 0.07)
+toast.TextColor3 = C.Mint
+toast.TextStrokeTransparency = 0.2
+maxSize(toast, 480, 50)
+
+-- 결과 패널
+local results = Instance.new("Frame")
+results.Name = "Results"
+results.AnchorPoint = Vector2.new(0.5, 0.5)
+results.Position = UDim2.fromScale(0.5, 0.55)
+results.Size = UDim2.fromScale(0.85, 0.7)
+results.BackgroundColor3 = C.Floor
+results.Visible = false
+results.Parent = gui
+corner(results, 18)
+maxSize(results, 520, 460)
+
+local resultsTitle = label(results, "Title")
+resultsTitle.Size = UDim2.new(1, -20, 0.16, 0)
+resultsTitle.Position = UDim2.new(0, 10, 0.02, 0)
+resultsTitle.TextColor3 = C.Coffee
+
+local resultsSub = label(results, "Sub")
+resultsSub.Size = UDim2.new(1, -20, 0.09, 0)
+resultsSub.Position = UDim2.new(0, 10, 0.18, 0)
+resultsSub.TextColor3 = C.Wood
+
+local list = Instance.new("ScrollingFrame")
+list.Name = "List"
+list.Size = UDim2.new(1, -20, 0.7, 0)
+list.Position = UDim2.new(0, 10, 0.28, 0)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 6
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.CanvasSize = UDim2.new()
+list.Parent = results
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 6)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = list
+
+---------------------------------------------------------------------
+-- 도우미
+---------------------------------------------------------------------
+local function formatTime(seconds: number?): string
+	if not seconds then
+		return "--:--"
+	end
+	local m = math.floor(seconds / 60)
+	local s = seconds - m * 60
+	return string.format("%d:%05.2f", m, s)
+end
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function modeLabel(mode: string?): string
+	return (mode and (Config.ModeLabels :: any)[mode]) or ""
+end
+
+local bigToken = 0
+local function showBig(text: string, seconds: number?)
+	bigToken += 1
+	local token = bigToken
+	big.Text = text
+	big.TextTransparency = 0
+	big.TextStrokeTransparency = 0
+	big.Size = UDim2.fromScale(0.5, 0.16)
+	TweenService:Create(big, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromScale(0.7, 0.22) }):Play()
+	if seconds then
+		task.delay(seconds, function()
+			if token == bigToken then
+				big.Text = ""
+			end
+		end)
+	end
+end
+
+local toastToken = 0
+local function showToast(text: string)
+	toastToken += 1
+	local token = toastToken
+	toast.Text = text
+	toast.TextTransparency = 0
+	task.delay(1.5, function()
+		if token == toastToken then
+			TweenService:Create(toast, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+		end
+	end)
+end
+
+local function addRow(order: number, left: string, right: string, highlight: boolean, color: Color3?)
+	local row = Instance.new("Frame")
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, -8, 0, 40)
+	row.BackgroundColor3 = if highlight then C.Gold else (color or Color3.fromRGB(255, 255, 255))
+	row.Parent = list
+	corner(row, 10)
+	local l = label(row, "Left")
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextColor3 = C.Coffee
+	l.Size = UDim2.new(0.68, -10, 1, -10)
+	l.Position = UDim2.fromOffset(10, 5)
+	l.Text = left
+	local r = label(row, "Right")
+	r.TextXAlignment = Enum.TextXAlignment.Right
+	r.TextColor3 = C.Coffee
+	r.Size = UDim2.new(0.32, -10, 1, -10)
+	r.Position = UDim2.new(0.68, 0, 0, 5)
+	r.Text = right
+end
+
+local function clearRows()
+	for _, child in list:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- 상태 처리
+---------------------------------------------------------------------
+local intermissionEndsAt: number? = nil
+local intermissionMode: string? = nil
+local raceStartedAt: number? = nil
+local hurryEndsAt: number? = nil
+local myFinishTime: number? = nil
+
+local function resetTimers()
+	intermissionEndsAt = nil
+	raceStartedAt = nil
+	hurryEndsAt = nil
+end
+
+local handlers: { [string]: (any) -> () } = {}
+
+handlers[States.Waiting] = function()
+	resetTimers()
+	bannerText.Text = "친구를 기다리는 중..."
+	timer.Text = ""
+end
+
+handlers[States.Intermission] = function(data)
+	resetTimers()
+	results.Visible = false
+	intermissionEndsAt = data.endsAt
+	intermissionMode = data.mode
+	timer.Text = ""
+	big.Text = ""
+end
+
+handlers[States.Countdown] = function(data)
+	resetTimers()
+	results.Visible = false
+	myFinishTime = nil
+	local myTeam = data.teams and data.teams[tostring(player.UserId)]
+	if myTeam then
+		bannerText.Text = modeLabel(data.mode) .. " · 나는 " .. myTeam
+	else
+		bannerText.Text = modeLabel(data.mode) .. " 준비!"
+	end
+	showBig(tostring(data.count))
+end
+
+handlers[States.Racing] = function(data)
+	resetTimers()
+	raceStartedAt = data.startedAt
+	bannerText.Text = modeLabel(data.mode) .. " · 결승선까지 달려요!"
+	showBig("출발!", 1)
+end
+
+handlers.Hurry = function(data)
+	hurryEndsAt = data.endsAt
+end
+
+handlers.Checkpoint = function(data)
+	showToast("체크포인트 " .. tostring(data.index) .. " 저장!")
+end
+
+handlers[States.PlayerFinished] = function(data)
+	if data.userId == player.UserId then
+		myFinishTime = data.time
+		showBig(tostring(data.rank) .. "등 도착!", 3)
+	else
+		showToast(data.name .. " " .. tostring(data.rank) .. "등 도착!")
+	end
+end
+
+handlers[States.Results] = function(data)
+	resetTimers()
+	timer.Text = ""
+	big.Text = ""
+	clearRows()
+	results.Visible = true
+
+	local order = 0
+	local function nextOrder(): number
+		order += 1
+		return order
+	end
+
+	if data.mode == Config.Modes.Team and data.teamScores then
+		resultsTitle.Text = if data.winnerTeam then data.winnerTeam .. " 승리!" else "무승부!"
+		local parts = {}
+		for name, score in data.teamScores do
+			table.insert(parts, name .. " " .. tostring(score) .. "점")
+		end
+		table.sort(parts)
+		resultsSub.Text = table.concat(parts, "  vs  ")
+	elseif data.mode == Config.Modes.TimeTrial then
+		resultsTitle.Text = if data.newBest then "새 최고 기록!" else "타임어택 결과"
+		resultsSub.Text = "내 최고 기록 " .. formatTime(data.best)
+	else
+		local first = data.rows[1]
+		resultsTitle.Text = if first and first.rank then first.name .. " 우승!" else "아무도 도착 못 했어요"
+		resultsSub.Text = "개인전 결과"
+	end
+
+	for _, row in data.rows do
+		local rankText = if row.rank then tostring(row.rank) .. "등  " else "완주 못함  "
+		local teamText = if row.team then " (" .. row.team .. ")" else ""
+		local right = formatTime(row.time)
+		if data.mode == Config.Modes.Team then
+			right = tostring(row.points) .. "점"
+		end
+		addRow(nextOrder(), rankText .. row.name .. teamText, right, row.name == player.DisplayName, nil)
+	end
+
+	bannerText.Text = "결과 발표"
+end
+
+raceState.OnClientEvent:Connect(function(state: string, data: any)
+	local handler = handlers[state]
+	if handler then
+		handler(data or {})
+	end
+end)
+
+-- 매 프레임 타이머 갱신
+RunService.RenderStepped:Connect(function()
+	local t = now()
+	if intermissionEndsAt then
+		local left = math.max(0, math.ceil(intermissionEndsAt - t))
+		bannerText.Text = "다음 경기: " .. modeLabel(intermissionMode) .. " · " .. left .. "초"
+	end
+	if raceStartedAt then
+		if myFinishTime then
+			timer.Text = formatTime(myFinishTime)
+		else
+			timer.Text = formatTime(t - raceStartedAt)
+		end
+		if hurryEndsAt and not myFinishTime then
+			local left = math.max(0, math.ceil(hurryEndsAt - t))
+			bannerText.Text = "1등 도착! 남은 시간 " .. left .. "초"
+		end
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Teams" referent="14">
+    <Properties>
+      <string name="Name">Teams</string>
+    </Properties>
+  </Item>
+</roblox>

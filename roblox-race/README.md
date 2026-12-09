@@ -1,0 +1,85 @@
+# 비비하우스 레이스 (Roblox)
+
+일산 비비하우스 카페를 테마로 한 로블록스 달리기·장애물 레이스 게임의 1차 버전이에요.
+휴대폰으로 접속해서 2~8명이 함께 달리는 걸 기준으로 만들었어요.
+
+![코스 배치도](docs/course-map.png)
+
+## 1차 버전에 들어 있는 것
+
+| 기능 | 설명 |
+|---|---|
+| 자동 경기 진행 | 로비 대기 15초 → 3·2·1 카운트다운 → 레이스 → 결과 → 다시 로비 |
+| 개인전 | 2명 이상이면 시작. 결승 순서대로 순위, 1등은 `우승` +1 |
+| 팀 대항전 | 4명 이상이면 개인전과 번갈아 나와요. 라떼팀/초코팀 자동 배정, 순위 점수(10·8·6·5·4·3·2·1) 합산 |
+| 타임어택 | 혼자 접속했을 때. 개인 최고 기록 저장 |
+| 장애물 | 회전 커피 스틱, 밟으면 떨어지는 쿠키 발판, 쉬운 길/빠른 길 갈림길, 부스터, 점프대 |
+| 체크포인트 | 우유 바다에 떨어지면 마지막 체크포인트에서 바로 다시 시작 (아이도 완주 가능) |
+| 모바일 UI | 큰 글씨 안내 배너, 카운트다운, 타이머, 결과표 |
+
+숫자(시간, 속도, 팀 이름, 점수)는 전부 `src/shared/Config.lua` 한 파일에서 바꿀 수 있어요.
+
+## Studio 처음 쓰는 분을 위한 실행 방법 (가장 쉬운 길)
+
+1. [create.roblox.com](https://create.roblox.com)에서 로블록스 계정으로 로그인하고 **Roblox Studio**를 설치해요 (윈도우 또는 맥 PC 필요).
+2. 이 폴더의 `build/BibiHouseRace.rbxlx` 파일을 내려받아요.
+3. Studio에서 **File → Open from File**로 그 파일을 열어요.
+   - 처음 열면 화면이 비어 보여요. 맵은 게임을 시작할 때 코드가 자동으로 만들어요.
+4. 위쪽 **Test** 탭 → **Play**를 누르면 혼자 타임어택으로 시작돼요.
+5. 여러 명 테스트: **Test** 탭 → Clients and Servers에서 플레이어 수를 2~4로 고르고 **Start**.
+6. 폰 화면 확인: **Test** 탭 → **Device**에서 iPhone/Android 기기를 골라요.
+
+### 기록 저장을 Studio에서도 테스트하려면
+Studio 상단 **File → Game Settings → Security → Enable Studio Access to API Services**를 켜요.
+(게임을 먼저 **File → Publish to Roblox**로 한 번 올려야 이 메뉴가 켜져요.)
+
+## 공개(출시)하기 전에 꼭 할 것
+
+1. **File → Publish to Roblox**로 업로드
+2. Creator Hub에서 **콘텐츠 등급 설문(Maturity & Compliance)** 작성. 2025년 말부터 설문이 없는 게임은 다른 사람이 못 들어와요.
+3. 아이콘·썸네일·설명에 비비하우스 소개 넣기
+4. 공개 설정(Privacy)을 Public으로 변경
+
+## 맵을 직접 꾸미고 싶을 때 (태그 규칙)
+
+지금은 `CourseBuilder.lua`가 맵을 자동으로 만들어요. Studio에서 직접 맵을 만들려면:
+
+1. Play 중에 Workspace의 `Course` 모델을 복사 → Stop → Workspace에 붙여넣기
+2. 그 뒤로는 코드가 맵을 만들지 않고, 붙여넣은 `Course`를 써요. 마음대로 옮기고 꾸미면 돼요.
+3. 새로 만든 부품은 **Tag Editor**(View → Tag Editor)로 아래 태그를 달면 동작해요.
+
+| 태그 | 역할 | 추가 설정 |
+|---|---|---|
+| `Checkpoint` | 체크포인트 | Attribute `Index` (숫자, 출발대=0, 순서대로 1,2,3…) |
+| `FallZone` | 닿으면 체크포인트로 복귀 | CanCollide 끄기 |
+| `Finish` | 결승선 | CanCollide 끄기 |
+| `FallingTile` | 밟으면 떨어지는 발판 | |
+| `JumpPad` | 점프대 | |
+| `Booster` | 잠깐 빨라짐 | |
+| `Spinner` | 회전 막대 (HingeConstraint 모터 필요) | |
+
+로비 스폰 위치는 이름이 `LobbySpawn`인 SpawnLocation이에요.
+
+## 개발자용 (Rojo)
+
+코드는 [Rojo](https://rojo.space) 구조예요. VS Code + Rojo 플러그인을 쓰면 코드 수정이 Studio에 바로 반영돼요.
+
+```
+rojo serve            # Studio의 Rojo 플러그인에서 Connect
+rojo build -o build/BibiHouseRace.rbxlx   # 플레이스 파일 다시 만들기
+```
+
+```
+src/
+  shared/Config.lua                 설정값 (ReplicatedStorage.Shared)
+  server/RaceServer.server.lua      경기 진행, 순위, 팀 점수, 기록 저장
+  server/CourseBuilder.lua          카페 테마 맵 자동 생성
+  server/Obstacles.lua              쿠키 발판
+  client/RaceUI.client.lua          화면 UI
+  client/ObstaclesClient.client.lua 점프대, 부스터
+```
+
+## 2차에서 할 것
+- 컵 모드(같은 방에서 3판 점수 누적 토너먼트)
+- 비비하우스 마스코트·메뉴 모델로 맵 꾸미기
+- 전체 랭킹 보드(OrderedDataStore)

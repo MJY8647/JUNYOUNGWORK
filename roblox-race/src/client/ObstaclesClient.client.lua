@@ -1,0 +1,69 @@
+--!strict
+-- 내 캐릭터에만 적용되는 장애물: 점프대(위로 튕김), 부스터(잠깐 빨라짐)
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local player = Players.LocalPlayer
+local lastJump = 0
+local boostToken = 0
+
+local function myParts(hit: BasePart): (Humanoid?, BasePart?)
+	local character = player.Character
+	if not character or not hit:IsDescendantOf(character) then
+		return nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and root:IsA("BasePart") then
+		return humanoid, root
+	end
+	return nil, nil
+end
+
+local function onJumpPad(hit: BasePart)
+	local humanoid, root = myParts(hit)
+	if not humanoid or not root or humanoid.WalkSpeed == 0 then
+		return
+	end
+	if os.clock() - lastJump < 0.5 then
+		return
+	end
+	lastJump = os.clock()
+	local v = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(v.X, Config.JumpPadPower, v.Z)
+end
+
+local function onBooster(hit: BasePart)
+	local humanoid = myParts(hit)
+	if not humanoid or humanoid.WalkSpeed == 0 then
+		return
+	end
+	boostToken += 1
+	local token = boostToken
+	humanoid.WalkSpeed = Config.WalkSpeed * Config.BoostMultiplier
+	task.delay(Config.BoostDuration, function()
+		-- 그 사이 서버가 멈춤(0)으로 바꿨으면 건드리지 않아요
+		if token == boostToken and humanoid.Parent and humanoid.WalkSpeed > Config.WalkSpeed then
+			humanoid.WalkSpeed = Config.WalkSpeed
+		end
+	end)
+end
+
+local function bind(tag: string, handler: (BasePart) -> ())
+	local function hook(inst: Instance)
+		if inst:IsA("BasePart") then
+			inst.Touched:Connect(handler)
+		end
+	end
+	for _, inst in CollectionService:GetTagged(tag) do
+		hook(inst)
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(hook)
+end
+
+bind(Config.Tags.JumpPad, onJumpPad)
+bind(Config.Tags.Booster, onBooster)
