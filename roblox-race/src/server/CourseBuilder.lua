@@ -14,7 +14,7 @@ local C = Config.Colors
 local CourseBuilder = {}
 
 -- 코스 기준 위치: 로비 광장(원점)과 떨어진 곳
-local ORIGIN = Vector3.new(200, 30, 0)
+local ORIGIN = Vector3.new(360, 30, 0)
 local WIDTH = 24
 local GROUND = -40 -- 코스 아래 골목 바닥 높이 (코스 기준)
 
@@ -65,11 +65,6 @@ local function wedge(props: PartProps): WedgePart
 	return p
 end
 
--- 코스 좌표 → 월드 좌표 (x: 좌우, y: 높이, z: 진행 방향)
-local function at(x: number, y: number, z: number): Vector3
-	return ORIGIN + Vector3.new(x, y, z)
-end
-
 local function checkpoint(p: BasePart, index: number)
 	p.Color = C.Accent
 	p.Material = Enum.Material.SmoothPlastic
@@ -102,134 +97,6 @@ local function sign(parent: Instance, text: string, position: Vector3, size: Vec
 	label.Font = Enum.Font.GothamBold
 	label.TextColor3 = C.Snow
 	label.Parent = gui
-end
-
--- 집 한 채: 벽(아래로 길게) + 눈 덮인 평지붕. 지붕 윗면 높이 = top
-local function house(parent: Instance, name: string, x: number, z: number, w: number, d: number, top: number, wallColor: Color3?): Part
-	local wallHeight = top - 1 - GROUND
-	part({
-		Name = name .. "Wall",
-		Size = Vector3.new(w - 2, wallHeight, d - 2),
-		Position = at(x, GROUND + wallHeight / 2, z),
-		Color = wallColor or C.Plaster,
-		Material = Enum.Material.Plaster,
-		Parent = parent,
-	})
-	-- 창문 불빛 (옆면)
-	for _, side in { -1, 1 } do
-		for i = 1, math.max(1, math.floor(d / 12)) do
-			local wz = z - d / 2 + i * (d / (math.floor(d / 12) + 1))
-			for floorY = 1, 2 do
-				local win = part({
-					Name = "Window",
-					Size = Vector3.new(0.4, 3, 2.4),
-					Position = at(x + side * (w / 2 - 0.9), top - 1 - floorY * 7, wz),
-					Color = C.Light,
-					Material = Enum.Material.Neon,
-					CanCollide = false,
-					Parent = parent,
-				})
-				win.CastShadow = false
-			end
-		end
-	end
-	return part({
-		Name = name,
-		Size = Vector3.new(w, 2, d),
-		Position = at(x, top - 1, z),
-		Color = C.Snow,
-		Material = Enum.Material.Snow,
-		Parent = parent,
-	})
-end
-
--- 굴뚝 (장애물/발판). 윗면 높이 = top
-local function chimney(parent: Instance, x: number, z: number, baseTop: number, height: number, size: number?): Part
-	local s = size or 3
-	local c = part({
-		Name = "Chimney",
-		Size = Vector3.new(s, height, s),
-		Position = at(x, baseTop + height / 2, z),
-		Color = C.Brick,
-		Material = Enum.Material.Brick,
-		Parent = parent,
-	})
-	part({
-		Name = "ChimneySnow",
-		Size = Vector3.new(s + 0.6, 0.6, s + 0.6),
-		Position = at(x, baseTop + height + 0.3, z),
-		Color = C.Snow,
-		Parent = parent,
-	})
-	return c
-end
-
--- 박공지붕: z0에서 올라가 z1에서 내려옴. 내려가는 쪽은 얼음이라 미끄러워요.
-local function gableRoof(parent: Instance, z0: number, z1: number, baseTop: number, height: number)
-	local half = (z1 - z0) / 2
-	-- WedgePart는 +Z 쪽으로 높아져요
-	wedge({
-		Name = "RoofUp",
-		Size = Vector3.new(WIDTH, height, half),
-		Position = at(0, baseTop + height / 2, z0 + half / 2),
-		Color = C.Snow,
-		Material = Enum.Material.Snow,
-		Parent = parent,
-	})
-	wedge({
-		Name = "RoofDownIce",
-		Size = Vector3.new(WIDTH, height, half),
-		CFrame = CFrame.new(at(0, baseTop + height / 2, z1 - half / 2)) * CFrame.Angles(0, math.rad(180), 0),
-		Color = C.Ice,
-		Material = Enum.Material.Ice,
-		Parent = parent,
-	})
-end
-
--- 지붕 꼭대기에서 도는 풍향계 막대 (물리로 플레이어를 밀어내요)
-local function spinner(parent: Instance, z: number, baseTop: number, speed: number)
-	local post = part({
-		Name = "VanePost",
-		Size = Vector3.new(4, 1.5, 1.5), -- 원통은 X가 길이
-		CFrame = CFrame.new(at(0, baseTop + 2, z)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = C.Wood,
-		Material = Enum.Material.Metal,
-		Shape = Enum.PartType.Cylinder,
-		Parent = parent,
-	})
-	local bar = part({
-		Name = "VaneBar",
-		Size = Vector3.new(WIDTH - 4, 1.2, 1.2),
-		Position = at(0, baseTop + 1.5, z),
-		Color = C.Danger,
-		Material = Enum.Material.SmoothPlastic,
-		Anchored = false,
-		Parent = parent,
-	})
-	CollectionService:AddTag(bar, Tags.Spinner)
-
-	-- 힌지는 Attachment의 X축을 중심으로 돌아요. X축을 위(세로)로 맞춰요.
-	local pivot = CFrame.fromMatrix(at(0, baseTop + 1.5, z), Vector3.yAxis, Vector3.xAxis)
-	local a0 = Instance.new("Attachment")
-	a0.Parent = post
-	a0.WorldCFrame = pivot
-	local a1 = Instance.new("Attachment")
-	a1.Parent = bar
-	a1.WorldCFrame = pivot
-
-	local hinge = Instance.new("HingeConstraint")
-	hinge.Attachment0 = a0
-	hinge.Attachment1 = a1
-	hinge.ActuatorType = Enum.ActuatorType.Motor
-	hinge.MotorMaxTorque = math.huge
-	hinge.MotorMaxAcceleration = math.huge
-	hinge.AngularVelocity = speed
-	hinge.Parent = bar
-
-	local noCollide = Instance.new("NoCollisionConstraint")
-	noCollide.Part0 = post
-	noCollide.Part1 = bar
-	noCollide.Parent = bar
 end
 
 -- 크리스마스 트리 (원통을 층층이 쌓아 원뿔처럼)
@@ -333,87 +200,312 @@ local function buildLobby(root: Model)
 	spawn.Parent = lobby
 end
 
-local function buildCourse(root: Model)
-	local course = Instance.new("Model")
-	course.Name = "Track"
-	course.Parent = root
+-- 코스는 "커서"를 앞으로 옮기며 구간을 하나씩 이어 붙여요.
+-- 커서의 앞(LookVector) = 진행 방향, 위치 = 다음 구간이 시작되는 지붕 윗면.
+-- local(x, y, f): x = 오른쪽(+)/왼쪽(-), y = 높이, f = 앞으로 간 거리
+type Cursor = { cf: CFrame }
 
-	-- 0. 출발: 시계탑 발코니 (체크포인트 0)
-	local start = house(course, "StartRoof", 0, 0, 30, 30, 0, C.Brick)
-	checkpoint(start, 0)
-	start.Color = C.Gold
-	sign(course, "START", at(0, 9, -14), Vector3.new(16, 5, 0.5), Vector3.new(0, 0, 1))
-	-- 시계탑
-	part({ Name = "ClockTower", Size = Vector3.new(10, 30, 6), Position = at(0, 15, -20), Color = C.Plaster, Material = Enum.Material.Plaster, Parent = course })
-	part({ Name = "ClockFace", Size = Vector3.new(6, 6, 0.4), Position = at(0, 22, -16.8), Color = C.Light, Material = Enum.Material.Neon, Parent = course })
+local bounds = { minX = math.huge, maxX = -math.huge, minZ = math.huge, maxZ = -math.huge }
+local function track(pos: Vector3)
+	bounds.minX = math.min(bounds.minX, pos.X)
+	bounds.maxX = math.max(bounds.maxX, pos.X)
+	bounds.minZ = math.min(bounds.minZ, pos.Z)
+	bounds.maxZ = math.max(bounds.maxZ, pos.Z)
+end
 
-	-- 1. 굴뚝 숲 지붕: 굴뚝 사이를 지그재그로
-	house(course, "ChimneyRoof", 0, 35, WIDTH, 40, 0, C.Plaster)
-	for i, pos in { { -6, 22 }, { 5, 28 }, { -3, 35 }, { 7, 41 }, { -7, 46 }, { 2, 50 } } do
-		chimney(course, pos[1], pos[2], 0, 4 + (i % 3) * 2)
+local function loc(cur: Cursor, x: number, y: number, f: number): CFrame
+	-- Roblox에서 앞은 -Z, 오른쪽은 +X
+	return cur.cf * CFrame.new(x, y, -f)
+end
+
+local function advance(cur: Cursor, f: number, up: number?)
+	cur.cf = loc(cur, 0, up or 0, f)
+	track(cur.cf.Position)
+end
+
+local function facingBack(cur: Cursor): Vector3
+	return -cur.cf.LookVector
+end
+
+-- 집 한 채(지붕 윗면 = 커서 높이 + y), 커서 기준 위치/크기
+local function roofBlock(parent: Instance, cur: Cursor, name: string, x: number, f: number, w: number, d: number, y: number, wallColor: Color3?, windows: boolean?): Part
+	local wallHeight = (cur.cf.Position.Y + y - 1) - (ORIGIN.Y + GROUND)
+	local wallCF = loc(cur, x, y - 1 - wallHeight / 2, f)
+	part({
+		Name = name .. "Wall",
+		Size = Vector3.new(w - 2, wallHeight, d - 2),
+		CFrame = wallCF,
+		Color = wallColor or C.Plaster,
+		Material = Enum.Material.Plaster,
+		Parent = parent,
+	})
+	if windows ~= false and d >= 10 then
+		local count = math.max(1, math.floor(d / 12))
+		for _, side in { -1, 1 } do
+			for i = 1, count do
+				local wf = f - d / 2 + i * (d / (count + 1))
+				for floorY = 1, 2 do
+					local win = part({
+						Name = "Window",
+						Size = Vector3.new(0.4, 3, 2.4),
+						CFrame = loc(cur, x + side * (w / 2 - 0.9), y - 1 - floorY * 7, wf),
+						Color = C.Light,
+						Material = Enum.Material.Neon,
+						CanCollide = false,
+						Parent = parent,
+					})
+					win.CastShadow = false
+				end
+			end
+		end
 	end
+	track(loc(cur, x, y, f).Position)
+	return part({
+		Name = name,
+		Size = Vector3.new(w, 2, d),
+		CFrame = loc(cur, x, y - 1, f),
+		Color = C.Snow,
+		Material = Enum.Material.Snow,
+		Parent = parent,
+	})
+end
 
-	-- 지붕 사이 틈(6칸) → 2. 박공지붕: 눈길로 오르고 얼음으로 미끄러져 내려감
-	house(course, "GableBase", 0, 81, WIDTH, 40, 0, C.Brick)
-	gableRoof(course, 61, 101, 0, 8)
-	spinner(course, 81, 8, 1.4)
+local function chimneyAt(parent: Instance, cf: CFrame, height: number, size: number?): Part
+	local s = size or 3
+	local c = part({
+		Name = "Chimney",
+		Size = Vector3.new(s, height, s),
+		CFrame = cf * CFrame.new(0, height / 2, 0),
+		Color = C.Brick,
+		Material = Enum.Material.Brick,
+		Parent = parent,
+	})
+	part({
+		Name = "ChimneySnow",
+		Size = Vector3.new(s + 0.6, 0.6, s + 0.6),
+		CFrame = cf * CFrame.new(0, height + 0.3, 0),
+		Color = C.Snow,
+		Parent = parent,
+	})
+	return c
+end
 
-	-- 체크포인트 1
-	checkpoint(house(course, "Checkpoint1", 0, 106, WIDTH, 10, 0, C.Plaster), 1)
+-- 낮은 눈 울타리 (코너 바깥쪽에 둬서 튕겨 나가지 않게)
+local function fence(parent: Instance, cf: CFrame, length: number)
+	part({ Name = "Fence", Size = Vector3.new(length, 2.5, 0.8), CFrame = cf * CFrame.new(0, 1.25, 0), Color = C.Wood, Material = Enum.Material.Wood, Parent = parent })
+	part({ Name = "FenceSnow", Size = Vector3.new(length + 0.4, 0.4, 1.2), CFrame = cf * CFrame.new(0, 2.7, 0), Color = C.Snow, Parent = parent })
+end
 
-	-- 3. 고드름 발판 (밟으면 떨어져요)
-	for row = 0, 5 do
+-- 양옆 장식 집 (코스보다 낮게)
+local function sideHouses(parent: Instance, cur: Cursor, length: number)
+	local n = math.max(1, math.floor(length / 30))
+	for i = 1, n do
+		local f = (i - 0.5) * (length / n)
+		for _, side in { -1, 1 } do
+			local drop = -6 - ((i + (side > 0 and 1 or 0)) % 3) * 5
+			local top = roofBlock(parent, cur, "SideHouse", side * (WIDTH / 2 + 12), f, 18, math.min(28, length / n - 2), drop, if (i + side) % 2 == 0 then C.Brick else C.Plaster)
+			chimneyAt(parent, top.CFrame * CFrame.new(side * -3, 1, 4), 5)
+		end
+	end
+end
+
+-------------------------------------------------------------------------
+-- 구간들
+-------------------------------------------------------------------------
+local function segFlat(parent: Instance, cur: Cursor, name: string, length: number, wallColor: Color3?): Part
+	local p = roofBlock(parent, cur, name, 0, length / 2, WIDTH, length, 0, wallColor)
+	advance(cur, length)
+	return p
+end
+
+local function segChimneys(parent: Instance, cur: Cursor, length: number)
+	sideHouses(parent, cur, length)
+	roofBlock(parent, cur, "ChimneyRoof", 0, length / 2, WIDTH, length, 0, C.Plaster)
+	local xs = { -6, 5, -3, 7, -7, 2 }
+	for i, x in xs do
+		chimneyAt(parent, loc(cur, x, 0, 5 + (i - 1) * (length - 10) / (#xs - 1)), 4 + (i % 3) * 2)
+	end
+	advance(cur, length)
+end
+
+-- 코너: 정사각 지붕에서 좌/우로 90도 꺾어요
+local function segCorner(parent: Instance, cur: Cursor, dir: "Left" | "Right", wallColor: Color3?)
+	roofBlock(parent, cur, "Corner" .. dir, 0, WIDTH / 2, WIDTH, WIDTH, 0, wallColor or C.Brick)
+	local outer = if dir == "Left" then 1 else -1
+	-- 바깥쪽 두 변에 울타리
+	fence(parent, loc(cur, 0, 0, WIDTH - 0.4), WIDTH)
+	fence(parent, loc(cur, outer * (WIDTH / 2 - 0.4), 0, WIDTH / 2) * CFrame.Angles(0, math.rad(90), 0), WIDTH)
+	chimneyAt(parent, loc(cur, outer * (WIDTH / 2 - 3), 0, WIDTH - 3), 7, 4)
+	-- 화살표 표지판
+	local arrow = if dir == "Left" then "← 왼쪽" else "오른쪽 →"
+	local signPos = loc(cur, 0, 7, WIDTH - 0.5).Position
+	sign(parent, arrow, signPos, Vector3.new(10, 3.5, 0.5), facingBack(cur))
+	-- 중심으로 가서 회전 후 반 칸 전진
+	advance(cur, WIDTH / 2)
+	cur.cf = cur.cf * CFrame.Angles(0, math.rad(if dir == "Left" then 90 else -90), 0)
+	advance(cur, WIDTH / 2)
+end
+
+-- 지붕 계단: 높이가 점점 올라가는 집들을 점프로 올라가요
+local function segRoofSteps(parent: Instance, cur: Cursor, steps: number, rise: number, depth: number)
+	for i = 1, steps do
+		local top = roofBlock(parent, cur, "RoofStep", 0, (i - 0.5) * depth, WIDTH, depth, i * rise, if i % 2 == 0 then C.Brick else C.Plaster, false)
+		top.Color = C.Snow
+		if i % 2 == 1 then
+			chimneyAt(parent, loc(cur, (i % 4 == 1) and -8 or 8, i * rise, (i - 0.5) * depth), 3)
+		end
+	end
+	advance(cur, steps * depth, steps * rise)
+end
+
+-- 나무 계단: 걸어서 올라가는 낮은 계단
+local function segStairs(parent: Instance, cur: Cursor, steps: number, rise: number, depth: number)
+	for i = 1, steps do
+		part({
+			Name = "Stair",
+			Size = Vector3.new(WIDTH - 6, i * rise + 2, depth),
+			CFrame = loc(cur, 0, (i * rise) / 2 - 1, (i - 0.5) * depth),
+			Color = if i % 2 == 0 then C.Wood else Color3.fromRGB(130, 90, 60),
+			Material = Enum.Material.WoodPlanks,
+			Parent = parent,
+		})
+	end
+	-- 계단 아래 받침 집
+	roofBlock(parent, cur, "StairBase", 0, steps * depth / 2, WIDTH, steps * depth, 0, C.Brick)
+	-- 난간
+	for _, side in { -1, 1 } do
+		local len = math.sqrt((steps * depth) ^ 2 + (steps * rise) ^ 2)
+		local mid = loc(cur, side * (WIDTH / 2 - 2.5), steps * rise / 2 + 3, steps * depth / 2)
+		local slope = math.atan2(steps * rise, steps * depth)
+		part({ Name = "Rail", Size = Vector3.new(0.6, 0.6, len), CFrame = mid * CFrame.Angles(slope, 0, 0), Color = C.Wood, Material = Enum.Material.Wood, Parent = parent })
+	end
+	advance(cur, steps * depth, steps * rise)
+end
+
+-- 박공지붕: 오르막(눈) → 내리막(얼음, 미끄러움) + 꼭대기 풍향계
+local function segGable(parent: Instance, cur: Cursor, length: number, height: number)
+	sideHouses(parent, cur, length)
+	roofBlock(parent, cur, "GableBase", 0, length / 2, WIDTH, length, 0, C.Brick)
+	local half = length / 2
+	-- WedgePart는 자기 +Z(뒤) 쪽이 높아요. 앞(-Z)으로 갈수록 높게 하려면 180도 돌려요.
+	wedge({
+		Name = "RoofUp",
+		Size = Vector3.new(WIDTH, height, half),
+		CFrame = loc(cur, 0, height / 2, half / 2) * CFrame.Angles(0, math.rad(180), 0),
+		Color = C.Snow,
+		Material = Enum.Material.Snow,
+		Parent = parent,
+	})
+	wedge({
+		Name = "RoofDownIce",
+		Size = Vector3.new(WIDTH, height, half),
+		CFrame = loc(cur, 0, height / 2, half + half / 2),
+		Color = C.Ice,
+		Material = Enum.Material.Ice,
+		Parent = parent,
+	})
+	local peak = loc(cur, 0, height, half)
+	local post = part({
+		Name = "VanePost",
+		Size = Vector3.new(4, 1.5, 1.5), -- 원통은 X가 길이
+		CFrame = CFrame.new(peak.Position + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = C.Wood,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = parent,
+	})
+	local bar = part({
+		Name = "VaneBar",
+		Size = Vector3.new(WIDTH - 4, 1.2, 1.2),
+		Position = peak.Position + Vector3.new(0, 1.5, 0),
+		Color = C.Danger,
+		Material = Enum.Material.SmoothPlastic,
+		Anchored = false,
+		Parent = parent,
+	})
+	CollectionService:AddTag(bar, Tags.Spinner)
+	-- 힌지는 Attachment의 X축을 중심으로 돌아요. X축을 위(세로)로 맞춰요.
+	local pivot = CFrame.fromMatrix(peak.Position + Vector3.new(0, 1.5, 0), Vector3.yAxis, Vector3.xAxis)
+	local a0 = Instance.new("Attachment")
+	a0.Parent = post
+	a0.WorldCFrame = pivot
+	local a1 = Instance.new("Attachment")
+	a1.Parent = bar
+	a1.WorldCFrame = pivot
+	local hinge = Instance.new("HingeConstraint")
+	hinge.Attachment0 = a0
+	hinge.Attachment1 = a1
+	hinge.ActuatorType = Enum.ActuatorType.Motor
+	hinge.MotorMaxTorque = math.huge
+	hinge.MotorMaxAcceleration = math.huge
+	hinge.AngularVelocity = 1.4
+	hinge.Parent = bar
+	local noCollide = Instance.new("NoCollisionConstraint")
+	noCollide.Part0 = post
+	noCollide.Part1 = bar
+	noCollide.Parent = bar
+	advance(cur, length)
+end
+
+-- 고드름 발판 (밟으면 떨어져요)
+local function segIcicles(parent: Instance, cur: Cursor, rows: number)
+	for row = 0, rows - 1 do
 		for col = -1, 1 do
 			local tile = part({
 				Name = "IcicleTile",
 				Size = Vector3.new(6, 1.5, 6),
-				Position = at(col * 8, 0, 117 + row * 10),
+				CFrame = loc(cur, col * 8, -0.75, 6 + row * 10),
 				Color = C.Ice,
 				Material = Enum.Material.Glass,
 				Transparency = 0.1,
-				Parent = course,
+				Parent = parent,
 			})
 			CollectionService:AddTag(tile, Tags.FallingTile)
 		end
 	end
+	advance(cur, rows * 10 + 2)
+end
 
-	-- 체크포인트 2
-	checkpoint(house(course, "Checkpoint2", 0, 176, WIDTH, 10, 0, C.Brick), 2)
-
-	-- 4. 갈림길: 나무다리(쉬운 길) / 굴뚝 꼭대기 징검다리 + 썰매 부스터(빠른 길). 표지판으로 안내
-	part({ Name = "PlankBridge", Size = Vector3.new(8, 1, 82), Position = at(-9, -0.5, 222), Color = C.Wood, Material = Enum.Material.WoodPlanks, Parent = course })
-	for _, z in { 186, 206, 226, 246 } do
-		lamp(course, at(-13.5, 0, z))
+-- 갈림길: 왼쪽 나무다리(쉬운 길) / 오른쪽 굴뚝 징검다리 + 썰매 부스터(빠른 길)
+local function segSplit(parent: Instance, cur: Cursor, length: number)
+	part({ Name = "PlankBridge", Size = Vector3.new(8, 1, length), CFrame = loc(cur, -9, -0.5, length / 2), Color = C.Wood, Material = Enum.Material.WoodPlanks, Parent = parent })
+	for f = 8, length - 8, 20 do
+		lamp(parent, loc(cur, -13.5, 0, f).Position)
 	end
-	sign(course, "쉬운 길", at(-9, 6, 182), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
-	sign(course, "빠른 길", at(9, 6, 182), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
+	sign(parent, "쉬운 길", loc(cur, -9, 6, 1).Position, Vector3.new(8, 3, 0.5), facingBack(cur))
+	sign(parent, "빠른 길", loc(cur, 9, 6, 1).Position, Vector3.new(8, 3, 0.5), facingBack(cur))
 	local heights = { 0, 1.5, 3, 1.5, 0, 0 }
-	for i = 0, 5 do
-		local top = heights[i + 1]
-		local stack = chimney(course, 9, 187 + i * 14, GROUND, top - GROUND - 0.6, 8)
+	local spacing = length / #heights
+	for i, top in heights do
+		local f = (i - 0.5) * spacing
+		local base = (ORIGIN.Y + GROUND) - cur.cf.Position.Y
+		local stack = chimneyAt(parent, loc(cur, 9, base, f), top - base - 0.6, 8)
 		stack.Name = "ChimneyStep"
-		if i == 1 or i == 3 then
+		if i == 2 or i == 4 then
 			local boost = part({
 				Name = "SledBooster",
 				Size = Vector3.new(6, 0.3, 6),
-				Position = at(9, top + 0.15, 187 + i * 14),
+				CFrame = loc(cur, 9, top + 0.15, f),
 				Color = C.Gold,
 				Material = Enum.Material.Neon,
-				Parent = course,
+				Parent = parent,
 			})
 			CollectionService:AddTag(boost, Tags.Booster)
 		end
 	end
-	house(course, "PathMerge", 0, 269, WIDTH, 12, 0, C.Plaster)
+	advance(cur, length)
+end
 
-	-- 5. 굴뚝 연기 점프대 → 높은 지붕
+-- 굴뚝 연기 점프대 → 12칸 높은 지붕
+local function segJumpUp(parent: Instance, cur: Cursor): Part
+	roofBlock(parent, cur, "JumpRoof", 0, 6, WIDTH, 12, 0, C.Plaster)
 	local pad = part({
 		Name = "SmokeJumpPad",
 		Size = Vector3.new(WIDTH, 0.4, 4),
-		Position = at(0, 0.2, 271),
+		CFrame = loc(cur, 0, 0.2, 9),
 		Color = C.Snow,
 		Material = Enum.Material.Neon,
-		Parent = course,
+		Parent = parent,
 	})
 	CollectionService:AddTag(pad, Tags.JumpPad)
 	local smoke = Instance.new("Smoke")
@@ -421,51 +513,94 @@ local function buildCourse(root: Model)
 	smoke.Opacity = 0.15
 	smoke.RiseVelocity = 8
 	smoke.Parent = pad
-	local high = house(course, "HighRoof", 0, 288, WIDTH, 26, 12, C.Brick)
-	checkpoint(high, 3)
+	advance(cur, 14)
+	local high = roofBlock(parent, cur, "HighRoof", 0, 13, WIDTH, 26, 12, C.Brick)
+	advance(cur, 26, 12)
+	return high
+end
 
-	-- 6. 결승: 마을에서 제일 높은 지붕
-	house(course, "FinishRoof", 0, 313, WIDTH, 24, 12, C.Plaster).Color = C.Gold
+local function segFinish(parent: Instance, cur: Cursor)
+	roofBlock(parent, cur, "FinishRoof", 0, 12, WIDTH, 24, 0, C.Plaster).Color = C.Gold
 	local finish = part({
 		Name = "FinishLine",
 		Size = Vector3.new(WIDTH, 12, 1),
-		Position = at(0, 18, 316),
+		CFrame = loc(cur, 0, 6, 8),
 		Color = C.Gold,
 		Transparency = 0.85, -- 너무 밝으면 앞이 안 보여요
 		CanCollide = false,
 		Material = Enum.Material.Neon,
-		Parent = course,
+		Parent = parent,
 	})
 	CollectionService:AddTag(finish, Tags.Finish)
 	for _, x in { -WIDTH / 2 - 1, WIDTH / 2 + 1 } do
-		part({ Name = "GatePost", Size = Vector3.new(2, 14, 2), Position = at(x, 19, 316), Color = C.Pine, Material = Enum.Material.Grass, Parent = course })
+		part({ Name = "GatePost", Size = Vector3.new(2, 14, 2), CFrame = loc(cur, x, 7, 8), Color = C.Pine, Material = Enum.Material.Grass, Parent = parent })
 	end
-	sign(course, "FINISH", at(0, 27, 316), Vector3.new(WIDTH + 4, 4, 1), Vector3.new(0, 0, -1))
-	tree(course, at(0, 12, 323), 0.8)
+	sign(parent, "FINISH", loc(cur, 0, 15, 8).Position, Vector3.new(WIDTH + 4, 4, 1), facingBack(cur))
+	tree(parent, loc(cur, 0, 0, 19).Position, 0.8)
+	advance(cur, 24)
+end
+
+local function buildCourse(root: Model)
+	local course = Instance.new("Model")
+	course.Name = "Track"
+	course.Parent = root
+
+	local cur: Cursor = { cf = CFrame.lookAt(ORIGIN, ORIGIN + Vector3.new(0, 0, 1)) }
+	track(ORIGIN)
+
+	-- 0. 시계탑 출발 (체크포인트 0)
+	local start = roofBlock(course, cur, "StartRoof", 0, 0, 30, 30, 0, C.Brick)
+	checkpoint(start, 0)
+	start.Color = C.Gold
+	sign(course, "START", loc(cur, 0, 9, -14).Position, Vector3.new(16, 5, 0.5), cur.cf.LookVector)
+	part({ Name = "ClockTower", Size = Vector3.new(10, 30, 6), CFrame = loc(cur, 0, 15, -20), Color = C.Plaster, Material = Enum.Material.Plaster, Parent = course })
+	part({ Name = "ClockFace", Size = Vector3.new(6, 6, 0.4), CFrame = loc(cur, 0, 22, -16.8), Color = C.Light, Material = Enum.Material.Neon, Parent = course })
+	advance(cur, 15)
+
+	-- 1. 굴뚝 지그재그
+	segChimneys(course, cur, 40)
+	-- 2. 오른쪽 코너
+	segCorner(course, cur, "Right")
+	-- 3. 지붕 계단 (점프로 한 칸씩, 3칸씩 5단 = 15 높이)
+	segRoofSteps(course, cur, 5, 3, 9)
+	checkpoint(segFlat(course, cur, "Checkpoint1", 12, C.Plaster), 1)
+	-- 4. 틈 점프 → 박공지붕 + 풍향계
+	advance(cur, 6)
+	segGable(course, cur, 40, 8)
+	segFlat(course, cur, "AfterGable", 8, C.Plaster)
+	-- 5. 왼쪽 코너
+	segCorner(course, cur, "Left", C.Plaster)
+	-- 6. 고드름 발판
+	segIcicles(course, cur, 6)
+	checkpoint(segFlat(course, cur, "Checkpoint2", 10, C.Brick), 2)
+	-- 7. 갈림길
+	segSplit(course, cur, 80)
+	-- 8. 오른쪽 코너 → 나무 계단으로 10 높이 올라가기
+	segCorner(course, cur, "Right", C.Plaster)
+	segStairs(course, cur, 10, 1, 3)
+	checkpoint(segFlat(course, cur, "Checkpoint3", 10, C.Brick), 3)
+	-- 9. 연기 점프대로 높은 지붕
+	checkpoint(segJumpUp(course, cur), 4)
+	-- 10. 왼쪽 코너 → 결승
+	segCorner(course, cur, "Left", C.Brick)
+	segFinish(course, cur)
 
 	-- 아래 눈 쌓인 골목: 떨어지면 마지막 체크포인트로 돌아가요
-	part({ Name = "AlleyGround", Size = Vector3.new(160, 2, 400), Position = at(0, GROUND - 1, 160), Color = C.Snow, Parent = course })
+	local pad = 40
+	local sizeX = bounds.maxX - bounds.minX + pad * 2
+	local sizeZ = bounds.maxZ - bounds.minZ + pad * 2
+	local center = Vector3.new((bounds.minX + bounds.maxX) / 2, ORIGIN.Y + GROUND, (bounds.minZ + bounds.maxZ) / 2)
+	part({ Name = "AlleyGround", Size = Vector3.new(sizeX, 2, sizeZ), Position = center - Vector3.new(0, 1, 0), Color = C.Snow, Parent = course })
 	local fallZone = part({
 		Name = "FallZone",
-		Size = Vector3.new(160, 2, 400),
-		Position = at(0, GROUND + 2, 160),
+		Size = Vector3.new(sizeX, 2, sizeZ),
+		Position = center + Vector3.new(0, 2, 0),
 		Transparency = 1,
 		CanCollide = false,
 		Parent = course,
 	})
 	CollectionService:AddTag(fallZone, Tags.FallZone)
-
-	-- 양옆 장식 집과 트리
-	for i = 0, 7 do
-		local z = 10 + i * 42
-		for _, side in { -1, 1 } do
-			local top = -6 - ((i + (side > 0 and 1 or 0)) % 3) * 5
-			house(course, "SideHouse", side * 32, z, 20, 30, top, if (i + side) % 2 == 0 then C.Brick else C.Plaster)
-			chimney(course, side * 30, z + 6, top, 5)
-		end
-	end
-	tree(course, at(-24, GROUND, 140), 1.6)
-	tree(course, at(26, GROUND, 230), 1.3)
+	tree(course, center + Vector3.new(-20, 0, 10), 1.6)
 end
 
 local function setupLighting()

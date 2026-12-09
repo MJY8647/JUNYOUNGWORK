@@ -97,9 +97,13 @@ local function checkpointCFrame(index: number): CFrame
 	if not cp then
 		return getLobbySpawn()
 	end
-	-- 진행 방향(+Z)을 보게 세워요
+	-- 체크포인트 발판이 향한 진행 방향을 보게 세워요
 	local pos = cp.Position + Vector3.new(0, cp.Size.Y / 2 + 3, 0)
-	return CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1))
+	local look = cp.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.01 then
+		look = Vector3.new(0, 0, 1)
+	end
+	return CFrame.lookAt(pos, pos + look.Unit)
 end
 
 -- 출발대 위 격자 자리
