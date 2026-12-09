@@ -111,6 +111,24 @@ if player.Character then
 	task.spawn(focusCharacter, player.Character)
 end
 
+-- 갈림길 안내: 가운데 줄로 갈림길에 다가가면 화면에 크게 알려줘요 (자동으로 골라 주지 않아요)
+local hintGui = Instance.new("ScreenGui")
+hintGui.Name = "SplitHint"
+hintGui.ResetOnSpawn = false
+hintGui.Parent = player:WaitForChild("PlayerGui")
+local hintLabel = Instance.new("TextLabel")
+hintLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+hintLabel.Position = UDim2.fromScale(0.5, 0.36)
+hintLabel.Size = UDim2.fromScale(0.8, 0.1)
+hintLabel.BackgroundTransparency = 1
+hintLabel.TextColor3 = Color3.fromRGB(255, 236, 120)
+hintLabel.TextStrokeTransparency = 0.2
+hintLabel.Font = Enum.Font.GothamBlack
+hintLabel.TextScaled = true
+hintLabel.Text = "← 밀어서 길을 고르세요 →"
+hintLabel.Visible = false
+hintLabel.Parent = hintGui
+
 -- 상태
 local autoRun = false
 local lane = 0
@@ -185,6 +203,7 @@ end
 
 local function stopAutoRun(restoreControls: boolean)
 	autoRun = false
+	hintLabel.Visible = false
 	player:SetAttribute("AutoRun", false)
 	local humanoid = getHumanoid()
 	if humanoid then
@@ -230,6 +249,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6, steerState, dt)
 	hint = steer.segment
 	humanoid:Move(Vector3.new(steer.dx, 0, steer.dz), false)
+	-- 앞 40칸 안에 갈림길이 있는데 가운데 줄이면 안내
+	local _, _, _, _, splitAhead = PathFollow.PointAt(points, cum, steer.distance + 40)
+	local _, _, _, _, splitNear = PathFollow.PointAt(points, cum, steer.distance + 12)
+	hintLabel.Visible = lane == 0 and (splitAhead or splitNear)
 	local _, _, fx, fz = PathFollow.PointAt(points, cum, steer.distance + 8)
 	camForward = camForward:Lerp(Vector3.new(fx, 0, fz), 0.08)
 end)

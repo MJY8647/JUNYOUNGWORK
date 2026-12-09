@@ -20,7 +20,7 @@ Config.AfterFirstFinishTime = 45 -- 1등 도착 후 남은 사람에게 주는 �
 Config.ResultsTime = 8
 
 -- 캐릭터 (레이스 중에는 자동으로 달려요)
-Config.WalkSpeed = 22
+Config.WalkSpeed = 24
 Config.JumpPower = 50
 Config.DoubleJumpPower = 45 -- 공중에서 한 번 더 탭하면 위로 튀는 힘
 Config.LaneWidth = 8 -- 좌우 줄 간격 (줄은 왼쪽·가운데·오른쪽 3개)

@@ -160,7 +160,7 @@ local function smoothDir(points: { Point }, cum: { number }, s: number, w: numbe
 	return fx / len, fz / len
 end
 
--- 줄(lane): -1 왼쪽, 0 가운데, 1 오른쪽. 갈림길에서 가운데는 낭떠러지라 왼쪽(쉬운 길)으로 가요.
+-- 줄(lane): -1 왼쪽, 0 가운데, 1 오른쪽. 갈림길에서는 자동으로 길을 골라 주지 않아요.
 -- state와 dt를 넘기면 매 프레임 이어서 계산해요(게임에서는 항상 넘겨요).
 function PathFollow.Steer(
 	points: { Point },
@@ -193,9 +193,9 @@ function PathFollow.Steer(
 	split = split or splitSoon or splitHere
 	narrow = narrow or narrowSoon or narrowHere
 	local want = lane * laneWidth
-	if split then
-		local side = if lane == 0 then -1 else lane
-		want = side * splitWidth
+	-- 갈림길: 고른 쪽 길로 가요. 가운데 줄이면 아무 데도 안 가요(가운데 굴뚝에 막혀요) → 직접 골라야 해요
+	if split and lane ~= 0 then
+		want = lane * splitWidth
 	end
 	if narrow then
 		want = 0

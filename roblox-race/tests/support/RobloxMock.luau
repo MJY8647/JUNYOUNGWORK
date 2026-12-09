@@ -28,6 +28,8 @@ CF.__index = function(t, k)
 	if k == "Position" then return t.p end
 	if k == "LookVector" then return v3(-t.R[1][3], -t.R[2][3], -t.R[3][3]) end
 	if k == "Rotation" then return setmetatable({p = v3(0, 0, 0), R = t.R}, CF) end
+	if k == "RightVector" then return v3(t.R[1][1], t.R[2][1], t.R[3][1]) end
+	if k == "UpVector" then return v3(t.R[1][2], t.R[2][2], t.R[3][2]) end
 	return CF[k]
 end
 -- R = {{r00,r01,r02},{r10,...}} columns are right, up, back

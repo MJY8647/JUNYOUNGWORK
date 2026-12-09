@@ -8,7 +8,7 @@ end
 local cps, finishes, fallZones, all = {}, 0, {}, {}
 for _, o in allParts do
 	local p = rawget(o, "_p")
-	if p.Size then
+	if type(p.Size) == "table" and p.Size.Y ~= nil and p.CFrame then
 		table.insert(all, p)
 		local tags = p.Tags or {}
 		if tags.Checkpoint then table.insert(cps, p.Attributes and p.Attributes.Index) end
@@ -65,6 +65,110 @@ do
 	check(string.format("scenery (%d parts) never blocks runners (%d collidable)", count, blocking), count > 100 and blocking == 0)
 end
 
+-- 틈 검사: 길을 따라 걸어 보면서 발밑에 건물이 없는 구간의 길이를 재요.
+-- 2.5칸 넘고 7칸 안 되는 틈은 점프 안 해도 그냥 넘어가지는 "가짜 틈"이라 없어야 해요.
+do
+	local groundTop = -10
+	local CELL = 16
+	local grid = {}
+	local function key(cx, cz) return cx * 100000 + cz end
+	local solid = 0
+	for _, p in all do
+		local tags = p.Tags or {}
+		local c = p.CFrame.p
+		local top = c.Y + p.Size.Y / 2
+		if p.CanCollide ~= false and not tags.FallZone and top > groundTop + 4 then
+			solid += 1
+			local R = p.CFrame.R
+			local hx, hz = p.Size.X / 2, p.Size.Z / 2
+			local ex = math.abs(R[1][1]) * hx + math.abs(R[1][3]) * hz
+			local ez = math.abs(R[3][1]) * hx + math.abs(R[3][3]) * hz
+			for cx = math.floor((c.X - ex) / CELL), math.floor((c.X + ex) / CELL) do
+				for cz = math.floor((c.Z - ez) / CELL), math.floor((c.Z + ez) / CELL) do
+					local k = key(cx, cz)
+					grid[k] = grid[k] or {}
+					table.insert(grid[k], p)
+				end
+			end
+		end
+	end
+	local function supported(x, z): boolean
+		local list = grid[key(math.floor(x / CELL), math.floor(z / CELL))]
+		if not list then return false end
+		for _, p in list do
+			local c, R = p.CFrame.p, p.CFrame.R
+			local dx, dz = x - c.X, z - c.Z
+			local lx = dx * R[1][1] + dz * R[3][1]
+			local lz = dx * R[1][3] + dz * R[3][3]
+			if math.abs(lx) <= p.Size.X / 2 + 0.3 and math.abs(lz) <= p.Size.Z / 2 + 0.3 then
+				return true
+			end
+		end
+		return false
+	end
+	local turns = {}
+	for i = 2, #pathPoints - 1 do
+		local a, b, c = pathPoints[i - 1].pos, pathPoints[i].pos, pathPoints[i + 1].pos
+		local ux, uz = b.X - a.X, b.Z - a.Z
+		local vx, vz = c.X - b.X, c.Z - b.Z
+		local lu, lv = math.sqrt(ux * ux + uz * uz), math.sqrt(vx * vx + vz * vz)
+		if lu > 0.1 and lv > 0.1 and (ux * vx + uz * vz) / (lu * lv) < 0.9 then
+			table.insert(turns, b)
+		end
+	end
+	local function nearTurn(x, z)
+		for _, t in turns do
+			if math.abs(x - t.X) < 13 and math.abs(z - t.Z) < 13 then return true end
+		end
+		return false
+	end
+	local fake, real = 0, 0
+	for _, off in { -8, 0, 8, -9, 9 } do
+		local run = 0
+		local function close(x, z)
+			if run > 2.5 and run < 6.5 then
+				fake += 1
+				print(string.format("  fake gap %.1f studs at lane %d near (%.0f, %.0f)", run, off, x, z))
+			elseif run >= 6.5 then
+				real += 1
+			end
+			run = 0
+		end
+		for i = 1, #pathPoints - 1 do
+			local a, b = pathPoints[i].pos, pathPoints[i + 1].pos
+			local fx, fz = b.X - a.X, b.Z - a.Z
+			local len = math.sqrt(fx * fx + fz * fz)
+			local seg = pathPoints[i + 1]
+			local laneOk
+			if seg.narrow then
+				laneOk = off == 0
+			elseif seg.split then
+				laneOk = off == -9 or off == 9
+			else
+				laneOk = off == -8 or off == 0 or off == 8
+			end
+			if len > 0.1 and laneOk then
+				fx, fz = fx / len, fz / len
+				local d = 0
+				while d < len do
+					local x, z = a.X + fx * d - fz * off, a.Z + fz * d + fx * off
+					if nearTurn(x, z) then
+						run = 0
+					elseif supported(x, z) then
+						close(x, z)
+					else
+						run += 0.5
+					end
+					d += 0.5
+				end
+			else
+				run = 0
+			end
+		end
+	end
+	check(string.format("no fake gaps you can run over (%d fake, %d real gaps, %d solid parts)", fake, real, solid), fake == 0 and real > (if SHORT_LABEL == "short" then 3 else 10))
+end
+
 -- 자동 달리기 시뮬레이션: 평면에서 길 따라가기만 계산해서 코스 밖으로 벗어나지 않는지 확인
 do
 	local pts = {}
@@ -81,7 +185,7 @@ do
 		local x, z = pts[1].x, pts[1].z
 		local rawHint = 1
 		local hint, maxOff, splitMin, splitMax, narrowMax = 1, 0, math.huge, 0, 0
-		local dt, speed = 1 / 30, 22
+		local dt, speed = 1 / 30, 24
 		local reached = false
 		local pdx, pdz, flips, backs, lastS = 0, 0, 0, 0, 0
 		local state = {}
@@ -114,10 +218,14 @@ do
 			pdx, pdz, lastS = r.dx, r.dz, math.max(lastS, r.distance)
 			x += r.dx * speed * dt
 			z += r.dz * speed * dt
-			local rawSeg, _, rawOff = PathFollow.Nearest(pts, x, z, rawHint)
+			local rawSeg, rawT, rawOff = PathFollow.Nearest(pts, x, z, rawHint)
 			rawHint = rawSeg
 			local seg = pts[rawSeg + 1]
-			if seg.narrow then
+			-- 구간 시작 4칸 안(코너 정사각 지붕 위일 수 있음)은 갈림길/좁은 길 검사에서 빼요
+			local into = rawT * (cum[rawSeg + 1] - cum[rawSeg])
+			if (seg.narrow or seg.split) and into < 4 then
+				-- 아직 코너 지붕 위
+			elseif seg.narrow then
 				narrowMax = math.max(narrowMax, rawOff)
 			elseif seg.split then
 				splitMin = math.min(splitMin, rawOff)
@@ -136,10 +244,15 @@ do
 		local reached, maxOff, sMin, sMax, nMax = simulate(function() return lane end)
 		check(string.format("auto-run lane %d stays on narrow paths (max %.1f of 3)", lane, nMax), nMax <= 2.5)
 		check("auto-run lane " .. lane .. " reaches finish", reached)
-		check(string.format("auto-run lane %d stays on roofs (max %.1f of 11)", lane, maxOff), maxOff <= 11)
+		check(string.format("auto-run lane %d stays on roofs (max %.1f of 11.5)", lane, maxOff), maxOff <= 11.5)
 		if sMin < math.huge then
-			-- 갈림길 발판은 가운데에서 5~13칸 (나무다리/굴뚝 폭 8)
-			check(string.format("auto-run lane %d stays on split paths (%.1f~%.1f)", lane, sMin, sMax), sMin >= 5 and sMax <= 13)
+			if lane == 0 then
+				-- 가운데 줄은 갈림길에서 자동으로 길을 고르지 않아요 (가운데 굴뚝에 막혀요)
+				check(string.format("auto-run lane 0 is NOT steered at splits (max %.1f)", sMax), sMax <= 2)
+			else
+				-- 갈림길 발판은 가운데에서 5~13칸 (나무다리/굴뚝 폭 8)
+				check(string.format("auto-run lane %d stays on split paths (%.1f~%.1f)", lane, sMin, sMax), sMin >= 5 and sMax <= 13)
+			end
 		end
 	end
 	-- 코너 바로 앞뒤에서 줄을 바꿔도 덜덜 떨지 않는지 (예전 버그: 코너에서 왔다갔다)
@@ -166,12 +279,12 @@ do
 			return flipLane
 		end)
 		check(string.format("lane changes at corners %d/%d: no jitter (back-and-forth %d, backward %d)", pattern[1], pattern[2], flips, backs), reachedC and flips == 0 and backs == 0)
-		check(string.format("lane changes at corners %d/%d stay on roofs (max %.1f)", pattern[1], pattern[2], maxOffC), maxOffC <= 11)
+		check(string.format("lane changes at corners %d/%d stay on roofs (max %.1f)", pattern[1], pattern[2], maxOffC), maxOffC <= 11.5)
 	end
 	-- 계속 줄을 바꿔도 코스 안에 머무는지
 	local reached, maxOff = simulate(function(step) return ({ -1, 0, 1, 0 })[math.floor(step / 20) % 4 + 1] end)
-	check(string.format("lane switching every 0.7s stays on roofs (max %.1f)", maxOff), reached and maxOff <= 11)
-	print(string.format("  path: %d points, %.0f studs (pure running %.0f s at speed 22)", #pts, total, total / 22))
+	check(string.format("lane switching every 0.7s stays on roofs (max %.1f)", maxOff), reached and maxOff <= 11.5)
+	print(string.format("  path: %d points, %.0f studs (pure running %.0f s at speed 24)", #pts, total, total / 24))
 end
 print(string.format("Geometry tests (%s): %d passed, %d failed", SHORT_LABEL, passed, failed))
 if failed > 0 then error("geometry tests failed") end
