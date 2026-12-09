@@ -237,14 +237,17 @@ local function facingBack(cur: Cursor): Vector3
 end
 
 -- 구간마다 다른 동네 느낌: 벽 색 두 가지 + 가게 차양 색 + 길가 소품 종류
-type Theme = { a: Color3, b: Color3, awning: Color3, props: { string } }
+type Theme = { a: Color3, b: Color3, awning: Color3, roof: Color3, stone: Enum.Material, props: { string } }
+-- 크리스마스 마을: 크림·흰 돌벽 + 빨간 기와 + 초록 덧창. 동네마다 벽 톤·기와 색·소품만 살짝 달라요
 local THEMES: { Theme } = {
-	{ a = Color3.fromRGB(150, 78, 60), b = Color3.fromRGB(196, 120, 92), awning = Color3.fromRGB(200, 50, 50), props = { "lamp", "gate" } }, -- 빨간 벽돌 거리
-	{ a = Color3.fromRGB(222, 176, 186), b = Color3.fromRGB(170, 204, 222), awning = Color3.fromRGB(240, 240, 250), props = { "tree", "laundry", "wreath" } }, -- 파스텔 골목
-	{ a = Color3.fromRGB(92, 64, 44), b = Color3.fromRGB(236, 226, 204), awning = Color3.fromRGB(60, 120, 80), props = { "lamp", "laundry", "tree" } }, -- 나무 골조 집
-	{ a = Color3.fromRGB(118, 128, 150), b = Color3.fromRGB(176, 182, 198), awning = Color3.fromRGB(70, 90, 160), props = { "gate", "wreath" } }, -- 푸른 돌집
-	{ a = Color3.fromRGB(220, 182, 100), b = Color3.fromRGB(190, 116, 78), awning = Color3.fromRGB(220, 120, 40), props = { "lamp", "gate", "tree" } }, -- 노란 시장 거리
+	{ a = Color3.fromRGB(240, 232, 214), b = Color3.fromRGB(226, 212, 186), awning = Color3.fromRGB(196, 40, 44), roof = Color3.fromRGB(186, 52, 42), stone = Enum.Material.Limestone, props = { "lamp", "gate" } },
+	{ a = Color3.fromRGB(248, 246, 240), b = Color3.fromRGB(232, 222, 204), awning = Color3.fromRGB(34, 120, 70), roof = Color3.fromRGB(204, 82, 52), stone = Enum.Material.Plaster, props = { "tree", "laundry", "wreath" } },
+	{ a = Color3.fromRGB(230, 214, 188), b = Color3.fromRGB(244, 236, 220), awning = Color3.fromRGB(196, 40, 44), roof = Color3.fromRGB(160, 40, 36), stone = Enum.Material.Cobblestone, props = { "lamp", "laundry", "tree" } },
+	{ a = Color3.fromRGB(244, 240, 230), b = Color3.fromRGB(220, 206, 182), awning = Color3.fromRGB(34, 120, 70), roof = Color3.fromRGB(196, 66, 46), stone = Enum.Material.Limestone, props = { "gate", "wreath" } },
+	{ a = Color3.fromRGB(236, 224, 200), b = Color3.fromRGB(250, 248, 242), awning = Color3.fromRGB(196, 40, 44), roof = Color3.fromRGB(176, 46, 40), stone = Enum.Material.Plaster, props = { "lamp", "gate", "tree" } },
 }
+local SHUTTER = Color3.fromRGB(30, 110, 64) -- 초록 덧창
+local XMAS_RED = Color3.fromRGB(200, 36, 40)
 local theme: Theme = THEMES[1]
 local function setSection(n: number)
 	currentSection = n
@@ -267,12 +270,38 @@ local function roofBlock(parent: Instance, cur: Cursor, name: string, x: number,
 		Size = Vector3.new(w - 2, wallHeight, d - 2),
 		CFrame = wallCF,
 		Color = color,
-		Material = Enum.Material.Plaster,
+		Material = theme.stone,
 		Parent = parent,
 	})
+	if d >= 8 and wallHeight > 6 then
+		-- 지붕 바로 아래 빨간 띠 (처마 장식)
+		local band = part({
+			Name = "Cornice",
+			Size = Vector3.new(w - 1.4, 1.2, d - 1.4),
+			CFrame = loc(cur, x, y - 2.6, f),
+			Color = XMAS_RED,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			Parent = parent,
+		})
+		band.CastShadow = false
+		-- 양옆 빨간 기와 처마 (지붕 밖으로 비스듬히 내려가요. 밟는 곳이 아니라서 부딪히지 않아요)
+		for _, side in { -1, 1 } do
+			local eave = wedge({
+				Name = "RoofEave",
+				Size = Vector3.new(d, 2.2, 3),
+				CFrame = loc(cur, x + side * (w / 2 + 1.3), y - 2.1, f) * CFrame.Angles(0, math.rad(-side * 90), 0),
+				Color = theme.roof,
+				Material = Enum.Material.Slate,
+				CanCollide = false,
+				Parent = parent,
+			})
+			eave.CanQuery = false
+		end
+	end
 	if windows ~= false and d >= 10 then
-		local count = math.max(1, math.floor(d / 12))
-		local floors = math.clamp(math.floor((wallHeight - 10) / 8), 1, 4)
+		local count = math.max(1, math.floor(d / 16))
+		local floors = math.clamp(math.floor((wallHeight - 10) / 8), 1, 3)
 		for _, side in { -1, 1 } do
 			for i = 1, count do
 				local wf = f - d / 2 + i * (d / (count + 1))
@@ -287,6 +316,19 @@ local function roofBlock(parent: Instance, cur: Cursor, name: string, x: number,
 						Parent = parent,
 					})
 					win.CastShadow = false
+					-- 초록 덧창 (창문 뒤 조금 큰 초록 판)
+					if floorY <= 2 then
+						local sh = part({
+							Name = "Shutter",
+							Size = Vector3.new(0.3, 3.6, 4.6),
+							CFrame = loc(cur, x + side * (w / 2 - 1.05), y - 1 - floorY * 8, wf),
+							Color = SHUTTER,
+							Material = Enum.Material.Wood,
+							CanCollide = false,
+							Parent = parent,
+						})
+						sh.CastShadow = false
+					end
 					-- 맨 위층 첫 창문엔 집주인이 살아요 (지붕 위로 지나가면 창문을 열고 한마디 해요)
 					if floorY == 1 and i == 1 and wallHeight > 14 then
 						win:SetAttribute("Side", side)
@@ -301,7 +343,7 @@ local function roofBlock(parent: Instance, cur: Cursor, name: string, x: number,
 					Name = "ShopDoor",
 					Size = Vector3.new(0.4, 6, 4),
 					CFrame = loc(cur, x + side * (w / 2 - 0.9), groundY + 3, f),
-					Color = Color3.fromRGB(70, 46, 34),
+					Color = SHUTTER,
 					Material = Enum.Material.Wood,
 					CanCollide = false,
 					Parent = parent,
@@ -951,9 +993,10 @@ local function pathDistance(x: number, z: number): (number, number)
 end
 
 -- 박공지붕 (두 쐐기를 맞대요). cf = 지붕 밑면 가운데, 용마루는 X 방향
-local function gableRoof(parent: Instance, cf: CFrame, w: number, d: number, h: number, color: Color3, far: boolean?)
-	dwedge({ Name = "RoofA", Size = Vector3.new(w, h, d / 2), CFrame = cf * CFrame.new(0, h / 2, d / 4) * CFrame.Angles(0, math.rad(180), 0), Color = color, Material = Enum.Material.Snow, Parent = parent }, far)
-	dwedge({ Name = "RoofB", Size = Vector3.new(w, h, d / 2), CFrame = cf * CFrame.new(0, h / 2, -d / 4), Color = color, Material = Enum.Material.Snow, Parent = parent }, far)
+local function gableRoof(parent: Instance, cf: CFrame, w: number, d: number, h: number, color: Color3, far: boolean?, material: Enum.Material?)
+	local m = material or Enum.Material.Snow
+	dwedge({ Name = "RoofA", Size = Vector3.new(w, h, d / 2), CFrame = cf * CFrame.new(0, h / 2, d / 4) * CFrame.Angles(0, math.rad(180), 0), Color = color, Material = m, Parent = parent }, far)
+	dwedge({ Name = "RoofB", Size = Vector3.new(w, h, d / 2), CFrame = cf * CFrame.new(0, h / 2, -d / 4), Color = color, Material = m, Parent = parent }, far)
 end
 
 local GROUND_Y = ORIGIN.Y + GROUND
@@ -1124,8 +1167,8 @@ local function buildNearProps(parent: Instance)
 end
 
 -- 중간 거리 마을 -------------------------------------------------------
-local HOUSE_WALLS = { C.Plaster, C.Brick, Color3.fromRGB(196, 170, 140), Color3.fromRGB(170, 120, 96), Color3.fromRGB(214, 200, 176) }
-local ROOF_COLORS = { C.Snow, Color3.fromRGB(230, 236, 244) }
+local HOUSE_WALLS = { Color3.fromRGB(244, 238, 226), Color3.fromRGB(232, 220, 198), Color3.fromRGB(250, 248, 242), Color3.fromRGB(226, 210, 182), Color3.fromRGB(238, 226, 206) }
+local ROOF_COLORS = { Color3.fromRGB(186, 52, 42), Color3.fromRGB(204, 82, 52), Color3.fromRGB(160, 40, 36), Color3.fromRGB(196, 66, 46) }
 
 local function villageHouse(parent: Instance, x: number, z: number, maxTop: number, far: boolean)
 	local w = rng:NextNumber(14, 24)
@@ -1136,7 +1179,7 @@ local function villageHouse(parent: Instance, x: number, z: number, maxTop: numb
 	local base = CFrame.new(x, GROUND_Y, z) * CFrame.Angles(0, yaw, 0)
 	local wall = HOUSE_WALLS[rng:NextInteger(1, #HOUSE_WALLS)]
 	dpart({ Name = "VillageHouse", Size = Vector3.new(w, h, d), CFrame = base * CFrame.new(0, h / 2, 0), Color = wall, Material = Enum.Material.Plaster, Parent = parent }, far)
-	gableRoof(parent, base * CFrame.new(0, h, 0), w + 1, d + 1.5, math.min(10, d * 0.45), ROOF_COLORS[rng:NextInteger(1, #ROOF_COLORS)], far)
+	gableRoof(parent, base * CFrame.new(0, h, 0), w + 1, d + 1.5, math.min(10, d * 0.45), ROOF_COLORS[rng:NextInteger(1, #ROOF_COLORS)], far, Enum.Material.Slate)
 	if not far then
 		-- 불 켜진 창문 줄
 		dpart({ Name = "VillageWindows", Size = Vector3.new(w * 0.7, 2.2, 0.3), CFrame = base * CFrame.new(0, h * 0.62, -d / 2 - 0.1), Color = C.Light, Material = Enum.Material.Neon, Parent = parent })
@@ -1237,6 +1280,51 @@ local function pedestrian(parent: Instance, pos: Vector3, facing: Vector3, kid: 
 	model.PrimaryPart = head
 end
 
+-- 길 건너편 줄지어 선 집 한 채. cf = 집 앞(길 쪽) 바닥 가운데, LookVector = 길 쪽
+local function rowHouse(parent: Instance, cf: CFrame, w: number, idx: number)
+	local depth = 14
+	local h = rng:NextNumber(20, 44)
+	local base = cf * CFrame.new(0, -0.1, depth / 2) -- 집 가운데 (앞면이 길 쪽)
+	dpart({ Name = "RowHouse", Size = Vector3.new(w - 0.2, h, depth), CFrame = base * CFrame.new(0, h / 2, 0), Color = HOUSE_WALLS[rng:NextInteger(1, #HOUSE_WALLS)], Material = if idx % 3 == 0 then Enum.Material.Limestone else Enum.Material.Plaster, Parent = parent })
+	-- 박공지붕: 용마루가 길과 나란히 (빨간 기와)
+	local roofH = rng:NextNumber(5, 8)
+	gableRoof(parent, base * CFrame.new(0, h, 0), w + 0.6, depth + 2, roofH, ROOF_COLORS[rng:NextInteger(1, #ROOF_COLORS)], false, Enum.Material.Slate)
+	dpart({ Name = "RowRidgeSnow", Size = Vector3.new(w + 0.6, 0.5, 1.6), CFrame = base * CFrame.new(0, h + roofH, 0), Color = C.Snow, Parent = parent })
+	-- 길 쪽 창문 + 초록 덧창 (층마다 하나)
+	local front = -depth / 2 - 0.15
+	local floors = math.clamp(math.floor((h - 8) / 10), 1, 2)
+	for fl = 1, floors do
+		local wy = h - 4 - (fl - 1) * 8
+		dpart({ Name = "RowShutter", Size = Vector3.new(4.6, 3.8, 0.3), CFrame = base * CFrame.new(0, wy, front - 0.05), Color = SHUTTER, Material = Enum.Material.Wood, Parent = parent })
+		local win = dpart({ Name = "RowWindow", Size = Vector3.new(2.4, 3, 0.3), CFrame = base * CFrame.new(0, wy, front - 0.2), Color = C.Light, Material = Enum.Material.Neon, Parent = parent })
+		win.CastShadow = false
+	end
+	-- 1층: 초록 문 + 리스, 또는 가게 차양
+	if idx % 2 == 0 then
+		dpart({ Name = "RowDoor", Size = Vector3.new(3, 6, 0.3), CFrame = base * CFrame.new(0, 3, front - 0.05), Color = SHUTTER, Material = Enum.Material.Wood, Parent = parent })
+		dpart({ Name = "RowWreath", Size = Vector3.new(0.4, 1.8, 1.8), CFrame = base * CFrame.new(0, 4.6, front - 0.4) * CFrame.Angles(0, math.rad(90), 0), Color = C.Pine, Material = Enum.Material.Grass, Shape = Enum.PartType.Cylinder, Parent = parent })
+	else
+		dwedge({ Name = "RowAwning", Size = Vector3.new(w - 1.5, 1.4, 3), CFrame = base * CFrame.new(0, 7.2, front - 1.5) * CFrame.Angles(0, math.rad(180), 0), Color = if idx % 4 == 1 then XMAS_RED else SHUTTER, Material = Enum.Material.Fabric, Parent = parent })
+	end
+	-- 처마 따라 빨강·초록 전구 줄 (셋에 하나)
+	if idx % 3 == 1 then
+		local lights = dpart({ Name = "RowLights", Size = Vector3.new(w - 0.4, 0.35, 0.35), CFrame = base * CFrame.new(0, h - 0.3, front - 0.4), Color = if idx % 2 == 0 then XMAS_RED else Color3.fromRGB(60, 200, 90), Material = Enum.Material.Neon, Parent = parent })
+		lights.CastShadow = false
+	end
+	-- 굴뚝 (넷에 하나, 연기)
+	if idx % 4 == 2 then
+		local ch = dpart({ Name = "RowChimney", Size = Vector3.new(2, 6, 2), CFrame = base * CFrame.new(w * 0.25, h + roofH * 0.5 + 2, 2), Color = Color3.fromRGB(150, 70, 56), Material = Enum.Material.Brick, Parent = parent })
+		if idx % 8 == 2 then
+			local smoke = Instance.new("Smoke")
+			smoke.Color = Color3.fromRGB(220, 220, 228)
+			smoke.Opacity = 0.1
+			smoke.RiseVelocity = 5
+			smoke.Size = 3
+			smoke.Parent = ch
+		end
+	end
+end
+
 local function buildStreets(parent: Instance)
 	local streets = Instance.new("Model")
 	streets.Name = "Streets"
@@ -1275,8 +1363,21 @@ local function buildStreets(parent: Instance)
 					dpart({ Name = "Sidewalk", Size = Vector3.new(5, 0.9, L), CFrame = frame * CFrame.new(side * lat, 0.25, 0), Color = Color3.fromRGB(196, 200, 210), Material = Enum.Material.Pavement, Parent = streets }, true)
 				end
 				-- 횡단보도
-				for k = -2, 2 do
+				for k = -1, 1 do
 					dpart({ Name = "Crosswalk", Size = Vector3.new(11, 0.44, 1.2), CFrame = frame * CFrame.new(side * 23, 0.02, -L / 2 + 10 + k * 2.4), Color = Color3.fromRGB(235, 235, 240), Material = Enum.Material.SmoothPlastic, Parent = streets }, true)
+				end
+				-- 길 건너편: 집이 빈틈없이 다닥다닥 (크림색 돌벽 + 빨간 박공지붕 + 초록 덧창)
+				local hf = -L / 2
+				local idx = 0
+				while hf < L / 2 - 6 do
+					local hw = rng:NextNumber(10, 15)
+					local cfRow = frame * CFrame.new(side * 41, 0, hf + hw / 2)
+					local cpos = cfRow.Position
+					if pathDistance(cpos.X, cpos.Z) > 30 then
+						idx += 1
+						rowHouse(streets, CFrame.lookAt(cpos, cpos + frame.RightVector * -side), hw, idx)
+					end
+					hf += hw
 				end
 				-- 인도 위 사람들
 				local f = -L / 2 + 14
@@ -1367,17 +1468,17 @@ local function buildScenery(root: Model, minX: number, maxX: number, minZ: numbe
 			if not inLobby and not tooCloseToSpecial then
 				local d, y = pathDistance(px, pz)
 				local roll = rng:NextNumber()
-				if d >= 34 and d < 100 then
-					if roll < 0.65 then
-						-- 가까운 집은 지붕이 코스보다 낮게(코스가 잘 보이게)
-						villageHouse(village, px, pz, y - 8 - (100 - d) * 0.08, false)
-					elseif roll < 0.8 then
+				if d >= 52 and d < 100 then
+					-- 길 건너 줄집 뒤쪽: 지붕이 코스보다 낮은 집과 나무
+					if roll < 0.45 then
+						villageHouse(village, px, pz, y - 10 - (100 - d) * 0.08, false)
+					elseif roll < 0.6 then
 						pineCluster(village, px, pz)
 					end
 				elseif d >= 100 then
 					if roll < 0.16 then
 						villageHouse(village, px, pz, y + 30, true)
-					elseif roll < 0.28 then
+					elseif roll < 0.22 then
 						pineCluster(village, px, pz)
 					end
 				end
