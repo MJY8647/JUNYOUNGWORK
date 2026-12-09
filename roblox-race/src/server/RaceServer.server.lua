@@ -163,8 +163,10 @@ local function setMovement(player: Player, canMove: boolean)
 		return
 	end
 	humanoid.UseJumpPower = true
-	humanoid.WalkSpeed = if canMove then Config.WalkSpeed else 0
-	humanoid.JumpPower = if canMove then Config.JumpPower else 0
+	-- 루돌프를 탄 동안에는 더 빠르고 더 높이 뛰어요
+	local riding = player:GetAttribute("Riding") == true
+	humanoid.WalkSpeed = if not canMove then 0 elseif riding then Config.RideSpeed else Config.WalkSpeed
+	humanoid.JumpPower = if not canMove then 0 elseif riding then Config.RideJumpPower else Config.JumpPower
 end
 
 local function teleport(player: Player, cf: CFrame)

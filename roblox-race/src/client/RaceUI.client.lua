@@ -128,6 +128,24 @@ layout.Padding = UDim.new(0, 6)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = list
 
+-- 기록창 닫기 버튼 (로비로 돌아가면 저절로도 닫혀요)
+local closeResults = Instance.new("TextButton")
+closeResults.Name = "Close"
+closeResults.AnchorPoint = Vector2.new(1, 0)
+closeResults.Position = UDim2.new(1, -8, 0, 8)
+closeResults.Size = UDim2.fromOffset(44, 44)
+closeResults.BackgroundColor3 = C.Danger
+closeResults.TextColor3 = C.Text
+closeResults.Font = Enum.Font.GothamBlack
+closeResults.TextScaled = true
+closeResults.Text = "X"
+closeResults.ZIndex = 5
+closeResults.Parent = results
+corner(closeResults, 22)
+closeResults.Activated:Connect(function()
+	results.Visible = false
+end)
+
 ---------------------------------------------------------------------
 -- 도우미
 ---------------------------------------------------------------------
@@ -216,6 +234,7 @@ local intermissionMode: string? = nil
 local raceStartedAt: number? = nil
 local hurryEndsAt: number? = nil
 local myFinishTime: number? = nil
+local resultsShownAt = 0
 
 local function resetTimers()
 	intermissionEndsAt = nil
@@ -227,6 +246,7 @@ local handlers: { [string]: (any) -> () } = {}
 
 handlers[States.Waiting] = function(data)
 	resetTimers()
+	results.Visible = false
 	bannerText.Text = if data and data.text then data.text else "친구를 기다리는 중..."
 	timer.Text = ""
 end
@@ -289,6 +309,12 @@ handlers[States.Results] = function(data)
 	big.Text = ""
 	clearRows()
 	results.Visible = true
+	resultsShownAt = os.clock()
+	task.delay(Config.ResultsTime + 1, function()
+		if os.clock() - resultsShownAt >= Config.ResultsTime then
+			results.Visible = false
+		end
+	end)
 
 	local order = 0
 	local function nextOrder(): number

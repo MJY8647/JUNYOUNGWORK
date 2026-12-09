@@ -226,7 +226,7 @@ type PathPoint = { pos: Vector3, split: boolean, narrow: boolean, section: numbe
 local pathPoints: { PathPoint } = {}
 local currentSection = 0
 -- 루돌프 하늘길: 썰매 발판(출발)과 착지 지점
-local skyTakeoff: CFrame? = nil
+local skyTakeoff: CFrame? = nil -- 썰매 정류장 (11구간)
 local skyLanding: CFrame? = nil
 local splitMode = false -- 갈림길: 가운데 줄은 쉬운 길로
 local narrowMode = false -- 좁은 길: 모두 가운데 줄로
@@ -423,8 +423,56 @@ end
 -------------------------------------------------------------------------
 -- 구간들
 -------------------------------------------------------------------------
+-- 반짝이 아치: 트리 가지(초록) 반원 + 금색 전구 + 빨간 리본. 달리면서 계속 아치 밑을 지나가요 (부딪히지 않는 장식)
+local ARCH_GREEN = Color3.fromRGB(34, 110, 60)
+local function lightArch(parent: Instance, base: CFrame, gold: boolean?)
+	local r = WIDTH / 2 - 0.8
+	local cy = 2
+	local n = 9
+	for i = 0, n - 1 do
+		local a0 = math.pi * i / n
+		local a1 = math.pi * (i + 1) / n
+		local p0 = Vector3.new(math.cos(a0) * r, cy + math.sin(a0) * r, 0)
+		local p1 = Vector3.new(math.cos(a1) * r, cy + math.sin(a1) * r, 0)
+		local mid = (p0 + p1) / 2
+		local len = (p1 - p0).Magnitude + 0.6
+		local ang = math.atan2(p1.Y - p0.Y, p1.X - p0.X)
+		local g = part({ Name = "ArchGarland", Size = Vector3.new(len, 1.3, 1.3), CFrame = base * CFrame.new(mid) * CFrame.Angles(0, 0, ang), Color = if gold then C.Gold else ARCH_GREEN, Material = if gold then Enum.Material.Neon else Enum.Material.Grass, CanCollide = false, Parent = parent })
+		g.CanTouch = false
+		g.CanQuery = false
+		if i > 0 then
+			local bulb = part({ Name = "ArchBulb", Size = Vector3.new(1.1, 1.1, 1.1), CFrame = base * CFrame.new(p0 + Vector3.new(0, 0, 0.8)), Color = if i % 2 == 0 then C.Light else Color3.fromRGB(255, 120, 110), Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, CanCollide = false, Parent = parent })
+			bulb.CanTouch = false
+			bulb.CanQuery = false
+		end
+	end
+	-- 꼭대기 빨간 리본
+	local top = base * CFrame.new(0, cy + r + 0.4, 0.9)
+	for _, sx in { -1, 1 } do
+		local bow = part({ Name = "ArchBow", Size = Vector3.new(2.4, 1.6, 0.5), CFrame = top * CFrame.new(sx * 1.1, 0, 0) * CFrame.Angles(0, 0, math.rad(sx * 20)), Color = Color3.fromRGB(200, 36, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+		bow.CanTouch = false
+		bow.CanQuery = false
+	end
+end
+
+-- 지붕 양쪽 가장자리 꼬마전구 (빨강·초록·금색이 번갈아요)
+local EDGE_COLORS = { Color3.fromRGB(230, 60, 60), Color3.fromRGB(60, 200, 110), C.Light }
+local function edgeBulbs(parent: Instance, cur: Cursor, length: number)
+	local k = 0
+	for f = 2, length - 1, 4 do
+		for _, sx in { -1, 1 } do
+			k += 1
+			local b = part({ Name = "EdgeBulb", Size = Vector3.new(0.7, 0.7, 0.7), CFrame = loc(cur, sx * (WIDTH / 2 - 0.35), 0.45, f), Color = EDGE_COLORS[k % 3 + 1], Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, CanCollide = false, Parent = parent })
+			b.CanTouch = false
+			b.CanQuery = false
+		end
+	end
+end
+
 local function segFlat(parent: Instance, cur: Cursor, name: string, length: number, wallColor: Color3?): Part
 	local p = roofBlock(parent, cur, name, 0, length / 2, WIDTH, length, 0, wallColor)
+	lightArch(parent, loc(cur, 0, 0, length / 2))
+	edgeBulbs(parent, cur, length)
 	advance(cur, length)
 	return p
 end
@@ -433,6 +481,8 @@ end
 local function segChimneys(parent: Instance, cur: Cursor, length: number)
 	sideHouses(parent, cur, length)
 	roofBlock(parent, cur, "ChimneyRoof", 0, length / 2, WIDTH, length, 0, C.Plaster)
+	lightArch(parent, loc(cur, 0, 0, 1))
+	edgeBulbs(parent, cur, length)
 	local rows = {
 		{ -1, 0 }, -- 오른쪽만 비어요
 		{ 1 }, -- 왼쪽·가운데 비어요
@@ -773,6 +823,9 @@ local function segBoostRun(parent: Instance, cur: Cursor, length: number)
 end
 
 local function segFinish(parent: Instance, cur: Cursor)
+	-- 결승 문: 금색으로 빛나는 아치 두 겹
+	lightArch(parent, loc(cur, 0, 0, 4), true)
+	lightArch(parent, loc(cur, 0, 0, 9))
 	roofBlock(parent, cur, "FinishRoof", 0, 12, WIDTH, 24, 0, C.Plaster).Color = C.Gold
 	local finish = part({
 		Name = "FinishLine",
@@ -845,15 +898,27 @@ local function reindeerBell(parent: Instance, cf: CFrame)
 	beacon(parent, cf * CFrame.new(0, 2, 0), C.Gold, "🔔 루돌프 방울", 60)
 end
 
--- 썰매 발판: 방울이 있으면 여기서 하늘로! (없으면 그냥 지나가요)
-local function segSleighPad(parent: Instance, cur: Cursor)
-	roofBlock(parent, cur, "SleighRoof", 0, 9, WIDTH, 18, 0, C.Plaster)
-	local pad = part({ Name = "SleighPad", Size = Vector3.new(WIDTH - 2, 0.4, 6), CFrame = loc(cur, 0, 0.2, 12), Color = Color3.fromRGB(200, 36, 40), Material = Enum.Material.Neon, Parent = parent })
-	CollectionService:AddTag(pad, "SleighPad")
-	sign(parent, "방울이 있으면 하늘로!", loc(cur, 0, 10, 4).Position, Vector3.new(18, 3, 0.5), facingBack(cur))
-	beacon(parent, loc(cur, WIDTH / 2 - 2, 0.4, 12), Color3.fromRGB(230, 50, 56), "🦌 하늘길 출발", 45)
-	skyTakeoff = loc(cur, 0, 3, 12)
-	advance(cur, 18)
+-- 썰매 정류장: 지붕 위에 빨간 썰매가 서 있어요. 루돌프를 타고 오면 썰매에 올라 하늘로 날아요
+-- (루돌프가 없으면 그냥 지나가요. 썰매는 부딪히지 않는 장식이에요)
+local function segSleighPark(parent: Instance, cur: Cursor)
+	roofBlock(parent, cur, "SleighRoof", 0, 11, WIDTH, 22, 0, C.Plaster)
+	local base = loc(cur, 0, 0, 13)
+	local red = Color3.fromRGB(200, 36, 40)
+	part({ Name = "ParkedSleighBody", Size = Vector3.new(7, 2.6, 9), CFrame = base * CFrame.new(0, 2.2, 0), Color = red, Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+	part({ Name = "ParkedSleighBack", Size = Vector3.new(7, 3.6, 1.2), CFrame = base * CFrame.new(0, 4.2, 4), Color = red, Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+	part({ Name = "ParkedSleighFront", Size = Vector3.new(7, 2, 1.2), CFrame = base * CFrame.new(0, 3.6, -4.2) * CFrame.Angles(math.rad(-25), 0, 0), Color = red, Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+	for _, sx in { -1, 1 } do
+		part({ Name = "ParkedSleighRunner", Size = Vector3.new(0.5, 0.5, 11), CFrame = base * CFrame.new(sx * 2.8, 0.5, -0.5), Color = C.Gold, Material = Enum.Material.Neon, CanCollide = false, Parent = parent })
+	end
+	part({ Name = "ParkedSleighGift", Size = Vector3.new(2.2, 2.2, 2.2), CFrame = base * CFrame.new(1.5, 4.6, 2.2), Color = Color3.fromRGB(30, 110, 64), Material = Enum.Material.SmoothPlastic, CanCollide = false, Parent = parent })
+	-- 썰매에 닿는 구역 (보이지 않아요. 지붕 전체 폭)
+	local zone = part({ Name = "SleighPad", Size = Vector3.new(WIDTH - 2, 6, 8), CFrame = base * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false, Parent = parent })
+	zone.CanQuery = false
+	CollectionService:AddTag(zone, "SleighPad")
+	sign(parent, "루돌프 타고 왔으면 썰매로 하늘로!", loc(cur, 0, 11, 3).Position, Vector3.new(24, 3, 0.5), facingBack(cur))
+	beacon(parent, base * CFrame.new(WIDTH / 2 - 3, 0.4, 0), Color3.fromRGB(230, 50, 56), "🛷 썰매", 45)
+	skyTakeoff = loc(cur, 0, 4, 13)
+	advance(cur, 22)
 end
 
 local function buildCourse(root: Model)
@@ -940,6 +1005,8 @@ local function buildCourse(root: Model)
 		setSection(7)
 		segRoofSteps(course, cur, 7, 4, 10)
 		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		-- 첫 번째 루돌프 방울: 체크포인트 지붕 오른쪽 줄 (여기서 먹으면 11구간 썰매까지 루돌프를 타고 달려요)
+		reindeerBell(course, loc(cur, Config.LaneWidth, 2.6, -5))
 		segWindmill(course, cur, 40)
 		segCorner(course, cur, "Right", C.Plaster)
 		-- 8. 푸른 돌집 2: 좁은 용마루 → 길 위 나무다리
@@ -957,19 +1024,21 @@ local function buildCourse(root: Model)
 		-- 10. 고지대: 굴뚝 숲 → 엇갈린 징검다리 (가운데 줄만 안전)
 		setSection(10)
 		segChimneys(course, cur, 40)
-		-- 오른쪽 줄, 굴뚝 바로 뒤에 루돌프 방울 (위험하지만 하늘 지름길 열쇠)
+		-- 두 번째 방울 (7구간에서 놓쳤으면 여기서): 오른쪽 줄, 굴뚝 바로 뒤
 		reindeerBell(course, loc(cur, Config.LaneWidth, 2.6, -14))
 		segZigzag(course, cur, 4, true)
 		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
 		segCorner(course, cur, "Left", C.Plaster)
 		-- 11. 두 번째 갈림길
 		setSection(11)
+		-- 썰매 정류장: 루돌프를 타고 왔으면 여기서 하늘로 (11·12·13구간 위를 날아 14구간에 내려요)
+		segSleighPark(course, cur)
 		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Brick))
 		segSplit(course, cur, 80)
 		segCorner(course, cur, "Right", C.Brick)
 		-- 12. 큰 낙하 → 고드름 발판
 		setSection(12)
-		segSleighPad(course, cur)
+		segFlat(course, cur, "BigDropTop", 10, C.Plaster)
 		segDropDown(course, cur, 24)
 		segIcicles(course, cur, 3)
 		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Plaster))
@@ -981,11 +1050,11 @@ local function buildCourse(root: Model)
 		advance(cur, 8)
 		segGable(course, cur, 36, 6)
 		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Plaster))
+		-- 하늘길은 여기(13구간 끝 코너 지붕)로 곧게 내려와요. 내려서 코너를 돌아 14구간으로
+		skyLanding = loc(cur, 0, 3, 8)
 		segCorner(course, cur, "Right", C.Brick)
 		-- 14. 마지막 탑: 슈퍼 점프 → 징검다리
 		setSection(14)
-		-- 하늘길은 여기(시계탑 앞 지붕)로 내려와요
-		skyLanding = loc(cur, 0, 3, 3)
 		nextCheckpoint(segJumpUp(course, cur, 24))
 		segZigzag(course, cur, 3)
 		segFlat(course, cur, "AfterGaps", 10, C.Plaster)
@@ -1612,9 +1681,24 @@ end
 -- 경로 표시점(투명 부품)을 Course 안에 남겨요. Studio에서 맵을 고치면 이 점들도 같이 옮기면 돼요.
 -- 하늘길: 썰매 발판에서 떠올라 마을 위를 크게 돌아 시계탑 앞 지붕에 내려요
 --   황금 고리(지나가면 빨라짐) · 먹구름(닿으면 느려짐) · 중간에 썰매(먹으면 썰매로 업그레이드, 더 빨라짐)
-local function bezier(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3
-	local u = 1 - t
-	return p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * (t * t * t)
+-- 하늘길: 코스 바로 위를 따라 날아요 (아래로 지붕·거리·다른 선수가 보여요)
+-- 이륙해서 금방 40칸 위로 올라가고, 끝에서 착지 지붕으로 부드럽게 내려와요
+local SKY_HEIGHT = 38
+
+local function nearestPathIndex(pos: Vector3): number
+	local best, bestD = 1, math.huge
+	for i, p in pathPoints do
+		local d = (p.pos - pos).Magnitude
+		if d < bestD then
+			best, bestD = i, d
+		end
+	end
+	return best
+end
+
+local function smoothstep(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
 end
 
 local function buildSkyRoute(root: Model)
@@ -1625,35 +1709,92 @@ local function buildSkyRoute(root: Model)
 	local sky = Instance.new("Model")
 	sky.Name = "SkyRoute"
 	sky.Parent = root
-	local up = Vector3.new(0, 1, 0)
-	local p0 = takeoff.Position
-	local p3 = landing.Position
-	local across = (p3 - p0) * Vector3.new(1, 0, 1)
-	local side = Vector3.new(-across.Z, 0, across.X).Unit
-	-- 마을 옆으로 크게 휘어 나갔다가 돌아와요
-	local p1 = p0 + takeoff.LookVector * 110 + up * 95 + side * 170
-	local p2 = p3 - landing.LookVector * 110 + up * 95 + side * 190
-	-- 길이에 맞춰 고르게 점 찍기
-	local raw: { Vector3 } = {}
-	for i = 0, 200 do
-		table.insert(raw, bezier(p0, p1, p2, p3, i / 200))
-	end
-	local pts: { Vector3 } = { raw[1] }
-	local acc = 0
-	for i = 2, #raw do
-		acc += (raw[i] - raw[i - 1]).Magnitude
-		if acc >= 10 then
-			table.insert(pts, raw[i])
-			acc = 0
+
+	-- 1) 이륙~착지 사이 코스 가운데 선
+	local ia = nearestPathIndex(takeoff.Position)
+	local ib = nearestPathIndex(landing.Position)
+	local line: { Vector3 } = { takeoff.Position }
+	-- 착지 바로 앞 코너는 건너뛰고 비스듬히 곧게 내려와요 (마지막에 홱 꺾이지 않게)
+	for i = ia + 1, ib - 1 do
+		local p = pathPoints[i].pos
+		if ((p - landing.Position) * Vector3.new(1, 0, 1)).Magnitude > 40 then
+			table.insert(line, p)
 		end
 	end
-	if (pts[#pts] - p3).Magnitude > 1 then
-		table.insert(pts, p3)
+	table.insert(line, landing.Position)
+	-- 2) 거의 일직선인 점은 지워서(모서리만 남겨) 긴 직선으로 만든 뒤, 모서리를 크게 둥글게 (Chaikin)
+	local function simplify(list: { Vector3 }, tol: number): { Vector3 }
+		if #list <= 2 then
+			return list
+		end
+		local a0, b0 = list[1], list[#list]
+		local ab = (b0 - a0) * Vector3.new(1, 0, 1)
+		local len = ab.Magnitude
+		local worst, wi = 0, 0
+		for i = 2, #list - 1 do
+			local ap = (list[i] - a0) * Vector3.new(1, 0, 1)
+			local d = if len < 1e-6 then ap.Magnitude else math.abs(ap.X * ab.Z - ap.Z * ab.X) / len
+			if d > worst then
+				worst, wi = d, i
+			end
+		end
+		if worst <= tol then
+			return { a0, b0 }
+		end
+		local left = simplify(table.move(list, 1, wi, 1, {}), tol)
+		local right = simplify(table.move(list, wi, #list, 1, {}), tol)
+		table.remove(left)
+		return table.move(right, 1, #right, #left + 1, left)
 	end
+	line = simplify(line, 6)
+	for _ = 1, 4 do
+		local out: { Vector3 } = { line[1] }
+		for i = 1, #line - 1 do
+			local a0, b0 = line[i], line[i + 1]
+			if i > 1 then
+				table.insert(out, a0:Lerp(b0, 0.25))
+			end
+			if i < #line - 1 then
+				table.insert(out, a0:Lerp(b0, 0.75))
+			end
+		end
+		table.insert(out, line[#line])
+		line = out
+	end
+	-- 3) 8칸 간격으로 다시 찍으면서 높이 더하기
+	local cumLen: { number } = { 0 }
+	for i = 2, #line do
+		local d = (line[i] - line[i - 1]) * Vector3.new(1, 0, 1)
+		cumLen[i] = cumLen[i - 1] + d.Magnitude
+	end
+	local total = cumLen[#line]
+	local function along(dist: number): Vector3
+		for i = 2, #line do
+			if dist <= cumLen[i] then
+				local seg = math.max(cumLen[i] - cumLen[i - 1], 1e-6)
+				return line[i - 1]:Lerp(line[i], (dist - cumLen[i - 1]) / seg)
+			end
+		end
+		return line[#line]
+	end
+	local riseLen, fallLen = 70, 90
+	local pts: { Vector3 } = {}
+	local count = math.max(2, math.floor(total / 8))
+	for k = 0, count do
+		local dist = total * k / count
+		local ground = along(dist)
+		local lift = smoothstep(dist / riseLen) * smoothstep((total - dist) / fallLen)
+		local wave = math.sin(dist / 45) * 4 * lift
+		-- 시작 높이(이륙 지점)와 끝 높이(착지 지점)를 이어 주는 기본 높이
+		local baseY = takeoff.Position.Y + (landing.Position.Y - takeoff.Position.Y) * smoothstep(dist / total)
+		local y = math.max(ground.Y + 3, baseY) + (SKY_HEIGHT + wave) * lift
+		table.insert(pts, Vector3.new(ground.X, y, ground.Z))
+	end
+	pts[#pts] = landing.Position
+
 	local folder = Instance.new("Folder")
 	folder.Name = "SkyPath"
 	folder.Parent = sky
-	-- 착지 지점 (보이지 않는 표시. 바라보는 방향 = 코스 진행 방향)
 	local land = part({ Name = "SkyLanding", Size = Vector3.new(1, 1, 1), CFrame = landing, Transparency = 1, CanCollide = false, Parent = sky })
 	land.CanQuery = false
 	land.CanTouch = false
@@ -1664,8 +1805,12 @@ local function buildSkyRoute(root: Model)
 	end
 	local function frameAt(frac: number): CFrame
 		local idx = math.clamp(math.floor(frac * (#pts - 1)) + 1, 1, #pts - 1)
-		local a, b = pts[idx], pts[idx + 1]
-		return CFrame.lookAt(a, b)
+		local a0, b0 = pts[idx], pts[idx + 1]
+		local flat = (b0 - a0) * Vector3.new(1, 0, 1)
+		if flat.Magnitude < 1e-3 then
+			flat = Vector3.new(0, 0, 1)
+		end
+		return CFrame.lookAt(a0, a0 + flat.Unit)
 	end
 	local function marker(name: string, cf: CFrame, lane: number)
 		local m = part({ Name = name, Size = Vector3.new(1, 1, 1), CFrame = cf, Transparency = 1, CanCollide = false, Parent = sky })
@@ -1674,40 +1819,51 @@ local function buildSkyRoute(root: Model)
 		m:SetAttribute("Lane", lane)
 		return m
 	end
-	-- 황금 고리
-	local ringLanes = { 0, -1, 1, 0, 1, -1, 0 }
-	local ringFracs = { 0.12, 0.22, 0.32, 0.56, 0.66, 0.76, 0.86 }
+	-- 황금 고리 (둥근 고리: 16조각, 통과하면 잠깐 가속)
+	local ringLanes = { 0, 1, -1, 0, -1, 1, 0 }
+	local ringFracs = { 0.2, 0.3, 0.4, 0.52, 0.62, 0.72, 0.82 }
 	for k, frac in ringFracs do
 		local lane = ringLanes[k]
 		local cf = frameAt(frac) * CFrame.new(lane * Config.LaneWidth, 0, 0)
 		marker("SkyRing", cf, lane)
-		for j = 0, 7 do
-			local ang = j / 8 * math.pi * 2
-			dpart({ Name = "SkyRingPiece", Size = Vector3.new(4.2, 0.7, 0.7), CFrame = cf * CFrame.Angles(0, 0, ang) * CFrame.new(0, 5, 0), Color = C.Gold, Material = Enum.Material.Neon, Parent = sky })
+		for j = 0, 15 do
+			local ang = j / 16 * math.pi * 2
+			dpart({ Name = "SkyRingPiece", Size = Vector3.new(2.3, 0.6, 0.6), CFrame = cf * CFrame.Angles(0, 0, ang) * CFrame.new(0, 5.5, 0), Color = C.Gold, Material = Enum.Material.Neon, Parent = sky })
 		end
 	end
-	-- 먹구름 (고리와 다른 줄)
-	local cloudFracs = { 0.17, 0.27, 0.5, 0.61, 0.71, 0.81 }
-	local cloudLanes = { 1, 0, 0, -1, 0, 1 }
+	-- 눈구름 (하얗고 몽실몽실. 부딪히면 잠깐 느려져요)
+	local cloudFracs = { 0.25, 0.35, 0.47, 0.57, 0.67, 0.77 }
+	local cloudLanes = { -1, 0, 1, 1, 0, -1 }
 	for k, frac in cloudFracs do
 		local lane = cloudLanes[k]
 		local cf = frameAt(frac) * CFrame.new(lane * Config.LaneWidth, 0, 0)
 		marker("StormCloud", cf, lane)
-		for j = 1, 3 do
-			dpart({ Name = "StormPuff", Size = Vector3.new(5, 5, 5) * (0.8 + j * 0.15), CFrame = cf * CFrame.new((j - 2) * 2.4, (j % 2) * 1.2, 0), Color = Color3.fromRGB(70, 72, 90), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball, Parent = sky })
+		for j, off in { Vector3.new(-2.4, 0, 0), Vector3.new(0, 1.2, 0.5), Vector3.new(2.4, 0.2, -0.3), Vector3.new(0.6, -0.8, 1.2) } do
+			dpart({ Name = "SnowCloudPuff", Size = Vector3.new(5, 5, 5) * (0.75 + 0.12 * j), CFrame = cf * CFrame.new(off), Color = Color3.fromRGB(246, 249, 255), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball, Transparency = 0.08, Parent = sky })
 		end
 	end
-	-- 썰매 (하늘길 가운데쯤, 옆줄)
-	local scf = frameAt(0.42) * CFrame.new(-Config.LaneWidth, 0, 0)
-	marker("SleighPickup", scf, -1)
-	dpart({ Name = "SleighIconBody", Size = Vector3.new(3.6, 1.6, 5), CFrame = scf, Color = Color3.fromRGB(200, 36, 40), Material = Enum.Material.SmoothPlastic, Parent = sky })
-	dpart({ Name = "SleighIconSeat", Size = Vector3.new(3.6, 2, 1), CFrame = scf * CFrame.new(0, 1.5, 2), Color = Color3.fromRGB(200, 36, 40), Material = Enum.Material.SmoothPlastic, Parent = sky })
-	dpart({ Name = "SleighIconRunner", Size = Vector3.new(0.4, 0.4, 6), CFrame = scf * CFrame.new(1.5, -1.1, 0), Color = C.Gold, Material = Enum.Material.Neon, Parent = sky })
-	dpart({ Name = "SleighIconRunner", Size = Vector3.new(0.4, 0.4, 6), CFrame = scf * CFrame.new(-1.5, -1.1, 0), Color = C.Gold, Material = Enum.Material.Neon, Parent = sky })
-	local glow = Instance.new("PointLight")
-	glow.Color = C.Gold
-	glow.Range = 16
-	glow.Parent = sky:FindFirstChild("SleighIconBody")
+	-- 하늘 선물 상자 (줄마다 흩어져 있어요. 모을수록 화면에 개수가 올라가요)
+	local giftColors = { Color3.fromRGB(200, 36, 40), Color3.fromRGB(30, 110, 64), C.Gold }
+	local gk = 0
+	for frac = 0.16, 0.88, 0.04 do
+		gk += 1
+		local lane = ({ -1, 0, 1, 0 })[gk % 4 + 1]
+		local cf = frameAt(frac) * CFrame.new(lane * Config.LaneWidth, -1, 0)
+		local near = false
+		for _, rf in ringFracs do
+			near = near or math.abs(rf - frac) < 0.02
+		end
+		for _, cfr in cloudFracs do
+			near = near or math.abs(cfr - frac) < 0.02
+		end
+		if not near then
+			local m = marker("SkyGift", cf, lane)
+			m:SetAttribute("Gift", gk)
+			local box = dpart({ Name = "SkyGiftBox", Size = Vector3.new(2, 2, 2), CFrame = cf * CFrame.Angles(0, math.rad(35), 0), Color = giftColors[gk % 3 + 1], Material = Enum.Material.SmoothPlastic, Parent = sky })
+			box:SetAttribute("Gift", gk)
+			dpart({ Name = "SkyGiftRibbon", Size = Vector3.new(2.1, 0.4, 2.1), CFrame = cf * CFrame.Angles(0, math.rad(35), 0) * CFrame.new(0, 0.2, 0), Color = C.Gold, Material = Enum.Material.Neon, Parent = sky }):SetAttribute("Gift", gk)
+		end
+	end
 end
 
 local function addPathMarkers(root: Model)

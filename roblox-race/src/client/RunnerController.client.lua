@@ -148,7 +148,7 @@ deerChip.BackgroundTransparency = 0.1
 deerChip.TextColor3 = Color3.fromRGB(255, 240, 200)
 deerChip.Font = Enum.Font.GothamBold
 deerChip.TextScaled = true
-deerChip.Text = "🦌 루돌프 탑승권! 빨간 발판에서 하늘로 날아요"
+deerChip.Text = "🦌 루돌프 타는 중 · 11구간 썰매에 닿으면 하늘로!"
 deerChip.Visible = false
 deerChip.Parent = hintGui
 do
@@ -186,7 +186,7 @@ end
 -- 갈림길이 가까우면 한 번 밀면 바로 그 쪽 길로 가요
 -- (예전엔 왼쪽 줄에서 오른쪽으로 밀면 가운데 줄이 돼서 가운데 굴뚝에 막혔어요)
 local nearSplit = false
-local bellHinted = false
+local bellHinted: { [BasePart]: boolean } = {}
 local padHinted = false
 local function changeLane(delta: number)
 	if not autoRun then
@@ -249,7 +249,7 @@ local function startAutoRun()
 	end
 	autoRun = true
 	usedDoubleJump = false
-	bellHinted = false
+	bellHinted = {}
 	padHinted = false
 	player:SetAttribute("AutoRun", true)
 	setDefaultControls(false)
@@ -305,7 +305,7 @@ local sky = {
 	cum = {} :: { number },
 	rings = {} :: { SkyMark },
 	clouds = {} :: { SkyMark },
-	sleigh = nil :: SkyMark?,
+	gifts = {} :: { SkyMark & { id: number } },
 	landing = nil :: CFrame?,
 	pads = {} :: { BasePart },
 }
@@ -316,6 +316,20 @@ local flyLift = 0
 local flyLiftVel = 0
 local flyBoostUntil = 0
 local flySlowUntil = 0
+local giftCount = 0
+-- 먹은 하늘 선물은 내 화면에서만 숨겨요
+local function setGiftVisible(id: number, visible: boolean)
+	local course = workspace:FindFirstChild("Course")
+	local route = course and course:FindFirstChild("SkyRoute")
+	if not route then
+		return
+	end
+	for _, d in route:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("Gift") == id and d.Name ~= "SkyGift" then
+			d.LocalTransparencyModifier = if visible then 0 else 1
+		end
+	end
+end
 
 local function loadSky(): boolean
 	if sky.loaded then
@@ -352,8 +366,9 @@ local function loadSky(): boolean
 				table.insert(sky.rings, { pos = m.Position, used = false })
 			elseif m.Name == "StormCloud" then
 				table.insert(sky.clouds, { pos = m.Position, used = false })
-			elseif m.Name == "SleighPickup" then
-				sky.sleigh = { pos = m.Position, used = false }
+			elseif m.Name == "SkyGift" then
+				local id = m:GetAttribute("Gift")
+				table.insert(sky.gifts, { pos = m.Position, used = false, id = if typeof(id) == "number" then id else 0 })
 			elseif m.Name == "SkyLanding" then
 				sky.landing = m.CFrame
 			end
@@ -403,7 +418,7 @@ local function updateDeerChip()
 end
 player:GetAttributeChangedSignal("HasReindeer"):Connect(function()
 	if player:GetAttribute("HasReindeer") == true then
-		flash("🔔 루돌프 방울 획득! 12구간 빨간 발판에서 하늘로!", Color3.fromRGB(255, 140, 140), 3)
+		flash("🦌 루돌프 탑승! 더 빠르고 더 높이 뛰어요", Color3.fromRGB(255, 140, 140), 3)
 	end
 	updateDeerChip()
 end)
@@ -445,15 +460,17 @@ local function startFlight()
 	for _, c in sky.clouds do
 		c.used = false
 	end
-	if sky.sleigh then
-		sky.sleigh.used = false
+	giftCount = 0
+	for _, g in sky.gifts do
+		g.used = false
+		setGiftVisible(g.id, true)
 	end
 	lane = 0
 	humanoid.PlatformStand = true
 	if raceAction then
 		raceAction:FireServer("FlyStart")
 	end
-	flash("하늘로 출발! 고리를 통과하세요!", Color3.fromRGB(255, 205, 90))
+	flash("🛷 썰매 출발! 고리를 지나고 선물을 모아요!", Color3.fromRGB(255, 205, 90))
 end
 
 local function endFlight()
@@ -490,8 +507,7 @@ local function flightStep(dt: number)
 		return
 	end
 	local now = os.clock()
-	local hasSleigh = player:GetAttribute("HasSleigh") == true
-	local speed = if hasSleigh then 56 else 44
+	local speed = Config.FlySpeed
 	if now < flyBoostUntil then
 		speed *= 1.45
 	elseif now < flySlowUntil then
@@ -532,16 +548,16 @@ local function flightStep(dt: number)
 		if not c.used and (c.pos - pos).Magnitude < 5.5 then
 			c.used = true
 			flySlowUntil = now + 1
-			flash("먹구름! 느려졌어요", Color3.fromRGB(170, 180, 210))
+			flash("눈구름에 풍덩! 느려졌어요", Color3.fromRGB(200, 214, 240))
 		end
 	end
-	local sl = sky.sleigh
-	if sl and not sl.used and not hasSleigh and (sl.pos - pos).Magnitude < 6 then
-		sl.used = true
-		if raceAction then
-			raceAction:FireServer("Sleigh")
+	for _, g in sky.gifts do
+		if not g.used and (g.pos - pos).Magnitude < 4.5 then
+			g.used = true
+			giftCount += 1
+			setGiftVisible(g.id, false)
+			flash("🎁 선물 " .. giftCount .. "개!", Color3.fromRGB(255, 220, 120), 0.9)
 		end
-		flash("썰매 획득! 루돌프가 썰매를 끌어요!", Color3.fromRGB(255, 120, 120))
 	end
 	if flyS >= sky.cum[#sky.cum] then
 		endFlight()
@@ -573,18 +589,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 					return
 				elseif not padHinted then
 					padHinted = true
-					flash("방울이 없어서 못 날아요! (10구간 오른쪽 줄 방울)", Color3.fromRGB(200, 210, 230), 3)
+					flash("루돌프가 있어야 썰매를 끌어요! (7·10구간 오른쪽 줄 방울)", Color3.fromRGB(200, 210, 230), 3)
 				end
 			end
 		end
 	end
-	if not hasDeer and not bellHinted then
+	if not hasDeer then
 		loadBells()
 		for _, bell in bellParts do
 			local d = bell.Position - root.Position
-			if d.Magnitude < 90 and d.Magnitude > 20 and math.abs(d.Y) < 20 then
-				bellHinted = true
-				flash("🔔 루돌프 방울이 오른쪽 줄에! 밀어서 오른쪽으로 →", Color3.fromRGB(255, 220, 110), 3.5)
+			if not bellHinted[bell] and d.Magnitude < 90 and d.Magnitude > 20 and math.abs(d.Y) < 20 then
+				bellHinted[bell] = true
+				flash("🔔 루돌프 방울이 오른쪽 줄에! 먹으면 루돌프를 타요 →", Color3.fromRGB(255, 220, 110), 3.5)
 			end
 		end
 	end
@@ -626,11 +642,12 @@ RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1
 	local speed01 = math.clamp(flat.Magnitude / Config.WalkSpeed, 0, 1.6)
 	player:SetAttribute("RunSpeed01", speed01)
 
-	local fov = 70 + 14 * math.min(speed01, 1) + 16 * math.max(speed01 - 1, 0)
+	-- 레퍼런스 영상 느낌: 카메라를 낮고 가깝게, 화면은 넓게 (주변 물체가 화면 가장자리로 휙휙 지나가요)
+	local fov = 78 + 14 * math.min(speed01, 1) + 14 * math.max(speed01 - 1, 0)
 	camera.FieldOfView += (fov - camera.FieldOfView) * math.min(1, dt * 5)
 
-	local back = 15 - 3 * math.min(speed01, 1.3)
-	local up = 8 - 2 * math.min(speed01, 1.3)
+	local back = 10.5 - 2.5 * math.min(speed01, 1.3)
+	local up = 4.6 - 1.2 * math.min(speed01, 1.3)
 	local side = flat:Dot(right)
 	camRoll += (math.clamp(-side * 0.012, -0.14, 0.14) - camRoll) * math.min(1, dt * 6)
 
@@ -641,7 +658,8 @@ RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1
 		shake = Vector3.new(math.noise(camShakeT * 18, 0.3) * amp, math.noise(0.7, camShakeT * 18) * amp, 0)
 	end
 
-	local target = root.Position + forward * 10 + Vector3.new(0, 2, 0)
+	-- 살짝 위를 올려다보게: 머리 위로 지나가는 아치와 하늘이 화면 위쪽을 채워요
+	local target = root.Position + forward * 14 + Vector3.new(0, 3.2, 0)
 	local eye = root.Position - forward * back + Vector3.new(0, up, 0)
 	local goal = CFrame.lookAt(eye, target) * CFrame.Angles(0, 0, camRoll) * CFrame.new(shake)
 	camera.CFrame = camera.CFrame:Lerp(goal, math.min(1, dt * 15))

@@ -6,6 +6,7 @@ Vector3.__index = function(t, k)
 	return rawget(Vector3, k)
 end
 function Vector3.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
+function Vector3.Lerp(a, b, t) return Vector3.new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t) end
 local function v3(x, y, z) return setmetatable({X = x or 0, Y = y or 0, Z = z or 0}, Vector3) end
 Vector3.new = v3
 Vector3.__add = function(a, b) return v3(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end

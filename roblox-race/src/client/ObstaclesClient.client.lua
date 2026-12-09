@@ -45,11 +45,16 @@ local function onBooster(_pad: BasePart, hit: BasePart)
 	end
 	boostToken += 1
 	local token = boostToken
-	humanoid.WalkSpeed = Config.WalkSpeed * Config.BoostMultiplier
+	-- 루돌프를 타고 있으면 그 속도를 기준으로 빨라져요
+	local function baseSpeed(): number
+		return if Players.LocalPlayer:GetAttribute("Riding") == true then Config.RideSpeed else Config.WalkSpeed
+	end
+	humanoid.WalkSpeed = baseSpeed() * Config.BoostMultiplier
 	task.delay(Config.BoostDuration, function()
 		-- 그 사이 서버가 멈춤(0)으로 바꿨으면 건드리지 않아요
-		if token == boostToken and humanoid.Parent and humanoid.WalkSpeed > Config.WalkSpeed then
-			humanoid.WalkSpeed = Config.WalkSpeed
+		local base = baseSpeed()
+		if token == boostToken and humanoid.Parent and humanoid.WalkSpeed > base then
+			humanoid.WalkSpeed = base
 		end
 	end)
 end

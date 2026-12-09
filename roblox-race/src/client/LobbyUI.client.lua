@@ -62,13 +62,25 @@ readyBtn.Position = UDim2.fromScale(0.97, 0.95)
 readyBtn.Size = UDim2.fromScale(0.3, 0.13)
 maxSize(readyBtn, 280, 90)
 
--- 파티 버튼
-local partyBtn = button(gui, "👥 파티", RED)
+-- 친구랑 같이하기 버튼: 준비 버튼 바로 위, 크게 (왼쪽 아래는 폰 이동 조이스틱에 가려져요)
+local partyBtn = button(gui, "👫 친구랑 같이하기", RED)
 partyBtn.Name = "PartyOpen"
-partyBtn.AnchorPoint = Vector2.new(0, 1)
-partyBtn.Position = UDim2.fromScale(0.03, 0.95)
-partyBtn.Size = UDim2.fromScale(0.2, 0.1)
-maxSize(partyBtn, 190, 70)
+partyBtn.AnchorPoint = Vector2.new(1, 1)
+partyBtn.Position = UDim2.fromScale(0.97, 0.8)
+partyBtn.Size = UDim2.fromScale(0.3, 0.1)
+maxSize(partyBtn, 280, 70)
+local partyStroke = Instance.new("UIStroke")
+partyStroke.Color = Color3.fromRGB(255, 220, 120)
+partyStroke.Thickness = 3
+partyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+partyStroke.Parent = partyBtn
+task.spawn(function()
+	-- 눈에 띄게 테두리가 깜빡여요
+	while partyBtn.Parent do
+		partyStroke.Transparency = if partyStroke.Transparency < 0.5 then 0.85 else 0
+		task.wait(0.6)
+	end
+end)
 
 -- 알림
 local notice = Instance.new("TextLabel")
@@ -98,9 +110,9 @@ end
 -- 파티 창
 local panel = Instance.new("Frame")
 panel.Name = "PartyPanel"
-panel.AnchorPoint = Vector2.new(0, 1)
-panel.Position = UDim2.fromScale(0.03, 0.83)
-panel.Size = UDim2.fromScale(0.46, 0.62)
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.fromScale(0.5, 0.5)
+panel.Size = UDim2.fromScale(0.62, 0.72)
 panel.BackgroundColor3 = NAVY
 panel.BackgroundTransparency = 0.08
 panel.Visible = false
@@ -115,12 +127,23 @@ title.BackgroundTransparency = 1
 title.TextColor3 = CREAM
 title.Font = Enum.Font.GothamBlack
 title.TextScaled = true
-title.Text = "파티 · 우리끼리만 달리기"
+title.Text = "친구랑 같이하기"
 title.Parent = panel
 
+local howTo = Instance.new("TextLabel")
+howTo.Size = UDim2.new(1, -16, 0, 34)
+howTo.Position = UDim2.fromOffset(8, 40)
+howTo.BackgroundTransparency = 1
+howTo.TextColor3 = Color3.fromRGB(200, 214, 240)
+howTo.Font = Enum.Font.Gotham
+howTo.TextScaled = true
+howTo.TextWrapped = true
+howTo.Text = "① 파티 만들기 → ② 친구 초대 → ③ 친구가 '참가' → ④ 파티장이 '우리끼리 출발'\n다른 사람은 못 들어오는 우리끼리 방으로 같이 이동해요"
+howTo.Parent = panel
+
 local list = Instance.new("ScrollingFrame")
-list.Position = UDim2.fromOffset(8, 46)
-list.Size = UDim2.new(1, -16, 1, -112)
+list.Position = UDim2.fromOffset(8, 80)
+list.Size = UDim2.new(1, -16, 1, -146)
 list.BackgroundTransparency = 1
 list.ScrollBarThickness = 6
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -233,15 +256,15 @@ local function refresh()
 				end)
 			end
 			actionButton("친구 초대", RED, invite)
-			actionButton("나가기", GRAY, function()
+			actionButton("파티 나가기", GRAY, function()
 				lobbyAction:FireServer("PartyLeave")
 			end)
 			return
 		end
 	end
-	title.Text = "파티 · 우리끼리만 달리기"
+	title.Text = "친구랑 같이하기"
 	if #parties == 0 then
-		row("아직 파티가 없어요. 만들어 보세요!", 1)
+		row("아직 파티가 없어요. '파티 만들기'를 눌러 보세요!", 1)
 	end
 	for i, p in parties do
 		local f = row(p.leader .. "님 파티 · " .. #p.names .. "명", i)
@@ -263,6 +286,21 @@ local function refresh()
 	end)
 end
 
+-- 우리끼리 방에 들어와 있으면 위쪽에 표시
+local partyChip = Instance.new("TextLabel")
+partyChip.AnchorPoint = Vector2.new(1, 1)
+partyChip.Position = UDim2.fromScale(0.97, 0.8)
+partyChip.Size = UDim2.fromScale(0.3, 0.07)
+partyChip.BackgroundColor3 = Color3.fromRGB(30, 110, 64)
+partyChip.TextColor3 = CREAM
+partyChip.Font = Enum.Font.GothamBold
+partyChip.TextScaled = true
+partyChip.Text = "🎄 우리끼리 방이에요"
+partyChip.Visible = false
+partyChip.Parent = gui
+round(partyChip, 12)
+maxSize(partyChip, 280, 50)
+
 ---------------------------------------------------------------------
 local function updateReady()
 	local ready = player:GetAttribute("Ready") == true
@@ -275,6 +313,7 @@ local function updateVisible()
 	local partyServer = board:GetAttribute("PartyServer") == true
 	readyBtn.Visible = not racing
 	partyBtn.Visible = not racing and not partyServer
+	partyChip.Visible = not racing and partyServer
 	if racing or partyServer then
 		panel.Visible = false
 	end

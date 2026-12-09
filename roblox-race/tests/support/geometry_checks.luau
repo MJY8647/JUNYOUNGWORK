@@ -181,11 +181,12 @@ do
 	local rpts = PathFollow.Rounded(pts, 14)
 	local rcum = PathFollow.Cumulative(rpts)
 	local rtotal = rcum[#rcum]
+	local simSpeed = 24
 	local function simulate(laneSeq)
 		local x, z = pts[1].x, pts[1].z
 		local rawHint = 1
 		local hint, maxOff, splitMin, splitMax, narrowMax = 1, 0, math.huge, 0, 0
-		local dt, speed = 1 / 30, 24
+		local dt, speed = 1 / 30, simSpeed
 		local reached = false
 		local pdx, pdz, flips, backs, lastS = 0, 0, 0, 0, 0
 		local state = {}
@@ -255,6 +256,14 @@ do
 			end
 		end
 	end
+	-- 루돌프를 타고 더 빠르게(32) 달려도 지붕·좁은 길·갈림길을 벗어나지 않는지
+	simSpeed = 32
+	for _, lane in { -1, 1 } do
+		local reached, maxOff, sMin, sMax, nMax = simulate(function() return lane end)
+		check(string.format("riding lane %d (speed 32) stays on roofs (max %.1f of 11.5), narrow (%.1f), split (%.1f~%.1f)", lane, maxOff, nMax, if sMin < math.huge then sMin else 0, sMax),
+			reached and maxOff <= 11.5 and nMax <= 2.5 and (sMin == math.huge or (sMin >= 5 and sMax <= 13)))
+	end
+	simSpeed = 24
 	-- 갈림길 늦게 고르기: 가운데 줄로 달리다 갈림길 10칸 전에 밀어도 가운데 마름모 굴뚝(반 대각선 4.24, 앞 4.5칸)을
 	-- 캐릭터(반폭 1)가 피해 가는지. (예전 버그: 늦게 밀거나 옆줄에서 밀면 가운데로 가서 굴뚝에 막힘)
 	do

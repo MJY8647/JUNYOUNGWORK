@@ -40,6 +40,12 @@ Config.WalkSpeed = 24
 -- Studio에서 3D 집 모델로 바꾸면(HouseSkin) 1채 ≈ 부품 1~2개라 300채까지 늘려도 괜찮아요
 Config.RowHouseLimit = 180
 Config.JumpPower = 50
+-- 루돌프를 타고 달릴 때 (방울을 먹으면 썰매 정류장까지)
+Config.RideSpeed = 32
+Config.RideJumpPower = 64
+Config.RideHipLift = 2 -- 루돌프 등에 올라탄 만큼 캐릭터가 높아져요
+-- 썰매 비행 속도
+Config.FlySpeed = 42
 Config.DoubleJumpPower = 45 -- 공중에서 한 번 더 탭하면 위로 튀는 힘
 Config.LaneWidth = 8 -- 좌우 줄 간격 (줄은 왼쪽·가운데·오른쪽 3개)
 Config.SplitLaneWidth = 9 -- 갈림길에서 쉬운 길/빠른 길 중심까지 거리
