@@ -41,5 +41,54 @@ if fz then
 	end
 	check("side house roofs send players back", stuck == 0)
 end
-print(string.format("Geometry tests (%s): %d passed, %d failed, %d parts, %d checkpoints", SHORT_LABEL, passed, failed, #all, #cps))
+print(string.format("  %d parts, %d checkpoints", #all, #cps))
+
+-- 자동 달리기 시뮬레이션: 평면에서 길 따라가기만 계산해서 코스 밖으로 벗어나지 않는지 확인
+do
+	local pts = {}
+	for _, p in pathPoints do
+		table.insert(pts, { x = p.pos.X, z = p.pos.Z, split = p.split })
+	end
+	local cum = PathFollow.Cumulative(pts)
+	local total = cum[#cum]
+	local function simulate(laneSeq)
+		local x, z = pts[1].x, pts[1].z
+		local hint, maxOff, splitMin, splitMax = 1, 0, math.huge, 0
+		local dt, speed = 1 / 30, 22
+		local reached = false
+		for step = 1, 30 * 120 do
+			local lane = laneSeq(step)
+			local r = PathFollow.Steer(pts, cum, x, z, hint, lane, 8, 9, 6)
+			hint = r.segment
+			x += r.dx * speed * dt
+			z += r.dz * speed * dt
+			local seg = pts[r.segment + 1]
+			if seg.split then
+				splitMin = math.min(splitMin, r.offPath)
+				splitMax = math.max(splitMax, r.offPath)
+			else
+				maxOff = math.max(maxOff, r.offPath)
+			end
+			if r.distance >= total - 1 then
+				reached = true
+				break
+			end
+		end
+		return reached, maxOff, splitMin, splitMax
+	end
+	for _, lane in { -1, 0, 1 } do
+		local reached, maxOff, sMin, sMax = simulate(function() return lane end)
+		check("auto-run lane " .. lane .. " reaches finish", reached)
+		check(string.format("auto-run lane %d stays on roofs (max %.1f of 11)", lane, maxOff), maxOff <= 11)
+		if sMin < math.huge then
+			-- 갈림길 발판은 가운데에서 5~13칸 (나무다리/굴뚝 폭 8)
+			check(string.format("auto-run lane %d stays on split paths (%.1f~%.1f)", lane, sMin, sMax), sMin >= 5 and sMax <= 13)
+		end
+	end
+	-- 계속 줄을 바꿔도 코스 안에 머무는지
+	local reached, maxOff = simulate(function(step) return ({ -1, 0, 1, 0 })[math.floor(step / 20) % 4 + 1] end)
+	check(string.format("lane switching every 0.7s stays on roofs (max %.1f)", maxOff), reached and maxOff <= 11)
+	print(string.format("  path: %d points, %.0f studs", #pts, total))
+end
+print(string.format("Geometry tests (%s): %d passed, %d failed", SHORT_LABEL, passed, failed))
 if failed > 0 then error("geometry tests failed") end

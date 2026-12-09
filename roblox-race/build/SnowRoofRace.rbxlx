@@ -38,9 +38,13 @@ Config.RaceTimeLimit = 180
 Config.AfterFirstFinishTime = 30 -- 1등 도착 후 남은 사람에게 주는 시간
 Config.ResultsTime = 8
 
--- 캐릭터
-Config.WalkSpeed = 20
+-- 캐릭터 (레이스 중에는 자동으로 달려요)
+Config.WalkSpeed = 22
 Config.JumpPower = 50
+Config.DoubleJumpPower = 45 -- 공중에서 한 번 더 탭하면 위로 튀는 힘
+Config.LaneWidth = 8 -- 좌우 줄 간격 (줄은 왼쪽·가운데·오른쪽 3개)
+Config.SplitLaneWidth = 9 -- 갈림길에서 쉬운 길/빠른 길 중심까지 거리
+Config.SwipeDistance = 40 -- 이 픽셀 이상 좌우로 밀면 줄 바꾸기
 Config.BoostMultiplier = 1.6
 Config.BoostDuration = 2
 Config.JumpPadPower = 90
@@ -110,6 +114,132 @@ return Config
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">PathFollow</string>
+          <string name="Source"><![CDATA[--!strict
+-- 자동 달리기용 길 따라가기 계산 (Roblox API 없이 숫자만 써서 자동 테스트할 수 있어요)
+-- 경로는 코스 가운데 선을 잇는 점들이고, x/z(평면)만 써요.
+-- Roblox 좌표에서 진행 방향 (fx, fz)의 오른쪽은 (-fz, fx) 예요.
+
+export type Point = { x: number, z: number, split: boolean }
+
+export type SteerResult = {
+	dx: number, -- 가야 할 방향 (단위 벡터)
+	dz: number,
+	segment: number, -- 다음 계산 때 힌트로 넘겨요
+	distance: number, -- 출발점부터 지금까지 진행 거리
+	offPath: number, -- 가운데 선에서 떨어진 거리
+}
+
+local PathFollow = {}
+
+local function segLength(a: Point, b: Point): number
+	return math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
+end
+
+-- 각 점까지의 누적 거리
+function PathFollow.Cumulative(points: { Point }): { number }
+	local cum = { 0 }
+	for i = 2, #points do
+		cum[i] = cum[i - 1] + segLength(points[i - 1], points[i])
+	end
+	return cum
+end
+
+local function project(a: Point, b: Point, px: number, pz: number): (number, number)
+	local vx, vz = b.x - a.x, b.z - a.z
+	local len2 = vx * vx + vz * vz
+	local t = 0
+	if len2 > 1e-6 then
+		t = math.clamp(((px - a.x) * vx + (pz - a.z) * vz) / len2, 0, 1)
+	end
+	local qx, qz = a.x + vx * t, a.z + vz * t
+	return t, math.sqrt((px - qx) ^ 2 + (pz - qz) ^ 2)
+end
+
+-- 지금 위치에서 가장 가까운 구간 찾기 (힌트 근처를 먼저, 멀면 전체 검색)
+function PathFollow.Nearest(points: { Point }, px: number, pz: number, hint: number): (number, number, number)
+	local n = #points
+	local function search(from: number, to: number): (number, number, number)
+		local bestI, bestT, bestD = from, 0, math.huge
+		for i = math.max(1, from), math.min(n - 1, to) do
+			local t, d = project(points[i], points[i + 1], px, pz)
+			if d < bestD - 0.01 then
+				bestI, bestT, bestD = i, t, d
+			end
+		end
+		return bestI, bestT, bestD
+	end
+	local i, t, d = search(hint - 2, hint + 8)
+	if d > 20 then
+		i, t, d = search(1, n - 1)
+	end
+	return i, t, d
+end
+
+-- 경로 위 거리 s 지점의 위치와 그 구간 방향
+function PathFollow.PointAt(points: { Point }, cum: { number }, s: number): (number, number, number, number, boolean)
+	local n = #points
+	if s >= cum[n] then
+		local a, b = points[n - 1], points[n]
+		local len = math.max(segLength(a, b), 1e-6)
+		local fx, fz = (b.x - a.x) / len, (b.z - a.z) / len
+		local extra = s - cum[n]
+		return b.x + fx * extra, b.z + fz * extra, fx, fz, b.split
+	end
+	for i = 1, n - 1 do
+		if s <= cum[i + 1] then
+			local a, b = points[i], points[i + 1]
+			local len = math.max(cum[i + 1] - cum[i], 1e-6)
+			local t = (s - cum[i]) / len
+			return a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, (b.x - a.x) / len, (b.z - a.z) / len, b.split
+		end
+	end
+	local a, b = points[1], points[2]
+	local len = math.max(segLength(a, b), 1e-6)
+	return a.x, a.z, (b.x - a.x) / len, (b.z - a.z) / len, b.split
+end
+
+-- 줄(lane): -1 왼쪽, 0 가운데, 1 오른쪽. 갈림길에서 가운데는 낭떠러지라 왼쪽(쉬운 길)으로 가요.
+function PathFollow.Steer(
+	points: { Point },
+	cum: { number },
+	px: number,
+	pz: number,
+	hint: number,
+	lane: number,
+	laneWidth: number,
+	splitWidth: number,
+	lookahead: number
+): SteerResult
+	local seg, t, offPath = PathFollow.Nearest(points, px, pz, hint)
+	local s = cum[seg] + (cum[seg + 1] - cum[seg]) * t
+	local tx, tz, fx, fz, split = PathFollow.PointAt(points, cum, s + lookahead)
+	-- 갈림길은 미리(앞 12칸부터) 쉬운 길/빠른 길 쪽으로 옮겨 가요
+	local _, _, _, _, splitSoon = PathFollow.PointAt(points, cum, s + lookahead + 12)
+	-- 갈림길 끝까지는 옆길을 유지해요 (가운데로 미리 꺾으면 떨어져요)
+	split = split or splitSoon or points[seg + 1].split
+	local offset = lane * laneWidth
+	if split then
+		local side = if lane == 0 then -1 else lane
+		offset = side * splitWidth
+	end
+	-- 오른쪽 = (-fz, fx)
+	tx += -fz * offset
+	tz += fx * offset
+	local dx, dz = tx - px, tz - pz
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then
+		dx, dz, len = fx, fz, 1
+	end
+	return { dx = dx / len, dz = dz / len, segment = seg, distance = s, offPath = offPath }
+end
+
+return PathFollow
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
         <Properties>
           <string name="Name">Scoring</string>
           <string name="Source"><![CDATA[--!strict
@@ -208,15 +338,15 @@ return Scoring
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="5">
+  <Item class="ServerScriptService" referent="6">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="6">
+    <Item class="Folder" referent="7">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">CourseBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -439,9 +569,15 @@ local function loc(cur: Cursor, x: number, y: number, f: number): CFrame
 	return cur.cf * CFrame.new(x, y, -f)
 end
 
+-- 자동 달리기가 따라갈 경로 (코스 가운데 선)
+type PathPoint = { pos: Vector3, split: boolean }
+local pathPoints: { PathPoint } = {}
+local splitMode = false
+
 local function advance(cur: Cursor, f: number, up: number?)
 	cur.cf = loc(cur, 0, up or 0, f)
 	track(cur.cf.Position)
+	table.insert(pathPoints, { pos = cur.cf.Position, split = splitMode })
 end
 
 local function facingBack(cur: Cursor): Vector3
@@ -541,12 +677,22 @@ local function segFlat(parent: Instance, cur: Cursor, name: string, length: numb
 	return p
 end
 
+-- 굴뚝 피하기: 줄마다 굴뚝이 1~2개 있고, 비어 있는 줄로 옮기거나 점프로 넘어요
 local function segChimneys(parent: Instance, cur: Cursor, length: number)
 	sideHouses(parent, cur, length)
 	roofBlock(parent, cur, "ChimneyRoof", 0, length / 2, WIDTH, length, 0, C.Plaster)
-	local xs = { -6, 5, -3, 7, -7, 2 }
-	for i, x in xs do
-		chimneyAt(parent, loc(cur, x, 0, 5 + (i - 1) * (length - 10) / (#xs - 1)), 4 + (i % 3) * 2)
+	local rows = {
+		{ -1, 0 }, -- 오른쪽만 비어요
+		{ 1 }, -- 왼쪽·가운데 비어요
+		{ -1, 1 }, -- 가운데만 비어요
+		{ 0 },
+		{ 0, 1 },
+	}
+	local count = math.max(2, math.floor((length - 8) / 8))
+	for r = 1, math.min(count, #rows) do
+		for _, lane in rows[r] do
+			chimneyAt(parent, loc(cur, lane * Config.LaneWidth, 0, 6 + (r - 1) * 8), 3.5, 4)
+		end
 	end
 	advance(cur, length)
 end
@@ -716,7 +862,9 @@ local function segSplit(parent: Instance, cur: Cursor, length: number)
 			CollectionService:AddTag(boost, Tags.Booster)
 		end
 	end
+	splitMode = true
 	advance(cur, length)
+	splitMode = false
 end
 
 -- 굴뚝 연기 점프대 → 12칸 높은 지붕
@@ -770,6 +918,7 @@ local function buildCourse(root: Model)
 
 	local cur: Cursor = { cf = CFrame.lookAt(ORIGIN, ORIGIN + Vector3.new(0, 0, 1)) }
 	track(ORIGIN)
+	table.insert(pathPoints, { pos = ORIGIN, split = false })
 
 	local short = Config.ShortCourse
 	local cpIndex = 0
@@ -861,6 +1010,16 @@ function CourseBuilder.Build()
 	buildCourse(root)
 	root.Parent = workspace
 
+	-- 경로를 클라이언트가 읽을 수 있게 ReplicatedStorage에 올려요
+	local pathFolder = Instance.new("Folder")
+	pathFolder.Name = "RacePath"
+	pathFolder:SetAttribute("Count", #pathPoints)
+	for i, p in pathPoints do
+		pathFolder:SetAttribute("P" .. i, p.pos)
+		pathFolder:SetAttribute("S" .. i, p.split)
+	end
+	pathFolder.Parent = ReplicatedStorage
+
 	for _, bar in CollectionService:GetTagged(Tags.Spinner) do
 		if bar:IsA("BasePart") then
 			bar:SetNetworkOwner(nil)
@@ -872,7 +1031,7 @@ return CourseBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Obstacles</string>
           <string name="Source"><![CDATA[--!strict
@@ -931,7 +1090,7 @@ return Obstacles
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="9">
+      <Item class="Script" referent="10">
         <Properties>
           <string name="Name">RaceServer</string>
           <token name="RunContext">0</token>
@@ -1461,19 +1620,19 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="10">
+  <Item class="StarterPlayer" referent="11">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="11">
+    <Item class="StarterPlayerScripts" referent="12">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="12">
+      <Item class="Folder" referent="13">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="LocalScript" referent="13">
+        <Item class="LocalScript" referent="14">
           <Properties>
             <string name="Name">ObstaclesClient</string>
             <string name="Source"><![CDATA[--!strict
@@ -1548,7 +1707,7 @@ bind(Config.Tags.Booster, onBooster)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="14">
+        <Item class="LocalScript" referent="15">
           <Properties>
             <string name="Name">RaceUI</string>
             <string name="Source"><![CDATA[--!strict
@@ -1639,10 +1798,10 @@ maxSize(big, 700, 180)
 local toast = label(gui, "Toast")
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
 toast.Position = UDim2.fromScale(0.5, 0.6)
-toast.Size = UDim2.fromScale(0.6, 0.07)
+toast.Size = UDim2.fromScale(0.9, 0.07)
 toast.TextColor3 = C.Accent
 toast.TextStrokeTransparency = 0.2
-maxSize(toast, 480, 50)
+maxSize(toast, 720, 50)
 
 -- 결과 패널
 local results = Instance.new("Frame")
@@ -1720,12 +1879,12 @@ local function showBig(text: string, seconds: number?)
 end
 
 local toastToken = 0
-local function showToast(text: string)
+local function showToast(text: string, seconds: number?)
 	toastToken += 1
 	local token = toastToken
 	toast.Text = text
 	toast.TextTransparency = 0
-	task.delay(1.5, function()
+	task.delay(seconds or 1.5, function()
 		if token == toastToken then
 			TweenService:Create(toast, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
 		end
@@ -1804,6 +1963,12 @@ handlers[States.Countdown] = function(data)
 		bannerText.Text = modeLabel(data.mode) .. " 준비!"
 	end
 	showBig(tostring(data.count))
+	if data.count == Config.CountdownTime then
+		local touch = game:GetService("UserInputService").TouchEnabled
+		showToast(if touch
+			then "탭 = 점프 (공중에서 한 번 더 = 2단 점프) · 좌우로 밀기 = 줄 바꾸기"
+			else "스페이스 = 점프 (한 번 더 = 2단 점프) · A/D = 줄 바꾸기", Config.CountdownTime + 2)
+	end
 end
 
 handlers[States.Racing] = function(data)
@@ -1902,10 +2067,291 @@ end)
 ]]></string>
           </Properties>
         </Item>
+        <Item class="LocalScript" referent="16">
+          <Properties>
+            <string name="Name">RunnerController</string>
+            <string name="Source"><![CDATA[--!strict
+-- 레이스 중 조작: 자동으로 길을 따라 달리고
+--   화면 탭 = 점프, 공중에서 한 번 더 탭 = 2단 점프
+--   좌우로 밀기 = 줄 바꾸기 (왼쪽·가운데·오른쪽)
+-- PC: 스페이스 = 점프, A/D 또는 ←/→ = 줄 바꾸기
+-- 로비에서는 원래처럼 조이스틱으로 걸어 다녀요.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local PathFollow = require(ReplicatedStorage.Shared.PathFollow)
+local States = Config.States
+
+local player = Players.LocalPlayer
+local raceState = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RaceState") :: RemoteEvent
+
+-- 기본 조작(조이스틱·점프 버튼) 켜고 끄기
+local controls: any = nil
+task.spawn(function()
+	local ok, module = pcall(function()
+		return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: ModuleScript) :: any
+	end)
+	if ok and module then
+		controls = module:GetControls()
+	end
+end)
+
+local function setDefaultControls(enabled: boolean)
+	if controls then
+		if enabled then
+			controls:Enable()
+		else
+			controls:Disable()
+		end
+	end
+end
+
+-- 경로 읽기 (코드로 만든 기본 코스일 때만 있어요. 없으면 원래 조작을 그대로 써요)
+local points: { PathFollow.Point } = {}
+local cum: { number } = {}
+local function loadPath(): boolean
+	if #points > 1 then
+		return true
+	end
+	local folder = ReplicatedStorage:FindFirstChild("RacePath")
+	if not folder then
+		return false
+	end
+	local count = folder:GetAttribute("Count")
+	if typeof(count) ~= "number" then
+		return false
+	end
+	for i = 1, count do
+		local p = folder:GetAttribute("P" .. i)
+		if typeof(p) == "Vector3" then
+			table.insert(points, { x = p.X, z = p.Z, split = folder:GetAttribute("S" .. i) == true })
+		end
+	end
+	cum = PathFollow.Cumulative(points)
+	return #points > 1
+end
+
+-- 뒤에서 따라오는 카메라 (터치로 밀어도 카메라가 돌아가지 않게 직접 움직여요)
+local camera = workspace.CurrentCamera
+local chaseCam = false
+local camForward = Vector3.new(0, 0, 1)
+local RACE_FOV = 78
+
+local function setChaseCam(on: boolean)
+	camera = workspace.CurrentCamera
+	if on == chaseCam then
+		return
+	end
+	chaseCam = on
+	if on then
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.FieldOfView = RACE_FOV
+	else
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+	end
+end
+
+-- 상태
+local autoRun = false
+local lane = 0
+local hint = 1
+local usedDoubleJump = false
+
+local function getHumanoid(): (Humanoid?, BasePart?)
+	local character = player.Character
+	if not character then
+		return nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and root:IsA("BasePart") then
+		return humanoid, root
+	end
+	return nil, nil
+end
+
+local function changeLane(delta: number)
+	if not autoRun then
+		return
+	end
+	lane = math.clamp(lane + delta, -1, 1)
+end
+
+local function jump()
+	if not autoRun then
+		return
+	end
+	local humanoid, root = getHumanoid()
+	if not humanoid or not root or humanoid.WalkSpeed == 0 then
+		return
+	end
+	if humanoid.FloorMaterial ~= Enum.Material.Air then
+		usedDoubleJump = false
+		humanoid.Jump = true
+	elseif not usedDoubleJump then
+		usedDoubleJump = true
+		local v = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(v.X, Config.DoubleJumpPower, v.Z)
+	end
+end
+
+-- 출발 자리에서 가까운 줄로 시작
+local function pickStartLane()
+	local _, root = getHumanoid()
+	if not root or #points < 2 then
+		lane = 0
+		return
+	end
+	local a, b = points[1], points[2]
+	local len = math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
+	local fx, fz = (b.x - a.x) / len, (b.z - a.z) / len
+	local side = (root.Position.X - a.x) * -fz + (root.Position.Z - a.z) * fx
+	lane = math.clamp(math.floor(side / Config.LaneWidth + 0.5), -1, 1)
+	hint = 1
+	camForward = Vector3.new(fx, 0, fz)
+end
+
+local function startAutoRun()
+	if not loadPath() then
+		return
+	end
+	autoRun = true
+	usedDoubleJump = false
+	setDefaultControls(false)
+end
+
+local function stopAutoRun(restoreControls: boolean)
+	autoRun = false
+	local humanoid = getHumanoid()
+	if humanoid then
+		humanoid:Move(Vector3.zero, false)
+	end
+	if restoreControls then
+		setDefaultControls(true)
+		setChaseCam(false)
+	end
+end
+
+raceState.OnClientEvent:Connect(function(state: string, data: any)
+	if state == States.Countdown then
+		if loadPath() then
+			pickStartLane()
+			setDefaultControls(false)
+			setChaseCam(true)
+		end
+	elseif state == States.Racing then
+		startAutoRun()
+	elseif state == States.PlayerFinished then
+		if data and data.userId == player.UserId then
+			stopAutoRun(false)
+		end
+	elseif state == States.Results or state == States.Intermission or state == States.Waiting then
+		stopAutoRun(true)
+	end
+end)
+
+-- 매 프레임 길 따라 달리기
+RunService.RenderStepped:Connect(function()
+	if not autoRun then
+		return
+	end
+	local humanoid, root = getHumanoid()
+	if not humanoid or not root then
+		return
+	end
+	if humanoid.FloorMaterial ~= Enum.Material.Air then
+		usedDoubleJump = false
+	end
+	local pos = root.Position
+	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6)
+	hint = steer.segment
+	humanoid:Move(Vector3.new(steer.dx, 0, steer.dz), false)
+	local _, _, fx, fz = PathFollow.PointAt(points, cum, steer.distance + 8)
+	camForward = camForward:Lerp(Vector3.new(fx, 0, fz), 0.08)
+end)
+
+-- 카메라는 달리기가 끝나도(결승 후) 결과가 나올 때까지 따라가요
+RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1, function()
+	if not chaseCam then
+		return
+	end
+	local _, root = getHumanoid()
+	if not root then
+		return
+	end
+	local forward = if camForward.Magnitude > 0.01 then camForward.Unit else Vector3.new(0, 0, 1)
+	local target = root.Position + forward * 10 + Vector3.new(0, 2, 0)
+	local eye = root.Position - forward * 15 + Vector3.new(0, 8, 0)
+	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, target), 0.25)
+end)
+
+-- 터치: 짧게 탭하면 점프, 좌우로 밀면 줄 바꾸기
+type TouchInfo = { start: Vector3, swiped: boolean }
+local touches: { [InputObject]: TouchInfo } = {}
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.Touch then
+		touches[input] = { start = input.Position, swiped = false }
+	elseif input.UserInputType == Enum.UserInputType.Keyboard then
+		local key = input.KeyCode
+		if key == Enum.KeyCode.Space then
+			jump()
+		elseif key == Enum.KeyCode.A or key == Enum.KeyCode.Left then
+			changeLane(-1)
+		elseif key == Enum.KeyCode.D or key == Enum.KeyCode.Right then
+			changeLane(1)
+		end
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+		jump()
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	local info = touches[input]
+	if not info or info.swiped then
+		return
+	end
+	local dx = input.Position.X - info.start.X
+	if math.abs(dx) >= Config.SwipeDistance then
+		info.swiped = true
+		changeLane(if dx > 0 then 1 else -1)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	local info = touches[input]
+	if not info then
+		return
+	end
+	touches[input] = nil
+	if not info.swiped then
+		jump()
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	-- 리스폰되면 가까운 경로부터 다시 찾게 해요
+	hint = 1
+	usedDoubleJump = false
+	if autoRun then
+		task.defer(setDefaultControls, false)
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Teams" referent="15">
+  <Item class="Teams" referent="17">
     <Properties>
       <string name="Name">Teams</string>
     </Properties>

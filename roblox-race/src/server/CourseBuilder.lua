@@ -218,9 +218,15 @@ local function loc(cur: Cursor, x: number, y: number, f: number): CFrame
 	return cur.cf * CFrame.new(x, y, -f)
 end
 
+-- 자동 달리기가 따라갈 경로 (코스 가운데 선)
+type PathPoint = { pos: Vector3, split: boolean }
+local pathPoints: { PathPoint } = {}
+local splitMode = false
+
 local function advance(cur: Cursor, f: number, up: number?)
 	cur.cf = loc(cur, 0, up or 0, f)
 	track(cur.cf.Position)
+	table.insert(pathPoints, { pos = cur.cf.Position, split = splitMode })
 end
 
 local function facingBack(cur: Cursor): Vector3
@@ -320,12 +326,22 @@ local function segFlat(parent: Instance, cur: Cursor, name: string, length: numb
 	return p
 end
 
+-- 굴뚝 피하기: 줄마다 굴뚝이 1~2개 있고, 비어 있는 줄로 옮기거나 점프로 넘어요
 local function segChimneys(parent: Instance, cur: Cursor, length: number)
 	sideHouses(parent, cur, length)
 	roofBlock(parent, cur, "ChimneyRoof", 0, length / 2, WIDTH, length, 0, C.Plaster)
-	local xs = { -6, 5, -3, 7, -7, 2 }
-	for i, x in xs do
-		chimneyAt(parent, loc(cur, x, 0, 5 + (i - 1) * (length - 10) / (#xs - 1)), 4 + (i % 3) * 2)
+	local rows = {
+		{ -1, 0 }, -- 오른쪽만 비어요
+		{ 1 }, -- 왼쪽·가운데 비어요
+		{ -1, 1 }, -- 가운데만 비어요
+		{ 0 },
+		{ 0, 1 },
+	}
+	local count = math.max(2, math.floor((length - 8) / 8))
+	for r = 1, math.min(count, #rows) do
+		for _, lane in rows[r] do
+			chimneyAt(parent, loc(cur, lane * Config.LaneWidth, 0, 6 + (r - 1) * 8), 3.5, 4)
+		end
 	end
 	advance(cur, length)
 end
@@ -495,7 +511,9 @@ local function segSplit(parent: Instance, cur: Cursor, length: number)
 			CollectionService:AddTag(boost, Tags.Booster)
 		end
 	end
+	splitMode = true
 	advance(cur, length)
+	splitMode = false
 end
 
 -- 굴뚝 연기 점프대 → 12칸 높은 지붕
@@ -549,6 +567,7 @@ local function buildCourse(root: Model)
 
 	local cur: Cursor = { cf = CFrame.lookAt(ORIGIN, ORIGIN + Vector3.new(0, 0, 1)) }
 	track(ORIGIN)
+	table.insert(pathPoints, { pos = ORIGIN, split = false })
 
 	local short = Config.ShortCourse
 	local cpIndex = 0
@@ -639,6 +658,16 @@ function CourseBuilder.Build()
 	buildLobby(root)
 	buildCourse(root)
 	root.Parent = workspace
+
+	-- 경로를 클라이언트가 읽을 수 있게 ReplicatedStorage에 올려요
+	local pathFolder = Instance.new("Folder")
+	pathFolder.Name = "RacePath"
+	pathFolder:SetAttribute("Count", #pathPoints)
+	for i, p in pathPoints do
+		pathFolder:SetAttribute("P" .. i, p.pos)
+		pathFolder:SetAttribute("S" .. i, p.split)
+	end
+	pathFolder.Parent = ReplicatedStorage
 
 	for _, bar in CollectionService:GetTagged(Tags.Spinner) do
 		if bar:IsA("BasePart") then

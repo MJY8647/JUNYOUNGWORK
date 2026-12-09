@@ -1,0 +1,275 @@
+--!strict
+-- 레이스 중 조작: 자동으로 길을 따라 달리고
+--   화면 탭 = 점프, 공중에서 한 번 더 탭 = 2단 점프
+--   좌우로 밀기 = 줄 바꾸기 (왼쪽·가운데·오른쪽)
+-- PC: 스페이스 = 점프, A/D 또는 ←/→ = 줄 바꾸기
+-- 로비에서는 원래처럼 조이스틱으로 걸어 다녀요.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local PathFollow = require(ReplicatedStorage.Shared.PathFollow)
+local States = Config.States
+
+local player = Players.LocalPlayer
+local raceState = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RaceState") :: RemoteEvent
+
+-- 기본 조작(조이스틱·점프 버튼) 켜고 끄기
+local controls: any = nil
+task.spawn(function()
+	local ok, module = pcall(function()
+		return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: ModuleScript) :: any
+	end)
+	if ok and module then
+		controls = module:GetControls()
+	end
+end)
+
+local function setDefaultControls(enabled: boolean)
+	if controls then
+		if enabled then
+			controls:Enable()
+		else
+			controls:Disable()
+		end
+	end
+end
+
+-- 경로 읽기 (코드로 만든 기본 코스일 때만 있어요. 없으면 원래 조작을 그대로 써요)
+local points: { PathFollow.Point } = {}
+local cum: { number } = {}
+local function loadPath(): boolean
+	if #points > 1 then
+		return true
+	end
+	local folder = ReplicatedStorage:FindFirstChild("RacePath")
+	if not folder then
+		return false
+	end
+	local count = folder:GetAttribute("Count")
+	if typeof(count) ~= "number" then
+		return false
+	end
+	for i = 1, count do
+		local p = folder:GetAttribute("P" .. i)
+		if typeof(p) == "Vector3" then
+			table.insert(points, { x = p.X, z = p.Z, split = folder:GetAttribute("S" .. i) == true })
+		end
+	end
+	cum = PathFollow.Cumulative(points)
+	return #points > 1
+end
+
+-- 뒤에서 따라오는 카메라 (터치로 밀어도 카메라가 돌아가지 않게 직접 움직여요)
+local camera = workspace.CurrentCamera
+local chaseCam = false
+local camForward = Vector3.new(0, 0, 1)
+local RACE_FOV = 78
+
+local function setChaseCam(on: boolean)
+	camera = workspace.CurrentCamera
+	if on == chaseCam then
+		return
+	end
+	chaseCam = on
+	if on then
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.FieldOfView = RACE_FOV
+	else
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+	end
+end
+
+-- 상태
+local autoRun = false
+local lane = 0
+local hint = 1
+local usedDoubleJump = false
+
+local function getHumanoid(): (Humanoid?, BasePart?)
+	local character = player.Character
+	if not character then
+		return nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and root:IsA("BasePart") then
+		return humanoid, root
+	end
+	return nil, nil
+end
+
+local function changeLane(delta: number)
+	if not autoRun then
+		return
+	end
+	lane = math.clamp(lane + delta, -1, 1)
+end
+
+local function jump()
+	if not autoRun then
+		return
+	end
+	local humanoid, root = getHumanoid()
+	if not humanoid or not root or humanoid.WalkSpeed == 0 then
+		return
+	end
+	if humanoid.FloorMaterial ~= Enum.Material.Air then
+		usedDoubleJump = false
+		humanoid.Jump = true
+	elseif not usedDoubleJump then
+		usedDoubleJump = true
+		local v = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(v.X, Config.DoubleJumpPower, v.Z)
+	end
+end
+
+-- 출발 자리에서 가까운 줄로 시작
+local function pickStartLane()
+	local _, root = getHumanoid()
+	if not root or #points < 2 then
+		lane = 0
+		return
+	end
+	local a, b = points[1], points[2]
+	local len = math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
+	local fx, fz = (b.x - a.x) / len, (b.z - a.z) / len
+	local side = (root.Position.X - a.x) * -fz + (root.Position.Z - a.z) * fx
+	lane = math.clamp(math.floor(side / Config.LaneWidth + 0.5), -1, 1)
+	hint = 1
+	camForward = Vector3.new(fx, 0, fz)
+end
+
+local function startAutoRun()
+	if not loadPath() then
+		return
+	end
+	autoRun = true
+	usedDoubleJump = false
+	setDefaultControls(false)
+end
+
+local function stopAutoRun(restoreControls: boolean)
+	autoRun = false
+	local humanoid = getHumanoid()
+	if humanoid then
+		humanoid:Move(Vector3.zero, false)
+	end
+	if restoreControls then
+		setDefaultControls(true)
+		setChaseCam(false)
+	end
+end
+
+raceState.OnClientEvent:Connect(function(state: string, data: any)
+	if state == States.Countdown then
+		if loadPath() then
+			pickStartLane()
+			setDefaultControls(false)
+			setChaseCam(true)
+		end
+	elseif state == States.Racing then
+		startAutoRun()
+	elseif state == States.PlayerFinished then
+		if data and data.userId == player.UserId then
+			stopAutoRun(false)
+		end
+	elseif state == States.Results or state == States.Intermission or state == States.Waiting then
+		stopAutoRun(true)
+	end
+end)
+
+-- 매 프레임 길 따라 달리기
+RunService.RenderStepped:Connect(function()
+	if not autoRun then
+		return
+	end
+	local humanoid, root = getHumanoid()
+	if not humanoid or not root then
+		return
+	end
+	if humanoid.FloorMaterial ~= Enum.Material.Air then
+		usedDoubleJump = false
+	end
+	local pos = root.Position
+	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6)
+	hint = steer.segment
+	humanoid:Move(Vector3.new(steer.dx, 0, steer.dz), false)
+	local _, _, fx, fz = PathFollow.PointAt(points, cum, steer.distance + 8)
+	camForward = camForward:Lerp(Vector3.new(fx, 0, fz), 0.08)
+end)
+
+-- 카메라는 달리기가 끝나도(결승 후) 결과가 나올 때까지 따라가요
+RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1, function()
+	if not chaseCam then
+		return
+	end
+	local _, root = getHumanoid()
+	if not root then
+		return
+	end
+	local forward = if camForward.Magnitude > 0.01 then camForward.Unit else Vector3.new(0, 0, 1)
+	local target = root.Position + forward * 10 + Vector3.new(0, 2, 0)
+	local eye = root.Position - forward * 15 + Vector3.new(0, 8, 0)
+	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, target), 0.25)
+end)
+
+-- 터치: 짧게 탭하면 점프, 좌우로 밀면 줄 바꾸기
+type TouchInfo = { start: Vector3, swiped: boolean }
+local touches: { [InputObject]: TouchInfo } = {}
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.Touch then
+		touches[input] = { start = input.Position, swiped = false }
+	elseif input.UserInputType == Enum.UserInputType.Keyboard then
+		local key = input.KeyCode
+		if key == Enum.KeyCode.Space then
+			jump()
+		elseif key == Enum.KeyCode.A or key == Enum.KeyCode.Left then
+			changeLane(-1)
+		elseif key == Enum.KeyCode.D or key == Enum.KeyCode.Right then
+			changeLane(1)
+		end
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+		jump()
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	local info = touches[input]
+	if not info or info.swiped then
+		return
+	end
+	local dx = input.Position.X - info.start.X
+	if math.abs(dx) >= Config.SwipeDistance then
+		info.swiped = true
+		changeLane(if dx > 0 then 1 else -1)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	local info = touches[input]
+	if not info then
+		return
+	end
+	touches[input] = nil
+	if not info.swiped then
+		jump()
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	-- 리스폰되면 가까운 경로부터 다시 찾게 해요
+	hint = 1
+	usedDoubleJump = false
+	if autoRun then
+		task.defer(setDefaultControls, false)
+	end
+end)

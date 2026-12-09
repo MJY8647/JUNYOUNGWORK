@@ -86,10 +86,10 @@ maxSize(big, 700, 180)
 local toast = label(gui, "Toast")
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
 toast.Position = UDim2.fromScale(0.5, 0.6)
-toast.Size = UDim2.fromScale(0.6, 0.07)
+toast.Size = UDim2.fromScale(0.9, 0.07)
 toast.TextColor3 = C.Accent
 toast.TextStrokeTransparency = 0.2
-maxSize(toast, 480, 50)
+maxSize(toast, 720, 50)
 
 -- 결과 패널
 local results = Instance.new("Frame")
@@ -167,12 +167,12 @@ local function showBig(text: string, seconds: number?)
 end
 
 local toastToken = 0
-local function showToast(text: string)
+local function showToast(text: string, seconds: number?)
 	toastToken += 1
 	local token = toastToken
 	toast.Text = text
 	toast.TextTransparency = 0
-	task.delay(1.5, function()
+	task.delay(seconds or 1.5, function()
 		if token == toastToken then
 			TweenService:Create(toast, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
 		end
@@ -251,6 +251,12 @@ handlers[States.Countdown] = function(data)
 		bannerText.Text = modeLabel(data.mode) .. " 준비!"
 	end
 	showBig(tostring(data.count))
+	if data.count == Config.CountdownTime then
+		local touch = game:GetService("UserInputService").TouchEnabled
+		showToast(if touch
+			then "탭 = 점프 (공중에서 한 번 더 = 2단 점프) · 좌우로 밀기 = 줄 바꾸기"
+			else "스페이스 = 점프 (한 번 더 = 2단 점프) · A/D = 줄 바꾸기", Config.CountdownTime + 2)
+	end
 end
 
 handlers[States.Racing] = function(data)

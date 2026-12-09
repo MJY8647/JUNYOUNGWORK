@@ -22,7 +22,8 @@ for short in (False, True):
     cfg = read("src/shared/Config.lua").replace("Config.ShortCourse = false", f"Config.ShortCourse = {'true' if short else 'false'}")
     cb = read("src/server/CourseBuilder.lua")
     cb = cb.replace("require(ReplicatedStorage.Shared.Config)", "(function()\n" + cfg + "\nend)()")
-    cb = cb.replace("return CourseBuilder", f'local SHORT_LABEL = "{"short" if short else "full"}"\n' + read("tests/support/geometry_checks.luau"))
+    pf = "local PathFollow = (function()\n" + read("src/shared/PathFollow.lua") + "\nend)()\n"
+    cb = cb.replace("return CourseBuilder", f'local SHORT_LABEL = "{"short" if short else "full"}"\n' + pf + read("tests/support/geometry_checks.luau"))
     src = read("tests/support/RobloxMock.luau") + "\n" + cb
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as f:
         f.write(src)
