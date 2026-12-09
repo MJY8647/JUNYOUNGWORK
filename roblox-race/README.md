@@ -18,6 +18,19 @@
 | 모바일 UI | 큰 글씨 안내 배너, 카운트다운, 타이머, 결과표 |
 
 숫자(시간, 속도, 팀 이름, 점수)는 전부 `src/shared/Config.lua` 한 파일에서 바꿀 수 있어요.
+`Config.ShortCourse = true`로 바꾸면 박공지붕·갈림길을 빼고 계단·발판을 줄인 **어린이용 짧은 코스**가 돼요.
+
+| | 긴 코스 (기본) | 짧은 코스 |
+|---|---|---|
+| 길이 | 약 500 스터드 | 약 300 스터드 |
+| 예상 완주 (어른) | 40~60초 | 25~40초 |
+| 예상 완주 (아이) | 60~90초 | 35~60초 |
+| 코너 / 계단 | 4곳 / 지붕 5단 + 나무 10단 | 4곳 / 지붕 3단 + 나무 6단 |
+
+### 점프 거리 검증 (로블록스 기본값: 중력 196.2, 점프 파워 50, 걷기 속도 20)
+- 최대 점프 높이 약 6.4칸, 평지에서 최대 점프 거리 약 10칸
+- 코스에서 가장 넓은 틈 6칸, 가장 높은 지붕 계단 3칸, 썰매 징검다리 틈 5.3칸(1.5칸 오르막) → 모두 최대치의 60% 이하라 아이도 넘을 수 있어요
+- 연기 점프대: 위로 90 속도로 튕겨 약 20칸 높이, 12칸 높은 지붕에 여유 있게 올라가요
 
 ## Studio 처음 쓰는 분을 위한 실행 방법 (가장 쉬운 길)
 
@@ -60,6 +73,16 @@ Studio 상단 **File → Game Settings → Security → Enable Studio Access to 
 
 로비 스폰 위치는 이름이 `LobbySpawn`인 SpawnLocation이에요.
 
+## 자동 테스트
+
+```
+python3 tests/run_tests.py            # luau가 PATH에 있을 때
+```
+- 순위·팀 점수 계산 15개 검사 (`tests/Scoring.test.luau`)
+- 코스 생성 검사 (긴 코스·짧은 코스 각각): 체크포인트 번호 순서, 결승선 1개, 모든 코스 부품이 낙하 복귀 구역 위에 있는지, 코스 밖 낮은 지붕에 떨어져도 복귀되는지
+
+물리(점프·충돌)와 화면은 Studio에서만 확인할 수 있어요. `docs/STUDIO_CHECKLIST.md` 참고.
+
 ## 개발자용 (Rojo)
 
 코드는 [Rojo](https://rojo.space) 구조예요. VS Code + Rojo 플러그인을 쓰면 코드 수정이 Studio에 바로 반영돼요.
@@ -72,6 +95,7 @@ rojo build -o build/SnowRoofRace.rbxlx   # 플레이스 파일 다시 만들기
 ```
 src/
   shared/Config.lua                 설정값 (ReplicatedStorage.Shared)
+  shared/Scoring.lua                순위·팀 점수 계산
   server/RaceServer.server.lua      경기 진행, 순위, 팀 점수, 기록 저장
   server/CourseBuilder.lua          겨울 마을 지붕 맵 자동 생성
   server/Obstacles.lua              고드름 발판

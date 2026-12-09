@@ -1,0 +1,149 @@
+-- 테스트용 최소 Roblox API 모형: CourseBuilder를 Roblox 없이 돌려서 만들어진 부품을 검사해요
+local Vector3 = {}
+Vector3.__index = Vector3
+local function v3(x, y, z) return setmetatable({X = x or 0, Y = y or 0, Z = z or 0}, Vector3) end
+Vector3.new = v3
+Vector3.__add = function(a, b) return v3(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
+Vector3.__sub = function(a, b) return v3(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
+Vector3.__unm = function(a) return v3(-a.X, -a.Y, -a.Z) end
+Vector3.__mul = function(a, b)
+	if type(a) == "number" then return v3(a * b.X, a * b.Y, a * b.Z) end
+	if type(b) == "number" then return v3(a.X * b, a.Y * b, a.Z * b) end
+	return v3(a.X * b.X, a.Y * b.Y, a.Z * b.Z)
+end
+Vector3.__div = function(a, b) return v3(a.X / b, a.Y / b, a.Z / b) end
+Vector3.zero = v3(0, 0, 0)
+Vector3.xAxis = v3(1, 0, 0)
+Vector3.yAxis = v3(0, 1, 0)
+local function cross(a, b) return v3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
+local function unit(a) local m = math.sqrt(a.X^2 + a.Y^2 + a.Z^2); return v3(a.X / m, a.Y / m, a.Z / m) end
+
+local CF = {}
+CF.__index = function(t, k)
+	if k == "Position" then return t.p end
+	if k == "LookVector" then return v3(-t.R[1][3], -t.R[2][3], -t.R[3][3]) end
+	return CF[k]
+end
+-- R = {{r00,r01,r02},{r10,...}} columns are right, up, back
+local function cf(p, R) return setmetatable({p = p, R = R or {{1,0,0},{0,1,0},{0,0,1}}}, CF) end
+local function mm(A, B)
+	local C = {{0,0,0},{0,0,0},{0,0,0}}
+	for i = 1, 3 do for j = 1, 3 do local s = 0; for k = 1, 3 do s += A[i][k] * B[k][j] end; C[i][j] = s end end
+	return C
+end
+local function mv(A, v) return v3(A[1][1]*v.X + A[1][2]*v.Y + A[1][3]*v.Z, A[2][1]*v.X + A[2][2]*v.Y + A[2][3]*v.Z, A[3][1]*v.X + A[3][2]*v.Y + A[3][3]*v.Z) end
+local CFrame = {}
+CFrame.new = function(x, y, z)
+	if type(x) == "table" then return cf(x) end
+	return cf(v3(x or 0, y or 0, z or 0))
+end
+CFrame.Angles = function(rx, ry, rz)
+	local cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+	local Rx = {{1,0,0},{0,cx,-sx},{0,sx,cx}}
+	local Ry = {{cy,0,sy},{0,1,0},{-sy,0,cy}}
+	local Rz = {{cz,-sz,0},{sz,cz,0},{0,0,1}}
+	return cf(v3(0,0,0), mm(mm(Rx, Ry), Rz))
+end
+local function fromCols(p, a, b, c) return cf(p, {{a.X,b.X,c.X},{a.Y,b.Y,c.Y},{a.Z,b.Z,c.Z}}) end
+CFrame.lookAt = function(a, b)
+	local look = unit(b - a)
+	local right = unit(cross(look, v3(0,1,0)))
+	local up = cross(right, look)
+	return fromCols(a, right, up, -look)
+end
+CFrame.fromMatrix = function(p, vx, vy) return fromCols(p, vx, vy, cross(vx, vy)) end
+CF.__mul = function(a, b)
+	if getmetatable(b) == Vector3 then return a.p + mv(a.R, b) end
+	return cf(a.p + mv(a.R, b.p), mm(a.R, b.R))
+end
+CF.__add = function(a, b) return cf(a.p + b, a.R) end
+
+local Color3 = {
+	fromRGB = function(r, g, b) return {r = r / 255, g = g / 255, b = b / 255} end,
+	new = function(r, g, b) return {r = r, g = g, b = b} end,
+}
+local BrickColor = { new = function(n) return {name = n} end }
+local function enumProxy(path)
+	return setmetatable({}, {__index = function(_, k) return enumProxy(path == "" and k or (path .. "." .. k)) end, __tostring = function() return path end})
+end
+local Enum = enumProxy("")
+local UDim2 = setmetatable({}, {__index = function() return function() return {} end end})
+local UDim = UDim2
+
+local allParts = {}
+local Inst = {}
+Inst.__index = function(t, k)
+	local raw = rawget(t, "_p")
+	if k == "Position" then return raw.CFrame and raw.CFrame.p end
+	if raw[k] ~= nil then return raw[k] end
+	return Inst[k]
+end
+Inst.__newindex = function(t, k, v)
+	local raw = rawget(t, "_p")
+	if k == "Position" then
+		local old = raw.CFrame or cf(v3())
+		raw.CFrame = cf(v, old.R)
+	else
+		raw[k] = v
+	end
+end
+function Inst:SetAttribute(k, v) local raw = rawget(self, "_p"); raw.Attributes = raw.Attributes or {}; raw.Attributes[k] = v end
+function Inst:SetNetworkOwner() end
+function Inst:FindFirstChildOfClass() return nil end
+function Inst:FindFirstChild() return nil end
+function Inst:IsA(c)
+	local cls = rawget(self, "_p").ClassName
+	if c == "BasePart" then return cls == "Part" or cls == "WedgePart" or cls == "SpawnLocation" end
+	return cls == c
+end
+local Instance = {
+	new = function(cls)
+		local o = setmetatable({_p = {ClassName = cls, CFrame = cf(v3())}}, Inst)
+		if cls == "Part" or cls == "WedgePart" or cls == "SpawnLocation" then table.insert(allParts, o) end
+		if cls == "TextLabel" or cls == "PointLight" then table.insert(allParts, o) end
+		return o
+	end,
+}
+local Lighting = Instance.new("Lighting")
+local services = {
+	CollectionService = {
+		AddTag = function(_, inst, tag) local raw = rawget(inst, "_p"); raw.Tags = raw.Tags or {}; raw.Tags[tag] = true end,
+		GetTagged = function() return {} end,
+		GetInstanceAddedSignal = function() return {Connect = function() end} end,
+	},
+	Lighting = Lighting,
+	ReplicatedStorage = {},
+}
+local game = { GetService = function(_, n) return services[n] end }
+local workspace = { FindFirstChild = function() return nil end }
+
+local function num(n) return string.format("%.3f", n) end
+local function dump()
+	local out = {}
+	for _, o in allParts do
+		local p = rawget(o, "_p")
+		if p.ClassName == "TextLabel" then
+			-- label -> gui -> board
+			local gui = p.Parent
+			local board = gui and rawget(gui, "_p").Parent
+			if board then rawget(board, "_p").SignText = p.Text end
+		elseif p.ClassName == "PointLight" then
+			local par = p.Parent
+			if par then rawget(par, "_p").HasLight = true end
+		end
+	end
+	for _, o in allParts do
+		local p = rawget(o, "_p")
+		if p.ClassName ~= "TextLabel" and p.ClassName ~= "PointLight" then
+			local R = p.CFrame.R
+			local c = p.Color or {r = 0.6, g = 0.8, b = 0.7}
+			table.insert(out, string.format('{"cls":"%s","name":"%s","shape":"%s","mat":"%s","size":[%s,%s,%s],"pos":[%s,%s,%s],"rot":[%s,%s,%s,%s,%s,%s,%s,%s,%s],"color":[%s,%s,%s],"tr":%s,"light":%s,"text":%s}',
+				p.ClassName, p.Name or "", tostring(p.Shape or "Block"), tostring(p.Material or "Plastic"),
+				num(p.Size.X), num(p.Size.Y), num(p.Size.Z), num(p.CFrame.p.X), num(p.CFrame.p.Y), num(p.CFrame.p.Z),
+				num(R[1][1]), num(R[1][2]), num(R[1][3]), num(R[2][1]), num(R[2][2]), num(R[2][3]), num(R[3][1]), num(R[3][2]), num(R[3][3]),
+				num(c.r), num(c.g), num(c.b), num(p.Transparency or 0), tostring(p.HasLight == true),
+				p.SignText and ('"' .. string.gsub(p.SignText, "\n", "\\n") .. '"') or "null"))
+		end
+	end
+	print("[" .. table.concat(out, ",\n") .. "]")
+end

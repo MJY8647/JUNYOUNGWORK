@@ -23,6 +23,9 @@ local Config = {}
 
 Config.GameName = "스노우 루프 레이스"
 
+-- 코스 길이: true면 박공지붕·갈림길을 빼고 계단·발판을 줄인 짧은 코스 (어린이용, 완주 약 30~50초)
+Config.ShortCourse = false
+
 -- 인원
 Config.MinPlayersForRace = 2 -- 이보다 적으면 혼자 타임어택
 Config.MinPlayersForTeam = 4 -- 이 인원 이상이면 팀전이 번갈아 나와요
@@ -106,17 +109,114 @@ return Config
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Scoring</string>
+          <string name="Source"><![CDATA[--!strict
+-- 순위표와 팀 점수 계산 (Roblox API 없이 동작해서 자동 테스트할 수 있어요)
+
+export type Entry = {
+	name: string,
+	finished: boolean,
+	rank: number?,
+	time: number?,
+	team: string?,
+}
+
+export type Row = {
+	name: string,
+	rank: number?,
+	time: number?,
+	team: string?,
+	points: number,
+}
+
+export type Result = {
+	rows: { Row },
+	teamScores: { [string]: number },
+	winnerTeam: string?, -- 동점이면 nil
+	winnerName: string?, -- 개인전 1등 (아무도 못 들어오면 nil)
+}
+
+local Scoring = {}
+
+function Scoring.Compute(entries: { Entry }, pointsByRank: { number }, teamNames: { string }): Result
+	local finished: { Entry } = {}
+	local dnf: { Entry } = {}
+	for _, e in entries do
+		if e.finished and e.rank then
+			table.insert(finished, e)
+		else
+			table.insert(dnf, e)
+		end
+	end
+	table.sort(finished, function(a, b)
+		return (a.rank :: number) < (b.rank :: number)
+	end)
+	table.sort(dnf, function(a, b)
+		return a.name < b.name
+	end)
+
+	local rows: { Row } = {}
+	for _, e in finished do
+		table.insert(rows, {
+			name = e.name,
+			rank = e.rank,
+			time = e.time,
+			team = e.team,
+			points = pointsByRank[e.rank :: number] or 0,
+		})
+	end
+	for _, e in dnf do
+		table.insert(rows, { name = e.name, rank = nil, time = nil, team = e.team, points = 0 })
+	end
+
+	local teamScores: { [string]: number } = {}
+	for _, t in teamNames do
+		teamScores[t] = 0
+	end
+	for _, row in rows do
+		local t = row.team
+		if t and teamScores[t] ~= nil then
+			teamScores[t] += row.points
+		end
+	end
+
+	local winnerTeam: string? = nil
+	local top = -1
+	local tie = false
+	for _, t in teamNames do
+		local score = teamScores[t]
+		if score > top then
+			top, winnerTeam, tie = score, t, false
+		elseif score == top then
+			tie = true
+		end
+	end
+
+	return {
+		rows = rows,
+		teamScores = teamScores,
+		winnerTeam = if tie then nil else winnerTeam,
+		winnerName = if finished[1] then finished[1].name else nil,
+	}
+end
+
+return Scoring
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="4">
+  <Item class="ServerScriptService" referent="5">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="5">
+    <Item class="Folder" referent="6">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">CourseBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -425,6 +525,8 @@ local function sideHouses(parent: Instance, cur: Cursor, length: number)
 		for _, side in { -1, 1 } do
 			local drop = -6 - ((i + (side > 0 and 1 or 0)) % 3) * 5
 			local top = roofBlock(parent, cur, "SideHouse", side * (WIDTH / 2 + 12), f, 18, math.min(28, length / n - 2), drop, if (i + side) % 2 == 0 then C.Brick else C.Plaster)
+			-- 코스 밖 낮은 지붕에 떨어지면 갇히지 않게 체크포인트로 돌려보내요
+			CollectionService:AddTag(top, Tags.FallZone)
 			chimneyAt(parent, top.CFrame * CFrame.new(side * -3, 1, 4), 5)
 		end
 	end
@@ -669,6 +771,13 @@ local function buildCourse(root: Model)
 	local cur: Cursor = { cf = CFrame.lookAt(ORIGIN, ORIGIN + Vector3.new(0, 0, 1)) }
 	track(ORIGIN)
 
+	local short = Config.ShortCourse
+	local cpIndex = 0
+	local function nextCheckpoint(p: BasePart)
+		cpIndex += 1
+		checkpoint(p, cpIndex)
+	end
+
 	-- 0. 시계탑 출발 (체크포인트 0)
 	local start = roofBlock(course, cur, "StartRoof", 0, 0, 30, 30, 0, C.Brick)
 	checkpoint(start, 0)
@@ -679,29 +788,33 @@ local function buildCourse(root: Model)
 	advance(cur, 15)
 
 	-- 1. 굴뚝 지그재그
-	segChimneys(course, cur, 40)
+	segChimneys(course, cur, if short then 28 else 40)
 	-- 2. 오른쪽 코너
 	segCorner(course, cur, "Right")
-	-- 3. 지붕 계단 (점프로 한 칸씩, 3칸씩 5단 = 15 높이)
-	segRoofSteps(course, cur, 5, 3, 9)
-	checkpoint(segFlat(course, cur, "Checkpoint1", 12, C.Plaster), 1)
-	-- 4. 틈 점프 → 박공지붕 + 풍향계
-	advance(cur, 6)
-	segGable(course, cur, 40, 8)
-	segFlat(course, cur, "AfterGable", 8, C.Plaster)
+	-- 3. 지붕 계단 (점프로 한 칸씩 3 높이씩)
+	segRoofSteps(course, cur, if short then 3 else 5, 3, 9)
+	nextCheckpoint(segFlat(course, cur, "Checkpoint1", 12, C.Plaster))
+	if not short then
+		-- 4. 틈 점프 → 박공지붕 + 풍향계
+		advance(cur, 6)
+		segGable(course, cur, 40, 8)
+		segFlat(course, cur, "AfterGable", 8, C.Plaster)
+	end
 	-- 5. 왼쪽 코너
 	segCorner(course, cur, "Left", C.Plaster)
 	-- 6. 고드름 발판
-	segIcicles(course, cur, 6)
-	checkpoint(segFlat(course, cur, "Checkpoint2", 10, C.Brick), 2)
-	-- 7. 갈림길
-	segSplit(course, cur, 80)
-	-- 8. 오른쪽 코너 → 나무 계단으로 10 높이 올라가기
+	segIcicles(course, cur, if short then 3 else 6)
+	nextCheckpoint(segFlat(course, cur, "Checkpoint2", 10, C.Brick))
+	if not short then
+		-- 7. 갈림길
+		segSplit(course, cur, 80)
+	end
+	-- 8. 오른쪽 코너 → 나무 계단
 	segCorner(course, cur, "Right", C.Plaster)
-	segStairs(course, cur, 10, 1, 3)
-	checkpoint(segFlat(course, cur, "Checkpoint3", 10, C.Brick), 3)
+	segStairs(course, cur, if short then 6 else 10, 1, 3)
+	nextCheckpoint(segFlat(course, cur, "Checkpoint3", 10, C.Brick))
 	-- 9. 연기 점프대로 높은 지붕
-	checkpoint(segJumpUp(course, cur), 4)
+	nextCheckpoint(segJumpUp(course, cur))
 	-- 10. 왼쪽 코너 → 결승
 	segCorner(course, cur, "Left", C.Brick)
 	segFinish(course, cur)
@@ -759,7 +872,7 @@ return CourseBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Obstacles</string>
           <string name="Source"><![CDATA[--!strict
@@ -818,7 +931,7 @@ return Obstacles
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="8">
+      <Item class="Script" referent="9">
         <Properties>
           <string name="Name">RaceServer</string>
           <token name="RunContext">0</token>
@@ -833,6 +946,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Scoring = require(ReplicatedStorage.Shared.Scoring)
 local CourseBuilder = require(script.Parent.CourseBuilder)
 local Obstacles = require(script.Parent.Obstacles)
 
@@ -1263,59 +1377,31 @@ end
 local function showResults()
 	raceActive = false
 
-	-- 순위표 만들기: 도착한 사람 → 못 들어온 사람
-	local rows = {}
-	for _, player in finishOrder do
-		local racer = racers[player]
-		if racer then
-			table.insert(rows, {
-				name = player.DisplayName,
-				rank = racer.rank,
-				time = racer.time,
-				team = racer.team and racer.team.Name or nil,
-				points = Config.PointsByRank[racer.rank or 0] or 0,
-			})
-		end
-	end
+	-- 순위표 만들기 (계산은 Shared/Scoring에서, 자동 테스트 있음)
+	local entries: { Scoring.Entry } = {}
 	for player, racer in racers do
-		if not racer.finished then
-			table.insert(rows, {
-				name = player.DisplayName,
-				rank = nil,
-				time = nil,
-				team = racer.team and racer.team.Name or nil,
-				points = 0,
-			})
-		end
+		table.insert(entries, {
+			name = player.DisplayName,
+			finished = racer.finished,
+			rank = racer.rank,
+			time = racer.time,
+			team = racer.team and racer.team.Name or nil,
+		})
 	end
+	local teamNames = {}
+	for _, team in teamObjects do
+		table.insert(teamNames, team.Name)
+	end
+	local computed = Scoring.Compute(entries, Config.PointsByRank, teamNames)
 
-	local result: { [string]: any } = { mode = currentMode, rows = rows }
+	local result: { [string]: any } = { mode = currentMode, rows = computed.rows }
 
 	if currentMode == Modes.Team then
-		local scores: { [string]: number } = {}
-		for _, team in teamObjects do
-			scores[team.Name] = 0
-		end
-		for _, row in rows do
-			if row.team then
-				scores[row.team] += row.points
-			end
-		end
-		local winner: string? = nil
-		local top = -1
-		local tie = false
-		for name, score in scores do
-			if score > top then
-				top, winner, tie = score, name, false
-			elseif score == top then
-				tie = true
-			end
-		end
-		result.teamScores = scores
-		result.winnerTeam = if tie then nil else winner
-		if winner and not tie then
+		result.teamScores = computed.teamScores
+		result.winnerTeam = computed.winnerTeam
+		if computed.winnerTeam then
 			for player, racer in racers do
-				if racer.team and racer.team.Name == winner then
+				if racer.team and racer.team.Name == computed.winnerTeam then
 					addWin(player)
 				end
 			end
@@ -1327,6 +1413,7 @@ local function showResults()
 		end
 	elseif currentMode == Modes.TimeTrial then
 		for player, racer in racers do
+			result.best = bestTimes[player.UserId]
 			if racer.time then
 				local old = bestTimes[player.UserId]
 				local isNew = old == nil or racer.time < old
@@ -1374,19 +1461,19 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="9">
+  <Item class="StarterPlayer" referent="10">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="10">
+    <Item class="StarterPlayerScripts" referent="11">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="11">
+      <Item class="Folder" referent="12">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="LocalScript" referent="12">
+        <Item class="LocalScript" referent="13">
           <Properties>
             <string name="Name">ObstaclesClient</string>
             <string name="Source"><![CDATA[--!strict
@@ -1461,7 +1548,7 @@ bind(Config.Tags.Booster, onBooster)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="13">
+        <Item class="LocalScript" referent="14">
           <Properties>
             <string name="Name">RaceUI</string>
             <string name="Source"><![CDATA[--!strict
@@ -1818,7 +1905,7 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Teams" referent="14">
+  <Item class="Teams" referent="15">
     <Properties>
       <string name="Name">Teams</string>
     </Properties>

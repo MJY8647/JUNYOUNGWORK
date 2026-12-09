@@ -304,6 +304,8 @@ local function sideHouses(parent: Instance, cur: Cursor, length: number)
 		for _, side in { -1, 1 } do
 			local drop = -6 - ((i + (side > 0 and 1 or 0)) % 3) * 5
 			local top = roofBlock(parent, cur, "SideHouse", side * (WIDTH / 2 + 12), f, 18, math.min(28, length / n - 2), drop, if (i + side) % 2 == 0 then C.Brick else C.Plaster)
+			-- 코스 밖 낮은 지붕에 떨어지면 갇히지 않게 체크포인트로 돌려보내요
+			CollectionService:AddTag(top, Tags.FallZone)
 			chimneyAt(parent, top.CFrame * CFrame.new(side * -3, 1, 4), 5)
 		end
 	end
@@ -548,6 +550,13 @@ local function buildCourse(root: Model)
 	local cur: Cursor = { cf = CFrame.lookAt(ORIGIN, ORIGIN + Vector3.new(0, 0, 1)) }
 	track(ORIGIN)
 
+	local short = Config.ShortCourse
+	local cpIndex = 0
+	local function nextCheckpoint(p: BasePart)
+		cpIndex += 1
+		checkpoint(p, cpIndex)
+	end
+
 	-- 0. 시계탑 출발 (체크포인트 0)
 	local start = roofBlock(course, cur, "StartRoof", 0, 0, 30, 30, 0, C.Brick)
 	checkpoint(start, 0)
@@ -558,29 +567,33 @@ local function buildCourse(root: Model)
 	advance(cur, 15)
 
 	-- 1. 굴뚝 지그재그
-	segChimneys(course, cur, 40)
+	segChimneys(course, cur, if short then 28 else 40)
 	-- 2. 오른쪽 코너
 	segCorner(course, cur, "Right")
-	-- 3. 지붕 계단 (점프로 한 칸씩, 3칸씩 5단 = 15 높이)
-	segRoofSteps(course, cur, 5, 3, 9)
-	checkpoint(segFlat(course, cur, "Checkpoint1", 12, C.Plaster), 1)
-	-- 4. 틈 점프 → 박공지붕 + 풍향계
-	advance(cur, 6)
-	segGable(course, cur, 40, 8)
-	segFlat(course, cur, "AfterGable", 8, C.Plaster)
+	-- 3. 지붕 계단 (점프로 한 칸씩 3 높이씩)
+	segRoofSteps(course, cur, if short then 3 else 5, 3, 9)
+	nextCheckpoint(segFlat(course, cur, "Checkpoint1", 12, C.Plaster))
+	if not short then
+		-- 4. 틈 점프 → 박공지붕 + 풍향계
+		advance(cur, 6)
+		segGable(course, cur, 40, 8)
+		segFlat(course, cur, "AfterGable", 8, C.Plaster)
+	end
 	-- 5. 왼쪽 코너
 	segCorner(course, cur, "Left", C.Plaster)
 	-- 6. 고드름 발판
-	segIcicles(course, cur, 6)
-	checkpoint(segFlat(course, cur, "Checkpoint2", 10, C.Brick), 2)
-	-- 7. 갈림길
-	segSplit(course, cur, 80)
-	-- 8. 오른쪽 코너 → 나무 계단으로 10 높이 올라가기
+	segIcicles(course, cur, if short then 3 else 6)
+	nextCheckpoint(segFlat(course, cur, "Checkpoint2", 10, C.Brick))
+	if not short then
+		-- 7. 갈림길
+		segSplit(course, cur, 80)
+	end
+	-- 8. 오른쪽 코너 → 나무 계단
 	segCorner(course, cur, "Right", C.Plaster)
-	segStairs(course, cur, 10, 1, 3)
-	checkpoint(segFlat(course, cur, "Checkpoint3", 10, C.Brick), 3)
+	segStairs(course, cur, if short then 6 else 10, 1, 3)
+	nextCheckpoint(segFlat(course, cur, "Checkpoint3", 10, C.Brick))
 	-- 9. 연기 점프대로 높은 지붕
-	checkpoint(segJumpUp(course, cur), 4)
+	nextCheckpoint(segJumpUp(course, cur))
 	-- 10. 왼쪽 코너 → 결승
 	segCorner(course, cur, "Left", C.Brick)
 	segFinish(course, cur)

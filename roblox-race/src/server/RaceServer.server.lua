@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Scoring = require(ReplicatedStorage.Shared.Scoring)
 local CourseBuilder = require(script.Parent.CourseBuilder)
 local Obstacles = require(script.Parent.Obstacles)
 
@@ -439,59 +440,31 @@ end
 local function showResults()
 	raceActive = false
 
-	-- 순위표 만들기: 도착한 사람 → 못 들어온 사람
-	local rows = {}
-	for _, player in finishOrder do
-		local racer = racers[player]
-		if racer then
-			table.insert(rows, {
-				name = player.DisplayName,
-				rank = racer.rank,
-				time = racer.time,
-				team = racer.team and racer.team.Name or nil,
-				points = Config.PointsByRank[racer.rank or 0] or 0,
-			})
-		end
-	end
+	-- 순위표 만들기 (계산은 Shared/Scoring에서, 자동 테스트 있음)
+	local entries: { Scoring.Entry } = {}
 	for player, racer in racers do
-		if not racer.finished then
-			table.insert(rows, {
-				name = player.DisplayName,
-				rank = nil,
-				time = nil,
-				team = racer.team and racer.team.Name or nil,
-				points = 0,
-			})
-		end
+		table.insert(entries, {
+			name = player.DisplayName,
+			finished = racer.finished,
+			rank = racer.rank,
+			time = racer.time,
+			team = racer.team and racer.team.Name or nil,
+		})
 	end
+	local teamNames = {}
+	for _, team in teamObjects do
+		table.insert(teamNames, team.Name)
+	end
+	local computed = Scoring.Compute(entries, Config.PointsByRank, teamNames)
 
-	local result: { [string]: any } = { mode = currentMode, rows = rows }
+	local result: { [string]: any } = { mode = currentMode, rows = computed.rows }
 
 	if currentMode == Modes.Team then
-		local scores: { [string]: number } = {}
-		for _, team in teamObjects do
-			scores[team.Name] = 0
-		end
-		for _, row in rows do
-			if row.team then
-				scores[row.team] += row.points
-			end
-		end
-		local winner: string? = nil
-		local top = -1
-		local tie = false
-		for name, score in scores do
-			if score > top then
-				top, winner, tie = score, name, false
-			elseif score == top then
-				tie = true
-			end
-		end
-		result.teamScores = scores
-		result.winnerTeam = if tie then nil else winner
-		if winner and not tie then
+		result.teamScores = computed.teamScores
+		result.winnerTeam = computed.winnerTeam
+		if computed.winnerTeam then
 			for player, racer in racers do
-				if racer.team and racer.team.Name == winner then
+				if racer.team and racer.team.Name == computed.winnerTeam then
 					addWin(player)
 				end
 			end
@@ -503,6 +476,7 @@ local function showResults()
 		end
 	elseif currentMode == Modes.TimeTrial then
 		for player, racer in racers do
+			result.best = bestTimes[player.UserId]
 			if racer.time then
 				local old = bestTimes[player.UserId]
 				local isNew = old == nil or racer.time < old

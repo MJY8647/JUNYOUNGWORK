@@ -4,6 +4,9 @@ local Config = {}
 
 Config.GameName = "스노우 루프 레이스"
 
+-- 코스 길이: true면 박공지붕·갈림길을 빼고 계단·발판을 줄인 짧은 코스 (어린이용, 완주 약 30~50초)
+Config.ShortCourse = false
+
 -- 인원
 Config.MinPlayersForRace = 2 -- 이보다 적으면 혼자 타임어택
 Config.MinPlayersForTeam = 4 -- 이 인원 이상이면 팀전이 번갈아 나와요
