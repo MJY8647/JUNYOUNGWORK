@@ -82,7 +82,86 @@ function PathFollow.PointAt(points: { Point }, cum: { number }, s: number): (num
 	return a.x, a.z, (b.x - a.x) / len, (b.z - a.z) / len, b.split, b.narrow == true
 end
 
+-- 코너 꼭짓점을 둥근 호로 바꿔요.
+-- 꺾인 선 그대로 쓰면 코너 안쪽 줄에서 "가장 가까운 점"이 꼭짓점에 붙어 버리거나
+-- 한 번에 건너뛰어서 캐릭터가 코너에서 앞뒤로 덜덜 떨었어요.
+-- 반지름이 옆줄 거리(최대 9칸)보다 크면 어느 줄에서든 가장 가까운 점이 매끄럽게 움직여요.
+function PathFollow.Rounded(points: { Point }, radius: number): { Point }
+	local n = #points
+	if n < 3 then
+		return points
+	end
+	local out: { Point } = { points[1] }
+	for i = 2, n - 1 do
+		local a, b, c = points[i - 1], points[i], points[i + 1]
+		local l1 = segLength(a, b)
+		local l2 = segLength(b, c)
+		local ux, uz = (b.x - a.x) / math.max(l1, 1e-6), (b.z - a.z) / math.max(l1, 1e-6)
+		local vx, vz = (c.x - b.x) / math.max(l2, 1e-6), (c.z - b.z) / math.max(l2, 1e-6)
+		local cosA = math.clamp(ux * vx + uz * vz, -1, 1)
+		local turn = math.acos(cosA) -- 꺾이는 각도
+		if turn < math.rad(20) or l1 < 1e-3 or l2 < 1e-3 then
+			table.insert(out, b)
+		else
+			-- 호가 시작/끝나는 점까지의 거리 = r * tan(turn/2)
+			local r = radius
+			local tanHalf = math.tan(turn / 2)
+			-- 앞뒤 점도 꺾이는 점이면 반씩 나눠 쓰고, 아니면 구간 전체까지 써요
+			local function turns(p0: Point?, p1: Point, p2: Point?): boolean
+				if not p0 or not p2 then
+					return false
+				end
+				local ax, az = p1.x - p0.x, p1.z - p0.z
+				local bx, bz = p2.x - p1.x, p2.z - p1.z
+				local la, lb = math.sqrt(ax * ax + az * az), math.sqrt(bx * bx + bz * bz)
+				if la < 1e-3 or lb < 1e-3 then
+					return false
+				end
+				return (ax * bx + az * bz) / (la * lb) < math.cos(math.rad(20))
+			end
+			local lim1 = if turns(points[i - 2], a, b) then l1 * 0.5 else l1
+			local lim2 = if turns(b, c, points[i + 2]) then l2 * 0.5 else l2
+			local cut = math.min(r * tanHalf, lim1, lim2)
+			r = cut / tanHalf
+			local sx, sz = b.x - ux * cut, b.z - uz * cut
+			local cross = ux * vz - uz * vx
+			local side = if cross > 0 then 1 else -1
+			-- 호의 중심 = 시작점에서 안쪽으로 r
+			local nx, nz = -uz * side, ux * side
+			local cx, cz = sx + nx * r, sz + nz * r
+			local a0 = math.atan2(sz - cz, sx - cx)
+			local steps = math.max(3, math.ceil(turn * r / 2))
+			for k = 0, steps do
+				local ang = a0 + side * turn * (k / steps)
+				table.insert(out, { x = cx + math.cos(ang) * r, z = cz + math.sin(ang) * r, split = b.split, narrow = b.narrow })
+			end
+		end
+	end
+	table.insert(out, points[n])
+	return out
+end
+
+-- 매 프레임 이어서 쓰는 상태: 진행 거리와 지금 옆으로 비켜 선 정도
+-- (코너에서 앞뒤로 떨지 않게 진행 거리는 뒤로 가지 않고, 줄 바꾸기는 부드럽게 옮겨가요)
+export type SteerState = { s: number?, offset: number? }
+
+-- 줄을 바꿀 때 옆으로 움직이는 속도 (초당 칸)
+PathFollow.LaneShiftSpeed = 20
+
+-- 코너에서 갑자기 꺾이지 않게, 앞뒤 두 점을 잇는 방향을 써요 (코너를 지나며 부드럽게 돌아가요)
+local function smoothDir(points: { Point }, cum: { number }, s: number, w: number): (number, number)
+	local ax, az, fx0, fz0 = PathFollow.PointAt(points, cum, math.max(0, s - w))
+	local bx, bz = PathFollow.PointAt(points, cum, s + w)
+	local fx, fz = bx - ax, bz - az
+	local len = math.sqrt(fx * fx + fz * fz)
+	if len < 1e-3 then
+		return fx0, fz0
+	end
+	return fx / len, fz / len
+end
+
 -- 줄(lane): -1 왼쪽, 0 가운데, 1 오른쪽. 갈림길에서 가운데는 낭떠러지라 왼쪽(쉬운 길)으로 가요.
+-- state와 dt를 넘기면 매 프레임 이어서 계산해요(게임에서는 항상 넘겨요).
 function PathFollow.Steer(
 	points: { Point },
 	cum: { number },
@@ -92,28 +171,50 @@ function PathFollow.Steer(
 	lane: number,
 	laneWidth: number,
 	splitWidth: number,
-	lookahead: number
+	lookahead: number,
+	state: SteerState?,
+	dt: number?
 ): SteerResult
 	local seg, t, offPath = PathFollow.Nearest(points, px, pz, hint)
 	local s = cum[seg] + (cum[seg + 1] - cum[seg]) * t
+	if state and state.s then
+		local prev = state.s :: number
+		-- 체크포인트로 되돌아간(순간이동) 게 아니면 진행 거리는 뒤로 가지 않아요
+		if s > prev - 15 then
+			s = math.max(s, prev)
+		end
+	end
 	local _, _, _, _, split, narrow = PathFollow.PointAt(points, cum, s + lookahead)
-	-- 갈림길은 앞 12칸, 좁은 길은 앞 24칸부터 미리 줄을 맞춰요
-	local _, _, _, _, splitSoon = PathFollow.PointAt(points, cum, s + lookahead + 12)
-	local _, _, _, _, _, narrowSoon = PathFollow.PointAt(points, cum, s + lookahead + 24)
+	-- 갈림길은 앞 18칸, 좁은 길은 앞 30칸부터 미리 줄을 맞춰요
+	local _, _, _, _, splitSoon = PathFollow.PointAt(points, cum, s + lookahead + 18)
+	local _, _, _, _, _, narrowSoon = PathFollow.PointAt(points, cum, s + lookahead + 30)
 	-- 끝날 때까지는 그 줄을 유지해요 (미리 빠지면 떨어져요)
-	split = split or splitSoon or points[seg + 1].split
-	narrow = narrow or narrowSoon or points[seg + 1].narrow == true
-	local offset = lane * laneWidth
+	local _, _, _, _, splitHere, narrowHere = PathFollow.PointAt(points, cum, s)
+	split = split or splitSoon or splitHere
+	narrow = narrow or narrowSoon or narrowHere
+	local want = lane * laneWidth
 	if split then
 		local side = if lane == 0 then -1 else lane
-		offset = side * splitWidth
+		want = side * splitWidth
 	end
 	if narrow then
-		offset = 0
+		want = 0
+	end
+	local offset = want
+	if state and dt and state.offset then
+		local cur = state.offset :: number
+		local step = PathFollow.LaneShiftSpeed * dt
+		offset = cur + math.clamp(want - cur, -step, step)
+	end
+	if state then
+		state.s = s
+		state.offset = offset
 	end
 	-- 옆줄은 코너 안쪽에서 제자리걸음하지 않게 더 멀리 봐요
-	local look = lookahead + 1.5 * math.abs(offset)
-	local tx, tz, fx, fz = PathFollow.PointAt(points, cum, s + look)
+	-- (갈림길 발판 위에서는 곧게 가야 하니 멀리 보지 않아요)
+	local look = if splitHere then lookahead else lookahead + 1.5 * math.abs(offset)
+	local tx, tz = PathFollow.PointAt(points, cum, s + look)
+	local fx, fz = smoothDir(points, cum, s + look, 2)
 	-- 오른쪽 = (-fz, fx)
 	tx += -fz * offset
 	tz += fx * offset

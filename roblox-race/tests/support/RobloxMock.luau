@@ -1,6 +1,11 @@
 -- 테스트용 최소 Roblox API 모형: CourseBuilder를 Roblox 없이 돌려서 만들어진 부품을 검사해요
 local Vector3 = {}
-Vector3.__index = Vector3
+Vector3.__index = function(t, k)
+	if k == "Magnitude" then return math.sqrt(t.X ^ 2 + t.Y ^ 2 + t.Z ^ 2) end
+	if k == "Unit" then local m = math.sqrt(t.X ^ 2 + t.Y ^ 2 + t.Z ^ 2); return Vector3.new(t.X / m, t.Y / m, t.Z / m) end
+	return rawget(Vector3, k)
+end
+function Vector3.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
 local function v3(x, y, z) return setmetatable({X = x or 0, Y = y or 0, Z = z or 0}, Vector3) end
 Vector3.new = v3
 Vector3.__add = function(a, b) return v3(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
@@ -22,6 +27,7 @@ local CF = {}
 CF.__index = function(t, k)
 	if k == "Position" then return t.p end
 	if k == "LookVector" then return v3(-t.R[1][3], -t.R[2][3], -t.R[3][3]) end
+	if k == "Rotation" then return setmetatable({p = v3(0, 0, 0), R = t.R}, CF) end
 	return CF[k]
 end
 -- R = {{r00,r01,r02},{r10,...}} columns are right, up, back
@@ -205,4 +211,25 @@ local function serialize(node)
 	end
 	return string.format('{"class":%s,"name":%s,"props":{%s},"attrs":{%s},"tags":[%s],"children":[%s]}',
 		jstr(p.ClassName), jstr(p.Name or p.ClassName), table.concat(props, ","), table.concat(attrs, ","), table.concat(tags, ","), table.concat(children, ","))
+end
+
+-- Random (같은 씨앗이면 늘 같은 값: 결정적 LCG)
+Random = {}
+Random.__index = Random
+function Random.new(seed: number?)
+	local self = setmetatable({ _s = (seed or 1) % 2147483647 }, Random)
+	if self._s <= 0 then self._s += 2147483646 end
+	return self
+end
+function Random:_next(): number
+	self._s = (self._s * 48271) % 2147483647
+	return self._s / 2147483647
+end
+function Random:NextNumber(a: number?, b: number?): number
+	local r = self:_next()
+	if a and b then return a + (b - a) * r end
+	return r
+end
+function Random:NextInteger(a: number, b: number): number
+	return a + math.floor(self:_next() * (b - a + 1))
 end

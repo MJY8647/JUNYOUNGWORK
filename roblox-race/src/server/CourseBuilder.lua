@@ -683,7 +683,7 @@ local function buildCourse(root: Model)
 		segCorner(course, cur, "Left", C.Brick)
 		segFinish(course, cur)
 	else
-		-- 긴 코스 (코너 12곳, 완주 약 1분 40초~2분)
+		-- 긴 코스 (16구간, 코너 18곳, 완주 약 2분 20초~2분 40초)
 		-- 1구간: 굴뚝 피하기
 		segChimneys(course, cur, 44)
 		segCorner(course, cur, "Right")
@@ -733,14 +733,46 @@ local function buildCourse(root: Model)
 		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Brick))
 		nextCheckpoint(segJumpUp(course, cur))
 		segCorner(course, cur, "Right", C.Plaster)
-		-- 10구간: 썰매 직선 → 결승
-		segBoostRun(course, cur, 48)
+		-- 10구간: 높은 지붕의 굴뚝 숲 → 눈 트램펄린
+		segChimneys(course, cur, 40)
+		segTrampolines(course, cur, 3)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		segCorner(course, cur, "Left", C.Plaster)
+		-- 11구간: 긴 얼음 미끄럼 → 두 번째 갈림길
+		segSlide(course, cur, 36, 8)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Plaster))
+		segSplit(course, cur, 80)
+		segCorner(course, cur, "Right", C.Brick)
+		-- 12구간: 나무 계단 → 풍차 지붕 2
+		segStairs(course, cur, 8, 1, 3)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		segWindmill(course, cur, 40)
+		segCorner(course, cur, "Left", C.Plaster)
+		-- 13구간: 좁은 용마루 2 → 고드름 발판
+		segNarrow(course, cur, 40, false)
+		segIcicles(course, cur, 5)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Plaster))
+		segCorner(course, cur, "Right", C.Brick)
+		-- 14구간: 징검다리 지붕 → 내리막 지붕 계단
+		segZigzag(course, cur, 6)
+		segFlat(course, cur, "AfterZigzag2", 8, C.Brick)
+		segRoofSteps(course, cur, 4, -2, 8)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		segCorner(course, cur, "Left", C.Plaster)
+		-- 15구간: 큰 박공지붕 넘기
+		segFlat(course, cur, "BeforeGable2", 8, C.Brick)
+		advance(cur, 6)
+		segGable(course, cur, 36, 6)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Plaster))
+		segCorner(course, cur, "Right", C.Brick)
+		-- 16구간: 썰매 직선 → 결승
+		segBoostRun(course, cur, 60)
 		segCorner(course, cur, "Left", C.Brick)
 		segFinish(course, cur)
 	end
 
-	-- 아래 눈 쌓인 골목: 떨어지면 마지막 체크포인트로 돌아가요
-	local pad = 40
+	-- 아래 눈 쌓인 골목: 떨어지면 마지막 체크포인트로 돌아가요 (주변 마을까지 넓게 깔아요)
+	local pad = 220
 	local sizeX = bounds.maxX - bounds.minX + pad * 2
 	local sizeZ = bounds.maxZ - bounds.minZ + pad * 2
 	local center = Vector3.new((bounds.minX + bounds.maxX) / 2, ORIGIN.Y + GROUND, (bounds.minZ + bounds.maxZ) / 2)
@@ -755,6 +787,384 @@ local function buildCourse(root: Model)
 	})
 	CollectionService:AddTag(fallZone, Tags.FallZone)
 	tree(course, center + Vector3.new(-20, 0, 10), 1.6)
+end
+
+-------------------------------------------------------------------------
+-- 코스 주변 풍경: 스쳐 지나가는 가까운 소품 + 중간 거리 마을 + 먼 산
+-- 모두 부딪히지 않는 장식이에요(CanCollide/CanTouch/CanQuery 끔). 폰에서도 돌게 단순한 모양만 써요.
+-------------------------------------------------------------------------
+local function deco(p: BasePart, far: boolean?)
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	if far then
+		p.CastShadow = false
+	end
+end
+
+local function dpart(props: PartProps, far: boolean?): Part
+	local p = part(props)
+	deco(p, far)
+	return p
+end
+
+local function dwedge(props: PartProps, far: boolean?): WedgePart
+	local p = wedge(props)
+	deco(p, far)
+	return p
+end
+
+-- 평면(x, z)에서 코스 가운데 선까지 거리와 그 지점의 높이
+local function pathDistance(x: number, z: number): (number, number)
+	local best, bestY = math.huge, ORIGIN.Y
+	for i = 1, #pathPoints - 1 do
+		local a, b = pathPoints[i].pos, pathPoints[i + 1].pos
+		local vx, vz = b.X - a.X, b.Z - a.Z
+		local len2 = vx * vx + vz * vz
+		local t = 0
+		if len2 > 1e-6 then
+			t = math.clamp(((x - a.X) * vx + (z - a.Z) * vz) / len2, 0, 1)
+		end
+		local qx, qz = a.X + vx * t, a.Z + vz * t
+		local d = math.sqrt((x - qx) ^ 2 + (z - qz) ^ 2)
+		if d < best then
+			best, bestY = d, a.Y + (b.Y - a.Y) * t
+		end
+	end
+	return best, bestY
+end
+
+-- 박공지붕 (두 쐐기를 맞대요). cf = 지붕 밑면 가운데, 용마루는 X 방향
+local function gableRoof(parent: Instance, cf: CFrame, w: number, d: number, h: number, color: Color3, far: boolean?)
+	dwedge({ Name = "RoofA", Size = Vector3.new(w, h, d / 2), CFrame = cf * CFrame.new(0, h / 2, d / 4) * CFrame.Angles(0, math.rad(180), 0), Color = color, Material = Enum.Material.Snow, Parent = parent }, far)
+	dwedge({ Name = "RoofB", Size = Vector3.new(w, h, d / 2), CFrame = cf * CFrame.new(0, h / 2, -d / 4), Color = color, Material = Enum.Material.Snow, Parent = parent }, far)
+end
+
+local GROUND_Y = ORIGIN.Y + GROUND
+local rng = Random.new(20261209) -- 늘 같은 마을이 나오게 고정
+
+-- 가까운 소품 ---------------------------------------------------------
+local function nearLamp(parent: Instance, base: Vector3, topY: number, withLight: boolean)
+	local h = topY - GROUND_Y
+	dpart({ Name = "StreetLampPost", Size = Vector3.new(0.8, h, 0.8), Position = Vector3.new(base.X, GROUND_Y + h / 2, base.Z), Color = Color3.fromRGB(40, 40, 46), Material = Enum.Material.Metal, Parent = parent })
+	local bulb = dpart({ Name = "StreetLampLight", Size = Vector3.new(1.8, 1.8, 1.8), Position = Vector3.new(base.X, topY + 0.9, base.Z), Color = C.Light, Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, Parent = parent })
+	if withLight then
+		local light = Instance.new("PointLight")
+		light.Color = C.Light
+		light.Range = 16
+		light.Brightness = 1.4
+		light.Parent = bulb
+	end
+end
+
+local function nearTree(parent: Instance, base: Vector3, roofY: number)
+	local trunkTop = roofY - 1
+	local h = trunkTop - GROUND_Y
+	dpart({ Name = "PineTrunk", Size = Vector3.new(1.4, h, 1.4), Position = Vector3.new(base.X, GROUND_Y + h / 2, base.Z), Color = C.Wood, Material = Enum.Material.Wood, Parent = parent })
+	for i = 0, 3 do
+		local r = 5.2 - i * 1.15
+		dpart({
+			Name = "PineLayer",
+			Size = Vector3.new(2.6, r, r),
+			CFrame = CFrame.new(base.X, trunkTop + 1 + i * 2.6, base.Z) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = if i % 2 == 0 then C.Pine else Color3.fromRGB(30, 82, 52),
+			Material = Enum.Material.Grass,
+			Shape = Enum.PartType.Cylinder,
+			Parent = parent,
+		})
+	end
+	dpart({ Name = "PineSnowTop", Size = Vector3.new(1.4, 1.4, 1.4), Position = Vector3.new(base.X, trunkTop + 11.6, base.Z), Color = C.Snow, Shape = Enum.PartType.Ball, Parent = parent })
+end
+
+local FLAG_COLORS = { Color3.fromRGB(214, 60, 60), Color3.fromRGB(60, 150, 90), C.Gold, Color3.fromRGB(240, 240, 250) }
+local function nearGate(parent: Instance, cf: CFrame, roofY: number)
+	-- 코스를 가로지르는 깃발 줄 (카메라보다 높이 지나가요: 카메라는 지붕 위 약 11칸)
+	local topY = roofY + 19
+	for _, side in { -1, 1 } do
+		local p = (cf * CFrame.new(side * 13.8, 0, 0)).Position
+		local h = topY - GROUND_Y
+		dpart({ Name = "BuntingPole", Size = Vector3.new(0.7, h, 0.7), Position = Vector3.new(p.X, GROUND_Y + h / 2, p.Z), Color = C.Wood, Material = Enum.Material.Wood, Parent = parent })
+	end
+	local mid = cf.Position
+	local flat = CFrame.new(mid.X, topY - 0.6, mid.Z) * cf.Rotation
+	dpart({ Name = "BuntingRope", Size = Vector3.new(27.6, 0.2, 0.2), CFrame = flat, Color = Color3.fromRGB(70, 60, 55), Material = Enum.Material.Fabric, Parent = parent })
+	for k = -3, 3 do
+		dwedge({
+			Name = "BuntingFlag",
+			Size = Vector3.new(0.15, 2, 1.6),
+			CFrame = flat * CFrame.new(k * 3.6, -1.1, 0) * CFrame.Angles(math.rad(180), math.rad(90), 0),
+			Color = FLAG_COLORS[(k + 4) % #FLAG_COLORS + 1],
+			Material = Enum.Material.Fabric,
+			Parent = parent,
+		})
+	end
+end
+
+local function nearWreathPost(parent: Instance, base: Vector3, roofY: number, facing: Vector3)
+	local topY = roofY + 7
+	local h = topY - GROUND_Y
+	dpart({ Name = "WreathPost", Size = Vector3.new(0.8, h, 0.8), Position = Vector3.new(base.X, GROUND_Y + h / 2, base.Z), Color = Color3.fromRGB(235, 235, 240), Material = Enum.Material.SmoothPlastic, Parent = parent })
+	local at = Vector3.new(base.X, topY - 1.5, base.Z)
+	dpart({ Name = "Wreath", Size = Vector3.new(0.6, 3.4, 3.4), CFrame = CFrame.lookAt(at, at + facing) * CFrame.Angles(0, math.rad(90), 0), Color = C.Pine, Material = Enum.Material.Grass, Shape = Enum.PartType.Cylinder, Parent = parent })
+	dpart({ Name = "WreathBow", Size = Vector3.new(1.1, 1.1, 1.1), Position = at + Vector3.new(0, 1.5, 0) + facing * 0.4, Color = Color3.fromRGB(214, 50, 50), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball, Parent = parent })
+end
+
+local function buildNearProps(parent: Instance)
+	-- 꺾이는 점 (코너) 목록
+	local turns: { Vector3 } = {}
+	for i = 2, #pathPoints - 1 do
+		local a, b, c = pathPoints[i - 1].pos, pathPoints[i].pos, pathPoints[i + 1].pos
+		local u = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+		local v = Vector3.new(c.X - b.X, 0, c.Z - b.Z)
+		if u.Magnitude > 0.1 and v.Magnitude > 0.1 and u.Unit:Dot(v.Unit) < 0.9 then
+			table.insert(turns, b)
+		end
+	end
+	local function nearTurn(p: Vector3): boolean
+		for _, t in turns do
+			if (Vector3.new(p.X - t.X, 0, p.Z - t.Z)).Magnitude < 16 then
+				return true
+			end
+		end
+		return false
+	end
+
+	local SPACING = 15
+	local carry = SPACING * 0.5
+	local k = 0
+	for i = 1, #pathPoints - 1 do
+		local a, b = pathPoints[i].pos, pathPoints[i + 1].pos
+		local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+		local len = flat.Magnitude
+		if len > 0.1 then
+			local dir = flat.Unit
+			local right = Vector3.new(-dir.Z, 0, dir.X)
+			local s = carry
+			while s < len do
+				local t = s / len
+				local center = Vector3.new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t)
+				local roofY = center.Y - 3 -- 경로 표시점은 지붕 위 3칸
+				if not nearTurn(center) then
+					k += 1
+					local side = if k % 2 == 0 then 1 else -1
+					local kind = k % 4
+					local lateral = if kind == 1 then 15.2 else 13.8
+					local base = center + right * side * lateral
+					local clearance = pathDistance(base.X, base.Z)
+					if kind == 2 then
+						local gateCF = CFrame.lookAt(center, center + dir)
+						local l = pathDistance((center + right * 13.8).X, (center + right * 13.8).Z)
+						local r = pathDistance((center - right * 13.8).X, (center - right * 13.8).Z)
+						-- 계단처럼 높이가 바뀌는 곳은 지붕 높이를 정확히 모르니 깃발 줄을 걸지 않아요
+						if l > 12.5 and r > 12.5 and math.abs(b.Y - a.Y) < 0.5 then
+							nearGate(parent, gateCF, roofY)
+						end
+					elseif clearance > lateral - 1.5 then
+						if kind == 0 then
+							nearLamp(parent, base, roofY + 9, k % 3 == 0)
+						elseif kind == 1 then
+							nearTree(parent, base, roofY)
+						else
+							nearWreathPost(parent, base, roofY, -right * side)
+						end
+					end
+				end
+				s += SPACING
+			end
+			carry = s - len
+		end
+	end
+end
+
+-- 중간 거리 마을 -------------------------------------------------------
+local HOUSE_WALLS = { C.Plaster, C.Brick, Color3.fromRGB(196, 170, 140), Color3.fromRGB(170, 120, 96), Color3.fromRGB(214, 200, 176) }
+local ROOF_COLORS = { C.Snow, Color3.fromRGB(230, 236, 244) }
+
+local function villageHouse(parent: Instance, x: number, z: number, maxTop: number, far: boolean)
+	local w = rng:NextNumber(14, 24)
+	local d = rng:NextNumber(14, 22)
+	local top = math.min(maxTop, GROUND_Y + rng:NextNumber(18, 46))
+	local h = math.max(10, top - GROUND_Y)
+	local yaw = if rng:NextNumber() < 0.5 then 0 else math.rad(90)
+	local base = CFrame.new(x, GROUND_Y, z) * CFrame.Angles(0, yaw, 0)
+	local wall = HOUSE_WALLS[rng:NextInteger(1, #HOUSE_WALLS)]
+	dpart({ Name = "VillageHouse", Size = Vector3.new(w, h, d), CFrame = base * CFrame.new(0, h / 2, 0), Color = wall, Material = Enum.Material.Plaster, Parent = parent }, far)
+	gableRoof(parent, base * CFrame.new(0, h, 0), w + 1, d + 1.5, math.min(10, d * 0.45), ROOF_COLORS[rng:NextInteger(1, #ROOF_COLORS)], far)
+	if not far then
+		-- 불 켜진 창문 줄
+		dpart({ Name = "VillageWindows", Size = Vector3.new(w * 0.7, 2.2, 0.3), CFrame = base * CFrame.new(0, h * 0.62, -d / 2 - 0.1), Color = C.Light, Material = Enum.Material.Neon, Parent = parent })
+		dpart({ Name = "VillageWindows", Size = Vector3.new(w * 0.7, 2.2, 0.3), CFrame = base * CFrame.new(0, h * 0.62, d / 2 + 0.1), Color = C.Light, Material = Enum.Material.Neon, Parent = parent })
+		if rng:NextNumber() < 0.6 then
+			dpart({ Name = "VillageChimney", Size = Vector3.new(2.4, 6, 2.4), CFrame = base * CFrame.new(w * 0.25, h + 5, d * 0.15), Color = C.Brick, Material = Enum.Material.Brick, Parent = parent })
+		end
+	end
+end
+
+local function pineCluster(parent: Instance, x: number, z: number)
+	for _ = 1, rng:NextInteger(1, 2) do
+		local px, pz = x + rng:NextNumber(-8, 8), z + rng:NextNumber(-8, 8)
+		local s = rng:NextNumber(1.6, 2.6)
+		dpart({ Name = "FarPineTrunk", Size = Vector3.new(1.5 * s, 3 * s, 1.5 * s), Position = Vector3.new(px, GROUND_Y + 1.5 * s, pz), Color = C.Wood, Material = Enum.Material.Wood, Parent = parent }, true)
+		for i = 0, 1 do
+			local r = (10 - i * 4) * s
+			dpart({ Name = "FarPineLayer", Size = Vector3.new(4 * s, r, r), CFrame = CFrame.new(px, GROUND_Y + (4.5 + i * 4) * s, pz) * CFrame.Angles(0, 0, math.rad(90)), Color = C.Pine, Material = Enum.Material.Grass, Shape = Enum.PartType.Cylinder, Parent = parent }, true)
+		end
+	end
+end
+
+local function church(parent: Instance, x: number, z: number, faceYaw: number)
+	local base = CFrame.new(x, GROUND_Y, z) * CFrame.Angles(0, faceYaw, 0)
+	dpart({ Name = "ChurchHall", Size = Vector3.new(22, 34, 40), CFrame = base * CFrame.new(0, 17, 0), Color = Color3.fromRGB(226, 214, 192), Material = Enum.Material.Plaster, Parent = parent })
+	gableRoof(parent, base * CFrame.new(0, 34, 0) * CFrame.Angles(0, math.rad(90), 0), 42, 24, 12, C.Snow)
+	dpart({ Name = "ChurchTower", Size = Vector3.new(12, 62, 12), CFrame = base * CFrame.new(0, 31, -24), Color = Color3.fromRGB(226, 214, 192), Material = Enum.Material.Plaster, Parent = parent })
+	dpart({ Name = "ChurchClock", Size = Vector3.new(7, 7, 0.4), CFrame = base * CFrame.new(0, 52, -30.2), Color = C.Light, Material = Enum.Material.Neon, Parent = parent })
+	-- 뾰족한 첨탑 (쐐기 4개)
+	for q = 0, 3 do
+		dwedge({ Name = "ChurchSpire", Size = Vector3.new(12, 26, 6), CFrame = base * CFrame.new(0, 62 + 13, -24) * CFrame.Angles(0, math.rad(90 * q), 0) * CFrame.new(0, 0, 3) * CFrame.Angles(0, math.rad(180), 0), Color = Color3.fromRGB(70, 96, 110), Material = Enum.Material.Slate, Parent = parent })
+	end
+	dpart({ Name = "ChurchCross", Size = Vector3.new(0.8, 6, 0.8), CFrame = base * CFrame.new(0, 91, -24), Color = C.Gold, Material = Enum.Material.Metal, Parent = parent })
+	dpart({ Name = "ChurchCross", Size = Vector3.new(3.6, 0.8, 0.8), CFrame = base * CFrame.new(0, 92, -24), Color = C.Gold, Material = Enum.Material.Metal, Parent = parent })
+end
+
+local STALL_COLORS = { Color3.fromRGB(214, 60, 60), Color3.fromRGB(60, 140, 90), Color3.fromRGB(60, 100, 170) }
+local function marketStall(parent: Instance, cf: CFrame, i: number)
+	dpart({ Name = "StallCounter", Size = Vector3.new(10, 4, 6), CFrame = cf * CFrame.new(0, 2, 0), Color = C.Wood, Material = Enum.Material.WoodPlanks, Parent = parent })
+	for _, sx in { -4.6, 4.6 } do
+		dpart({ Name = "StallPost", Size = Vector3.new(0.6, 9, 0.6), CFrame = cf * CFrame.new(sx, 4.5, 2.6), Color = C.Wood, Material = Enum.Material.Wood, Parent = parent })
+	end
+	gableRoof(parent, cf * CFrame.new(0, 9, 0), 11, 8, 3, STALL_COLORS[(i % #STALL_COLORS) + 1])
+	dpart({ Name = "StallLights", Size = Vector3.new(10, 0.4, 0.4), CFrame = cf * CFrame.new(0, 8.6, 3.2), Color = C.Light, Material = Enum.Material.Neon, Parent = parent })
+end
+
+local function bigTree(parent: Instance, pos: Vector3)
+	dpart({ Name = "XmasTrunk", Size = Vector3.new(4, 8, 4), Position = pos + Vector3.new(0, 4, 0), Color = C.Wood, Material = Enum.Material.Wood, Parent = parent })
+	for i = 0, 4 do
+		local r = 30 - i * 5.6
+		dpart({ Name = "XmasLayer", Size = Vector3.new(7, r, r), CFrame = CFrame.new(pos + Vector3.new(0, 10 + i * 7, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = C.Pine, Material = Enum.Material.Grass, Shape = Enum.PartType.Cylinder, Parent = parent })
+		for j = 0, 3 do
+			local ang = math.rad(j * 90 + i * 37)
+			dpart({ Name = "XmasBall", Size = Vector3.new(2, 2, 2), Position = pos + Vector3.new(math.cos(ang) * r * 0.48, 9 + i * 7, math.sin(ang) * r * 0.48), Color = FLAG_COLORS[(i + j) % #FLAG_COLORS + 1], Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, Parent = parent })
+		end
+	end
+	local star = dpart({ Name = "XmasStar", Size = Vector3.new(4, 4, 4), Position = pos + Vector3.new(0, 47, 0), Color = C.Gold, Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, Parent = parent })
+	local light = Instance.new("PointLight")
+	light.Color = C.Gold
+	light.Range = 30
+	light.Parent = star
+end
+
+-- 먼 눈 덮인 산 ----------------------------------------------------------
+local function mountain(parent: Instance, cf: CFrame, w: number, h: number, d: number)
+	gableRoof(parent, cf, w, d, h, Color3.fromRGB(120, 134, 160), true)
+	-- 위쪽 눈
+	gableRoof(parent, cf * CFrame.new(0, h * 0.55 + 0.5, 0), w * 0.98, d * 0.45 + 2, h * 0.45 + 0.5, C.Snow, true)
+end
+
+local function buildScenery(root: Model, minX: number, maxX: number, minZ: number, maxZ: number)
+	local scenery = Instance.new("Model")
+	scenery.Name = "Scenery"
+	scenery.Parent = root
+
+	local near = Instance.new("Model")
+	near.Name = "NearProps"
+	near.Parent = scenery
+	buildNearProps(near)
+
+	local village = Instance.new("Model")
+	village.Name = "Village"
+	village.Parent = scenery
+
+	-- 특별한 건물: 출발 근처 큰 트리, 중간쯤 교회, 긴 직선 옆 시장
+	local function findSpot(fromIndex: number, wantDist: number): Vector3?
+		for i = fromIndex, #pathPoints - 1 do
+			local a, b = pathPoints[i].pos, pathPoints[i + 1].pos
+			local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+			if flat.Magnitude > 30 then
+				local mid = (a + b) / 2
+				local right = Vector3.new(-flat.Unit.Z, 0, flat.Unit.X)
+				for _, side in { 1, -1 } do
+					local p = mid + right * side * wantDist
+					local d = pathDistance(p.X, p.Z)
+					if d > wantDist - 4 and math.abs(p.X) > 90 then
+						return p
+					end
+				end
+			end
+		end
+		return nil
+	end
+	local used: { Vector3 } = {}
+	local treeSpot = findSpot(2, 46)
+	if treeSpot then
+		bigTree(village, Vector3.new(treeSpot.X, GROUND_Y, treeSpot.Z))
+		table.insert(used, treeSpot)
+	end
+	local churchSpot = findSpot(math.floor(#pathPoints * 0.45), 72)
+	if churchSpot then
+		church(village, churchSpot.X, churchSpot.Z, rng:NextNumber(0, math.pi * 2))
+		table.insert(used, churchSpot)
+	end
+	local marketSpot = findSpot(math.floor(#pathPoints * 0.7), 34)
+	if marketSpot then
+		for i = 0, 3 do
+			marketStall(village, CFrame.new(marketSpot.X + (i - 1.5) * 13, GROUND_Y, marketSpot.Z) * CFrame.Angles(0, rng:NextNumber(-0.2, 0.2), 0), i)
+		end
+		table.insert(used, marketSpot)
+	end
+
+	-- 집과 숲: 격자에 흩어 놓되 코스와 로비는 피해요
+	local STEP = 44
+	local margin = 190
+	local x = minX - margin
+	while x <= maxX + margin do
+		local z = minZ - margin
+		while z <= maxZ + margin do
+			local px, pz = x + rng:NextNumber(-12, 12), z + rng:NextNumber(-12, 12)
+			local inLobby = math.abs(px) < 75 and math.abs(pz) < 75
+			local tooCloseToSpecial = false
+			for _, u in used do
+				if (Vector3.new(px - u.X, 0, pz - u.Z)).Magnitude < 40 then
+					tooCloseToSpecial = true
+				end
+			end
+			if not inLobby and not tooCloseToSpecial then
+				local d, y = pathDistance(px, pz)
+				local roll = rng:NextNumber()
+				if d >= 34 and d < 100 then
+					if roll < 0.65 then
+						-- 가까운 집은 지붕이 코스보다 낮게(코스가 잘 보이게)
+						villageHouse(village, px, pz, y - 8 - (100 - d) * 0.08, false)
+					elseif roll < 0.8 then
+						pineCluster(village, px, pz)
+					end
+				elseif d >= 100 then
+					if roll < 0.16 then
+						villageHouse(village, px, pz, y + 30, true)
+					elseif roll < 0.28 then
+						pineCluster(village, px, pz)
+					end
+				end
+			end
+			z += STEP
+		end
+		x += STEP
+	end
+
+	-- 먼 산: 마을을 빙 둘러요
+	local far = Instance.new("Model")
+	far.Name = "Mountains"
+	far.Parent = scenery
+	local cx, cz = (minX + maxX) / 2, (minZ + maxZ) / 2
+	local radius = math.max(maxX - minX, maxZ - minZ) / 2 + margin + 260
+	local count = 14
+	for i = 1, count do
+		local ang = (i / count) * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+		local r = radius + rng:NextNumber(-40, 80)
+		local pos = Vector3.new(cx + math.cos(ang) * r, GROUND_Y, cz + math.sin(ang) * r)
+		local face = CFrame.lookAt(pos, Vector3.new(cx, GROUND_Y, cz))
+		local h = rng:NextNumber(160, 280)
+		mountain(far, face * CFrame.Angles(0, math.rad(90), 0), rng:NextNumber(260, 420), h, rng:NextNumber(220, 320))
+	end
 end
 
 local function setupLighting()
@@ -838,6 +1248,7 @@ function CourseBuilder.Create(): Model
 	root.Name = "Course"
 	buildLobby(root)
 	buildCourse(root)
+	buildScenery(root, bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ)
 	addPathMarkers(root)
 	return root
 end

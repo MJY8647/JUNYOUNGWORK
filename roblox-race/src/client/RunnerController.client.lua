@@ -64,6 +64,8 @@ local function loadPath(): boolean
 			})
 		end
 	end
+	-- 코너를 둥글게 다듬어서 써요 (코너에서 앞뒤로 떨지 않게)
+	points = PathFollow.Rounded(points, 14)
 	cum = PathFollow.Cumulative(points)
 	return #points > 1
 end
@@ -114,6 +116,7 @@ local autoRun = false
 local lane = 0
 local hint = 1
 local usedDoubleJump = false
+local steerState: PathFollow.SteerState = {}
 
 local function getHumanoid(): (Humanoid?, BasePart?)
 	local character = player.Character
@@ -166,6 +169,7 @@ local function pickStartLane()
 	local side = (root.Position.X - a.x) * -fz + (root.Position.Z - a.z) * fx
 	lane = math.clamp(math.floor(side / Config.LaneWidth + 0.5), -1, 1)
 	hint = 1
+	steerState = { offset = lane * Config.LaneWidth }
 	camForward = Vector3.new(fx, 0, fz)
 end
 
@@ -175,11 +179,13 @@ local function startAutoRun()
 	end
 	autoRun = true
 	usedDoubleJump = false
+	player:SetAttribute("AutoRun", true)
 	setDefaultControls(false)
 end
 
 local function stopAutoRun(restoreControls: boolean)
 	autoRun = false
+	player:SetAttribute("AutoRun", false)
 	local humanoid = getHumanoid()
 	if humanoid then
 		humanoid:Move(Vector3.zero, false)
@@ -209,7 +215,7 @@ raceState.OnClientEvent:Connect(function(state: string, data: any)
 end)
 
 -- 매 프레임 길 따라 달리기
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt: number)
 	if not autoRun then
 		return
 	end
@@ -221,7 +227,7 @@ RunService.RenderStepped:Connect(function()
 		usedDoubleJump = false
 	end
 	local pos = root.Position
-	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6)
+	local steer = PathFollow.Steer(points, cum, pos.X, pos.Z, hint, lane, Config.LaneWidth, Config.SplitLaneWidth, 6, steerState, dt)
 	hint = steer.segment
 	humanoid:Move(Vector3.new(steer.dx, 0, steer.dz), false)
 	local _, _, fx, fz = PathFollow.PointAt(points, cum, steer.distance + 8)
@@ -229,18 +235,44 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- 카메라는 달리기가 끝나도(결승 후) 결과가 나올 때까지 따라가요
-RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1, function()
+-- 속도감: 빠를수록 화면이 넓어지고(FOV), 카메라가 낮고 가까워지고, 살짝 흔들리고, 옆으로 움직이면 기울어요
+local camRoll = 0
+local camShakeT = 0
+RunService:BindToRenderStep("RaceChaseCam", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	if not chaseCam then
 		return
 	end
-	local _, root = getHumanoid()
-	if not root then
+	local humanoid, root = getHumanoid()
+	if not root or not humanoid then
 		return
 	end
 	local forward = if camForward.Magnitude > 0.01 then camForward.Unit else Vector3.new(0, 0, 1)
+	local right = forward:Cross(Vector3.yAxis)
+	local vel = root.AssemblyLinearVelocity
+	local flat = Vector3.new(vel.X, 0, vel.Z)
+	-- 0 = 멈춤, 1 = 평소 최고 속도, 1 넘으면 부스터
+	local speed01 = math.clamp(flat.Magnitude / Config.WalkSpeed, 0, 1.6)
+	player:SetAttribute("RunSpeed01", speed01)
+
+	local fov = 70 + 14 * math.min(speed01, 1) + 16 * math.max(speed01 - 1, 0)
+	camera.FieldOfView += (fov - camera.FieldOfView) * math.min(1, dt * 5)
+
+	local back = 15 - 3 * math.min(speed01, 1.3)
+	local up = 8 - 2 * math.min(speed01, 1.3)
+	local side = flat:Dot(right)
+	camRoll += (math.clamp(-side * 0.012, -0.14, 0.14) - camRoll) * math.min(1, dt * 6)
+
+	camShakeT += dt
+	local shake = Vector3.zero
+	if speed01 > 0.7 then
+		local amp = 0.08 * (speed01 - 0.7)
+		shake = Vector3.new(math.noise(camShakeT * 18, 0.3) * amp, math.noise(0.7, camShakeT * 18) * amp, 0)
+	end
+
 	local target = root.Position + forward * 10 + Vector3.new(0, 2, 0)
-	local eye = root.Position - forward * 15 + Vector3.new(0, 8, 0)
-	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, target), 0.25)
+	local eye = root.Position - forward * back + Vector3.new(0, up, 0)
+	local goal = CFrame.lookAt(eye, target) * CFrame.Angles(0, 0, camRoll) * CFrame.new(shake)
+	camera.CFrame = camera.CFrame:Lerp(goal, math.min(1, dt * 15))
 end)
 
 -- 터치: 짧게 탭하면 점프, 좌우로 밀면 줄 바꾸기
