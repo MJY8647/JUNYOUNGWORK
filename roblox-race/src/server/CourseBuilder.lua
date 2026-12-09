@@ -315,7 +315,7 @@ local function buildLobby(root: Model)
 		part({ Name = "PlazaHouse", Size = h.size, Position = h.pos + Vector3.new(0, h.size.Y / 2, 0), Color = h.color, Material = Enum.Material.Plaster, Parent = lobby })
 		part({ Name = "PlazaRoofSnow", Size = Vector3.new(h.size.X + 1, 1.5, h.size.Z + 1), Position = h.pos + Vector3.new(0, h.size.Y + 0.75, 0), Color = C.Snow, Parent = lobby })
 	end
-	tree(lobby, Vector3.new(0, 0, -24), 1.4)
+	tree(lobby, Vector3.new(-24, 0, -26), 1.4)
 	for _, p in { Vector3.new(-24, 0, -10), Vector3.new(24, 0, -10), Vector3.new(-24, 0, 24), Vector3.new(24, 0, 24) } do
 		lamp(lobby, p)
 	end
@@ -380,7 +380,7 @@ local function buildCourse(root: Model)
 	-- 체크포인트 2
 	checkpoint(house(course, "Checkpoint2", 0, 176, WIDTH, 10, 0, C.Brick), 2)
 
-	-- 4. 갈림길: 왼쪽 나무다리(쉬운 길) / 오른쪽 굴뚝 꼭대기 징검다리 + 썰매 부스터(빠른 길)
+	-- 4. 갈림길: 나무다리(쉬운 길) / 굴뚝 꼭대기 징검다리 + 썰매 부스터(빠른 길). 표지판으로 안내
 	part({ Name = "PlankBridge", Size = Vector3.new(8, 1, 82), Position = at(-9, -0.5, 222), Color = C.Wood, Material = Enum.Material.WoodPlanks, Parent = course })
 	for _, z in { 186, 206, 226, 246 } do
 		lamp(course, at(-13.5, 0, z))
@@ -431,7 +431,7 @@ local function buildCourse(root: Model)
 		Size = Vector3.new(WIDTH, 12, 1),
 		Position = at(0, 18, 316),
 		Color = C.Gold,
-		Transparency = 0.6,
+		Transparency = 0.85, -- 너무 밝으면 앞이 안 보여요
 		CanCollide = false,
 		Material = Enum.Material.Neon,
 		Parent = course,
