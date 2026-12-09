@@ -17,8 +17,10 @@ local States = Config.States
 local Modes = Config.Modes
 local Tags = Config.Tags
 
+print("[스노우 루프 레이스] 서버 시작")
 CourseBuilder.Build()
 Obstacles.Start()
+print("[스노우 루프 레이스] 맵 준비 완료. 로비에서 기다리면 경기가 시작돼요")
 
 -- 클라이언트와 통신할 RemoteEvent
 local remotes = Instance.new("Folder")

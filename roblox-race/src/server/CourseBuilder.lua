@@ -83,6 +83,7 @@ local function sign(parent: Instance, text: string, position: Vector3, size: Vec
 		CFrame = CFrame.lookAt(position, position + facing),
 		Color = C.Wood,
 		Material = Enum.Material.Wood,
+		CanCollide = false, -- 달리다 머리를 부딪히지 않게
 		Parent = parent,
 	})
 	local gui = Instance.new("SurfaceGui")
@@ -219,14 +220,15 @@ local function loc(cur: Cursor, x: number, y: number, f: number): CFrame
 end
 
 -- 자동 달리기가 따라갈 경로 (코스 가운데 선)
-type PathPoint = { pos: Vector3, split: boolean }
+type PathPoint = { pos: Vector3, split: boolean, narrow: boolean }
 local pathPoints: { PathPoint } = {}
-local splitMode = false
+local splitMode = false -- 갈림길: 가운데 줄은 쉬운 길로
+local narrowMode = false -- 좁은 길: 모두 가운데 줄로
 
 local function advance(cur: Cursor, f: number, up: number?)
 	cur.cf = loc(cur, 0, up or 0, f)
 	track(cur.cf.Position)
-	table.insert(pathPoints, { pos = cur.cf.Position, split = splitMode })
+	table.insert(pathPoints, { pos = cur.cf.Position, split = splitMode, narrow = narrowMode })
 end
 
 local function facingBack(cur: Cursor): Vector3
@@ -400,6 +402,31 @@ local function segStairs(parent: Instance, cur: Cursor, steps: number, rise: num
 	advance(cur, steps * depth, steps * rise)
 end
 
+-- 회전 막대 (풍향계·풍차). surface = 지붕 윗면 위치
+local function vane(parent: Instance, surface: Vector3, speed: number)
+	part({
+		Name = "VanePost",
+		Size = Vector3.new(4, 1.5, 1.5), -- 원통은 X가 길이
+		CFrame = CFrame.new(surface + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = C.Wood,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false, -- 막대와 부딪히지 않게
+		Parent = parent,
+	})
+	-- 막대는 게임이 시작되면 Obstacles가 힌지 모터를 달아 돌려요 (편집 화면에서는 고정)
+	local bar = part({
+		Name = "VaneBar",
+		Size = Vector3.new(WIDTH - 4, 1.2, 1.2),
+		Position = surface + Vector3.new(0, 1.5, 0),
+		Color = C.Danger,
+		Material = Enum.Material.SmoothPlastic,
+		Parent = parent,
+	})
+	bar:SetAttribute("SpinSpeed", speed)
+	CollectionService:AddTag(bar, Tags.Spinner)
+end
+
 -- 박공지붕: 오르막(눈) → 내리막(얼음, 미끄러움) + 꼭대기 풍향계
 local function segGable(parent: Instance, cur: Cursor, length: number, height: number)
 	sideHouses(parent, cur, length)
@@ -422,28 +449,7 @@ local function segGable(parent: Instance, cur: Cursor, length: number, height: n
 		Material = Enum.Material.Ice,
 		Parent = parent,
 	})
-	local peak = loc(cur, 0, height, half)
-	part({
-		Name = "VanePost",
-		Size = Vector3.new(4, 1.5, 1.5), -- 원통은 X가 길이
-		CFrame = CFrame.new(peak.Position + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = C.Wood,
-		Material = Enum.Material.Metal,
-		Shape = Enum.PartType.Cylinder,
-		CanCollide = false, -- 막대와 부딪히지 않게
-		Parent = parent,
-	})
-	-- 막대는 게임이 시작되면 Obstacles가 힌지 모터를 달아 돌려요 (편집 화면에서는 고정)
-	local bar = part({
-		Name = "VaneBar",
-		Size = Vector3.new(WIDTH - 4, 1.2, 1.2),
-		Position = peak.Position + Vector3.new(0, 1.5, 0),
-		Color = C.Danger,
-		Material = Enum.Material.SmoothPlastic,
-		Parent = parent,
-	})
-	bar:SetAttribute("SpinSpeed", 1.4)
-	CollectionService:AddTag(bar, Tags.Spinner)
+	vane(parent, loc(cur, 0, height, half).Position, 1.4)
 	advance(cur, length)
 end
 
@@ -472,8 +478,8 @@ local function segSplit(parent: Instance, cur: Cursor, length: number)
 	for f = 8, length - 8, 20 do
 		lamp(parent, loc(cur, -13.5, 0, f).Position)
 	end
-	sign(parent, "쉬운 길", loc(cur, -9, 6, 1).Position, Vector3.new(8, 3, 0.5), facingBack(cur))
-	sign(parent, "빠른 길", loc(cur, 9, 6, 1).Position, Vector3.new(8, 3, 0.5), facingBack(cur))
+	sign(parent, "쉬운 길", loc(cur, -9, 9, 1).Position, Vector3.new(8, 3, 0.5), facingBack(cur))
+	sign(parent, "빠른 길", loc(cur, 9, 9, 1).Position, Vector3.new(8, 3, 0.5), facingBack(cur))
 	local heights = { 0, 1.5, 3, 1.5, 0, 0 }
 	local spacing = length / #heights
 	for i, top in heights do
@@ -521,6 +527,100 @@ local function segJumpUp(parent: Instance, cur: Cursor): Part
 	return high
 end
 
+
+-- 징검다리 지붕: 좌우로 엇갈린 지붕을 건너요. 가운데 줄은 늘 지붕 위라 아이도 OK
+local function segZigzag(parent: Instance, cur: Cursor, count: number)
+	for i = 1, count do
+		local x = if i % 2 == 1 then -5 else 5
+		roofBlock(parent, cur, "ZigzagRoof", x, (i - 0.5) * 14, 14, 10, 0, if i % 2 == 0 then C.Brick else C.Plaster)
+	end
+	advance(cur, count * 14)
+end
+
+-- 좁은 길: 폭 6 지붕 용마루(또는 나무다리). 모두 가운데 줄로 달려요
+local function segNarrow(parent: Instance, cur: Cursor, length: number, wooden: boolean)
+	sign(parent, "좁은 길!", loc(cur, 0, 9, 1).Position, Vector3.new(10, 3, 0.5), facingBack(cur))
+	if wooden then
+		part({ Name = "NarrowBridge", Size = Vector3.new(6, 1, length), CFrame = loc(cur, 0, -0.5, length / 2), Color = C.Wood, Material = Enum.Material.WoodPlanks, Parent = parent })
+		for f = 6, length - 4, 12 do
+			for _, side in { -1, 1 } do
+				lamp(parent, loc(cur, side * 3.6, 0, f).Position)
+			end
+		end
+	else
+		roofBlock(parent, cur, "Ridge", 0, length / 2, 6, length, 0, C.Brick, false)
+		sideHouses(parent, cur, length)
+	end
+	narrowMode = true
+	advance(cur, length)
+	narrowMode = false
+end
+
+-- 얼음 미끄럼 내리막: 쭉 미끄러져 내려가며 속도가 붙어요
+local function segSlide(parent: Instance, cur: Cursor, length: number, drop: number)
+	roofBlock(parent, cur, "SlideBase", 0, length / 2, WIDTH, length, -drop, C.Plaster)
+	-- WedgePart 기본 방향은 뒤가 높아서 앞으로 갈수록 내려가요
+	wedge({
+		Name = "IceSlide",
+		Size = Vector3.new(WIDTH, drop, length),
+		CFrame = loc(cur, 0, -drop / 2, length / 2),
+		Color = C.Ice,
+		Material = Enum.Material.Ice,
+		Parent = parent,
+	})
+	advance(cur, length, -drop)
+end
+
+-- 눈 트램펄린: 지붕 끝 쿠션을 밟으면 다음 지붕으로 튀어 올라요
+local function segTrampolines(parent: Instance, cur: Cursor, count: number)
+	local roof, gap = 10, 9
+	for i = 1, count do
+		local f0 = (i - 1) * (roof + gap)
+		roofBlock(parent, cur, "TrampolineRoof", 0, f0 + roof / 2, WIDTH, roof, 0, if i % 2 == 0 then C.Brick else C.Plaster)
+		local pad = part({
+			Name = "SnowCushion",
+			Size = Vector3.new(WIDTH, 0.6, 3),
+			CFrame = loc(cur, 0, 0.3, f0 + roof - 1.5),
+			Color = C.Snow,
+			Material = Enum.Material.Neon,
+			Parent = parent,
+		})
+		pad:SetAttribute("Power", 65)
+		CollectionService:AddTag(pad, Tags.JumpPad)
+	end
+	-- 마지막 쿠션 뒤 틈을 지나 다음 구간으로
+	advance(cur, count * (roof + gap))
+end
+
+-- 풍차 지붕: 회전 막대 두 개를 점프로 넘어요
+local function segWindmill(parent: Instance, cur: Cursor, length: number)
+	sideHouses(parent, cur, length)
+	roofBlock(parent, cur, "WindmillRoof", 0, length / 2, WIDTH, length, 0, C.Brick)
+	vane(parent, loc(cur, 0, 0, length / 3).Position, 1.6)
+	vane(parent, loc(cur, 0, 0, length * 2 / 3).Position, -1.9)
+	advance(cur, length)
+end
+
+-- 썰매 직선: 부스터가 줄줄이 깔린 신나는 직선
+local function segBoostRun(parent: Instance, cur: Cursor, length: number)
+	sideHouses(parent, cur, length)
+	roofBlock(parent, cur, "BoostRoof", 0, length / 2, WIDTH, length, 0, C.Plaster)
+	for f = 6, length - 4, 12 do
+		for lane = -1, 1 do
+			local boost = part({
+				Name = "SledBooster",
+				Size = Vector3.new(5, 0.3, 4),
+				CFrame = loc(cur, lane * Config.LaneWidth, 0.15, f),
+				Color = C.Gold,
+				Material = Enum.Material.Neon,
+				Parent = parent,
+			})
+			CollectionService:AddTag(boost, Tags.Booster)
+		end
+	end
+	advance(cur, length)
+end
+
 local function segFinish(parent: Instance, cur: Cursor)
 	roofBlock(parent, cur, "FinishRoof", 0, 12, WIDTH, 24, 0, C.Plaster).Color = C.Gold
 	local finish = part({
@@ -549,7 +649,7 @@ local function buildCourse(root: Model)
 
 	local cur: Cursor = { cf = CFrame.lookAt(ORIGIN, ORIGIN + Vector3.new(0, 0, 1)) }
 	track(ORIGIN)
-	table.insert(pathPoints, { pos = ORIGIN, split = false })
+	table.insert(pathPoints, { pos = ORIGIN, split = false, narrow = false })
 
 	local short = Config.ShortCourse
 	local cpIndex = 0
@@ -567,37 +667,77 @@ local function buildCourse(root: Model)
 	part({ Name = "ClockFace", Size = Vector3.new(6, 6, 0.4), CFrame = loc(cur, 0, 22, -16.8), Color = C.Light, Material = Enum.Material.Neon, Parent = course })
 	advance(cur, 15)
 
-	-- 1. 굴뚝 지그재그
-	segChimneys(course, cur, if short then 28 else 40)
-	-- 2. 오른쪽 코너
-	segCorner(course, cur, "Right")
-	-- 3. 지붕 계단 (점프로 한 칸씩 3 높이씩)
-	segRoofSteps(course, cur, if short then 3 else 5, 3, 9)
-	nextCheckpoint(segFlat(course, cur, "Checkpoint1", 12, C.Plaster))
-	if not short then
-		-- 4. 틈 점프 → 박공지붕 + 풍향계
+	if short then
+		-- 짧은 코스 (어린이용, 코너 4곳)
+		segChimneys(course, cur, 28)
+		segCorner(course, cur, "Right")
+		segRoofSteps(course, cur, 3, 3, 9)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Plaster))
+		segCorner(course, cur, "Left", C.Plaster)
+		segIcicles(course, cur, 3)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		segCorner(course, cur, "Right", C.Plaster)
+		segStairs(course, cur, 6, 1, 3)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		nextCheckpoint(segJumpUp(course, cur))
+		segCorner(course, cur, "Left", C.Brick)
+		segFinish(course, cur)
+	else
+		-- 긴 코스 (코너 12곳, 완주 약 1분 40초~2분)
+		-- 1구간: 굴뚝 피하기
+		segChimneys(course, cur, 44)
+		segCorner(course, cur, "Right")
+		-- 2구간: 지붕 계단 오르기 → 박공지붕
+		segRoofSteps(course, cur, 5, 3, 9)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Plaster))
 		advance(cur, 6)
 		segGable(course, cur, 40, 8)
 		segFlat(course, cur, "AfterGable", 8, C.Plaster)
+		segCorner(course, cur, "Left", C.Plaster)
+		-- 3구간: 고드름 발판 → 징검다리 지붕
+		segIcicles(course, cur, 6)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		segZigzag(course, cur, 7)
+		segFlat(course, cur, "AfterZigzag", 10, C.Plaster)
+		segCorner(course, cur, "Right", C.Brick)
+		-- 4구간: 좁은 용마루 → 얼음 미끄럼 → 갈림길
+		segNarrow(course, cur, 44, false)
+		segSlide(course, cur, 32, 8)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Brick))
+		segSplit(course, cur, 90)
+		segCorner(course, cur, "Left", C.Plaster)
+		-- 5구간: 눈 트램펄린 → 풍차 지붕
+		segTrampolines(course, cur, 4)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Plaster))
+		segWindmill(course, cur, 48)
+		segCorner(course, cur, "Right", C.Brick)
+		-- 6구간: 나무 계단 오르기 → 내리막 지붕 계단 → 골목 위 나무다리
+		segStairs(course, cur, 10, 1, 3)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		segRoofSteps(course, cur, 4, -2, 8)
+		segFlat(course, cur, "BeforeBridge", 8, C.Plaster)
+		segNarrow(course, cur, 36, true)
+		segCorner(course, cur, "Left", C.Plaster)
+		-- 7구간: 굴뚝 피하기 2 → 징검다리 지붕
+		segChimneys(course, cur, 36)
+		segZigzag(course, cur, 5)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Brick))
+		segCorner(course, cur, "Right", C.Plaster)
+		-- 8구간: 얼음 미끄럼 → 고드름 발판
+		segSlide(course, cur, 28, 6)
+		segIcicles(course, cur, 4)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 10, C.Plaster))
+		segCorner(course, cur, "Left", C.Brick)
+		-- 9구간: 지붕 계단 → 연기 점프대로 마을에서 제일 높은 지붕
+		segRoofSteps(course, cur, 3, 3, 9)
+		nextCheckpoint(segFlat(course, cur, "Checkpoint", 12, C.Brick))
+		nextCheckpoint(segJumpUp(course, cur))
+		segCorner(course, cur, "Right", C.Plaster)
+		-- 10구간: 썰매 직선 → 결승
+		segBoostRun(course, cur, 48)
+		segCorner(course, cur, "Left", C.Brick)
+		segFinish(course, cur)
 	end
-	-- 5. 왼쪽 코너
-	segCorner(course, cur, "Left", C.Plaster)
-	-- 6. 고드름 발판
-	segIcicles(course, cur, if short then 3 else 6)
-	nextCheckpoint(segFlat(course, cur, "Checkpoint2", 10, C.Brick))
-	if not short then
-		-- 7. 갈림길
-		segSplit(course, cur, 80)
-	end
-	-- 8. 오른쪽 코너 → 나무 계단
-	segCorner(course, cur, "Right", C.Plaster)
-	segStairs(course, cur, if short then 6 else 10, 1, 3)
-	nextCheckpoint(segFlat(course, cur, "Checkpoint3", 10, C.Brick))
-	-- 9. 연기 점프대로 높은 지붕
-	nextCheckpoint(segJumpUp(course, cur))
-	-- 10. 왼쪽 코너 → 결승
-	segCorner(course, cur, "Left", C.Brick)
-	segFinish(course, cur)
 
 	-- 아래 눈 쌓인 골목: 떨어지면 마지막 체크포인트로 돌아가요
 	local pad = 40
@@ -649,6 +789,7 @@ local function addPathMarkers(root: Model)
 		m.CanTouch = false
 		m.CastShadow = false
 		m:SetAttribute("Split", p.split)
+		m:SetAttribute("Narrow", p.narrow)
 	end
 	folder.Parent = root
 end
@@ -675,6 +816,7 @@ local function publishPath()
 	for i, m in list do
 		folder:SetAttribute("P" .. i, m.Position)
 		folder:SetAttribute("S" .. i, m:GetAttribute("Split") == true)
+		folder:SetAttribute("N" .. i, m:GetAttribute("Narrow") == true)
 	end
 	folder.Parent = ReplicatedStorage
 end

@@ -3,7 +3,7 @@
 -- 경로는 코스 가운데 선을 잇는 점들이고, x/z(평면)만 써요.
 -- Roblox 좌표에서 진행 방향 (fx, fz)의 오른쪽은 (-fz, fx) 예요.
 
-export type Point = { x: number, z: number, split: boolean }
+export type Point = { x: number, z: number, split: boolean, narrow: boolean? }
 
 export type SteerResult = {
 	dx: number, -- 가야 할 방향 (단위 벡터)
@@ -60,26 +60,26 @@ function PathFollow.Nearest(points: { Point }, px: number, pz: number, hint: num
 end
 
 -- 경로 위 거리 s 지점의 위치와 그 구간 방향
-function PathFollow.PointAt(points: { Point }, cum: { number }, s: number): (number, number, number, number, boolean)
+function PathFollow.PointAt(points: { Point }, cum: { number }, s: number): (number, number, number, number, boolean, boolean)
 	local n = #points
 	if s >= cum[n] then
 		local a, b = points[n - 1], points[n]
 		local len = math.max(segLength(a, b), 1e-6)
 		local fx, fz = (b.x - a.x) / len, (b.z - a.z) / len
 		local extra = s - cum[n]
-		return b.x + fx * extra, b.z + fz * extra, fx, fz, b.split
+		return b.x + fx * extra, b.z + fz * extra, fx, fz, b.split, b.narrow == true
 	end
 	for i = 1, n - 1 do
 		if s <= cum[i + 1] then
 			local a, b = points[i], points[i + 1]
 			local len = math.max(cum[i + 1] - cum[i], 1e-6)
 			local t = (s - cum[i]) / len
-			return a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, (b.x - a.x) / len, (b.z - a.z) / len, b.split
+			return a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, (b.x - a.x) / len, (b.z - a.z) / len, b.split, b.narrow == true
 		end
 	end
 	local a, b = points[1], points[2]
 	local len = math.max(segLength(a, b), 1e-6)
-	return a.x, a.z, (b.x - a.x) / len, (b.z - a.z) / len, b.split
+	return a.x, a.z, (b.x - a.x) / len, (b.z - a.z) / len, b.split, b.narrow == true
 end
 
 -- 줄(lane): -1 왼쪽, 0 가운데, 1 오른쪽. 갈림길에서 가운데는 낭떠러지라 왼쪽(쉬운 길)으로 가요.
@@ -96,16 +96,24 @@ function PathFollow.Steer(
 ): SteerResult
 	local seg, t, offPath = PathFollow.Nearest(points, px, pz, hint)
 	local s = cum[seg] + (cum[seg + 1] - cum[seg]) * t
-	local tx, tz, fx, fz, split = PathFollow.PointAt(points, cum, s + lookahead)
-	-- 갈림길은 미리(앞 12칸부터) 쉬운 길/빠른 길 쪽으로 옮겨 가요
+	local _, _, _, _, split, narrow = PathFollow.PointAt(points, cum, s + lookahead)
+	-- 갈림길은 앞 12칸, 좁은 길은 앞 24칸부터 미리 줄을 맞춰요
 	local _, _, _, _, splitSoon = PathFollow.PointAt(points, cum, s + lookahead + 12)
-	-- 갈림길 끝까지는 옆길을 유지해요 (가운데로 미리 꺾으면 떨어져요)
+	local _, _, _, _, _, narrowSoon = PathFollow.PointAt(points, cum, s + lookahead + 24)
+	-- 끝날 때까지는 그 줄을 유지해요 (미리 빠지면 떨어져요)
 	split = split or splitSoon or points[seg + 1].split
+	narrow = narrow or narrowSoon or points[seg + 1].narrow == true
 	local offset = lane * laneWidth
 	if split then
 		local side = if lane == 0 then -1 else lane
 		offset = side * splitWidth
 	end
+	if narrow then
+		offset = 0
+	end
+	-- 옆줄은 코너 안쪽에서 제자리걸음하지 않게 더 멀리 봐요
+	local look = lookahead + 1.5 * math.abs(offset)
+	local tx, tz, fx, fz = PathFollow.PointAt(points, cum, s + look)
 	-- 오른쪽 = (-fz, fx)
 	tx += -fz * offset
 	tz += fx * offset

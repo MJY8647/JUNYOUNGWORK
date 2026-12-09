@@ -47,23 +47,25 @@ print(string.format("  %d parts, %d checkpoints", #all, #cps))
 do
 	local pts = {}
 	for _, p in pathPoints do
-		table.insert(pts, { x = p.pos.X, z = p.pos.Z, split = p.split })
+		table.insert(pts, { x = p.pos.X, z = p.pos.Z, split = p.split, narrow = p.narrow })
 	end
 	local cum = PathFollow.Cumulative(pts)
 	local total = cum[#cum]
 	local function simulate(laneSeq)
 		local x, z = pts[1].x, pts[1].z
-		local hint, maxOff, splitMin, splitMax = 1, 0, math.huge, 0
+		local hint, maxOff, splitMin, splitMax, narrowMax = 1, 0, math.huge, 0, 0
 		local dt, speed = 1 / 30, 22
 		local reached = false
-		for step = 1, 30 * 120 do
+		for step = 1, 30 * 300 do
 			local lane = laneSeq(step)
 			local r = PathFollow.Steer(pts, cum, x, z, hint, lane, 8, 9, 6)
 			hint = r.segment
 			x += r.dx * speed * dt
 			z += r.dz * speed * dt
 			local seg = pts[r.segment + 1]
-			if seg.split then
+			if seg.narrow then
+				narrowMax = math.max(narrowMax, r.offPath)
+			elseif seg.split then
 				splitMin = math.min(splitMin, r.offPath)
 				splitMax = math.max(splitMax, r.offPath)
 			else
@@ -74,10 +76,11 @@ do
 				break
 			end
 		end
-		return reached, maxOff, splitMin, splitMax
+		return reached, maxOff, splitMin, splitMax, narrowMax
 	end
 	for _, lane in { -1, 0, 1 } do
-		local reached, maxOff, sMin, sMax = simulate(function() return lane end)
+		local reached, maxOff, sMin, sMax, nMax = simulate(function() return lane end)
+		check(string.format("auto-run lane %d stays on narrow paths (max %.1f of 3)", lane, nMax), nMax <= 2.5)
 		check("auto-run lane " .. lane .. " reaches finish", reached)
 		check(string.format("auto-run lane %d stays on roofs (max %.1f of 11)", lane, maxOff), maxOff <= 11)
 		if sMin < math.huge then
@@ -88,7 +91,7 @@ do
 	-- 계속 줄을 바꿔도 코스 안에 머무는지
 	local reached, maxOff = simulate(function(step) return ({ -1, 0, 1, 0 })[math.floor(step / 20) % 4 + 1] end)
 	check(string.format("lane switching every 0.7s stays on roofs (max %.1f)", maxOff), reached and maxOff <= 11)
-	print(string.format("  path: %d points, %.0f studs", #pts, total))
+	print(string.format("  path: %d points, %.0f studs (pure running %.0f s at speed 22)", #pts, total, total / 22))
 end
 print(string.format("Geometry tests (%s): %d passed, %d failed", SHORT_LABEL, passed, failed))
 if failed > 0 then error("geometry tests failed") end

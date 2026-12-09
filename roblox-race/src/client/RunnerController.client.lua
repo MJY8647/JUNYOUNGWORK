@@ -56,7 +56,12 @@ local function loadPath(): boolean
 	for i = 1, count do
 		local p = folder:GetAttribute("P" .. i)
 		if typeof(p) == "Vector3" then
-			table.insert(points, { x = p.X, z = p.Z, split = folder:GetAttribute("S" .. i) == true })
+			table.insert(points, {
+				x = p.X,
+				z = p.Z,
+				split = folder:GetAttribute("S" .. i) == true,
+				narrow = folder:GetAttribute("N" .. i) == true,
+			})
 		end
 	end
 	cum = PathFollow.Cumulative(points)

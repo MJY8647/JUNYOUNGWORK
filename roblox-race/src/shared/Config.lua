@@ -4,7 +4,7 @@ local Config = {}
 
 Config.GameName = "스노우 루프 레이스"
 
--- 코스 길이: true면 박공지붕·갈림길을 빼고 계단·발판을 줄인 짧은 코스 (어린이용, 완주 약 30~50초)
+-- 코스 길이: false = 긴 코스 (코너 12곳, 완주 약 1분 40초~2분), true = 짧은 코스 (어린이용, 코너 4곳, 약 30~50초)
 Config.ShortCourse = false
 
 -- 인원
@@ -15,8 +15,8 @@ Config.MaxRacers = 8
 -- 시간 (초)
 Config.IntermissionTime = 15
 Config.CountdownTime = 3
-Config.RaceTimeLimit = 180
-Config.AfterFirstFinishTime = 30 -- 1등 도착 후 남은 사람에게 주는 시간
+Config.RaceTimeLimit = 300
+Config.AfterFirstFinishTime = 45 -- 1등 도착 후 남은 사람에게 주는 시간
 Config.ResultsTime = 8
 
 -- 캐릭터 (레이스 중에는 자동으로 달려요)

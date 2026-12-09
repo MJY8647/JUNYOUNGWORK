@@ -24,7 +24,7 @@ local function myParts(hit: BasePart): (Humanoid?, BasePart?)
 	return nil, nil
 end
 
-local function onJumpPad(hit: BasePart)
+local function onJumpPad(pad: BasePart, hit: BasePart)
 	local humanoid, root = myParts(hit)
 	if not humanoid or not root or humanoid.WalkSpeed == 0 then
 		return
@@ -34,10 +34,11 @@ local function onJumpPad(hit: BasePart)
 	end
 	lastJump = os.clock()
 	local v = root.AssemblyLinearVelocity
-	root.AssemblyLinearVelocity = Vector3.new(v.X, Config.JumpPadPower, v.Z)
+	local power = pad:GetAttribute("Power")
+	root.AssemblyLinearVelocity = Vector3.new(v.X, if typeof(power) == "number" then power else Config.JumpPadPower, v.Z)
 end
 
-local function onBooster(hit: BasePart)
+local function onBooster(_pad: BasePart, hit: BasePart)
 	local humanoid = myParts(hit)
 	if not humanoid or humanoid.WalkSpeed == 0 then
 		return
@@ -53,10 +54,12 @@ local function onBooster(hit: BasePart)
 	end)
 end
 
-local function bind(tag: string, handler: (BasePart) -> ())
+local function bind(tag: string, handler: (BasePart, BasePart) -> ())
 	local function hook(inst: Instance)
 		if inst:IsA("BasePart") then
-			inst.Touched:Connect(handler)
+			inst.Touched:Connect(function(hit)
+				handler(inst, hit)
+			end)
 		end
 	end
 	for _, inst in CollectionService:GetTagged(tag) do

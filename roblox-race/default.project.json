@@ -53,6 +53,9 @@
       "$className": "Workspace",
       "Course": {
         "$path": "map/Course.model.json"
+      },
+      "$properties": {
+        "StreamingEnabled": false
       }
     }
   }
