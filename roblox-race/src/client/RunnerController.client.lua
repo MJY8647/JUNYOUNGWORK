@@ -156,8 +156,17 @@ local function changeLane(delta: number)
 	lane = math.clamp(lane + delta, -1, 1)
 end
 
+local isFlying: () -> boolean = function()
+	return false
+end
+local hopFlight: () -> () = function() end
+local endFlightHook: () -> () = function() end
 local function jump()
 	if not autoRun then
+		return
+	end
+	if isFlying() then
+		hopFlight()
 		return
 	end
 	local humanoid, root = getHumanoid()
@@ -203,6 +212,9 @@ end
 
 local function stopAutoRun(restoreControls: boolean)
 	autoRun = false
+	if isFlying() then
+		endFlightHook()
+	end
 	hintLabel.Visible = false
 	player:SetAttribute("AutoRun", false)
 	local humanoid = getHumanoid()
@@ -233,14 +245,261 @@ raceState.OnClientEvent:Connect(function(state: string, data: any)
 	end
 end)
 
+---------------------------------------------------------------------
+-- 루돌프 하늘길: 방울을 먹은 채 썰매 발판에 닿으면 하늘 트랙을 날아요
+--  좌우로 밀기 = 줄 바꾸기, 탭 = 살짝 위로 솟기
+--  황금 고리 통과 = 잠깐 빨라짐, 먹구름 = 잠깐 느려짐, 썰매 = 업그레이드(계속 더 빠름)
+---------------------------------------------------------------------
+local raceAction = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RaceAction", 10) :: RemoteEvent?
+type SkyMark = { pos: Vector3, used: boolean }
+local sky = {
+	loaded = false,
+	pts = {} :: { Vector3 },
+	cum = {} :: { number },
+	rings = {} :: { SkyMark },
+	clouds = {} :: { SkyMark },
+	sleigh = nil :: SkyMark?,
+	landing = nil :: CFrame?,
+	pads = {} :: { BasePart },
+}
+local flying = false
+local flyS = 0
+local flyOffset = 0
+local flyLift = 0
+local flyLiftVel = 0
+local flyBoostUntil = 0
+local flySlowUntil = 0
+
+local function loadSky(): boolean
+	if sky.loaded then
+		return #sky.pts > 1
+	end
+	local course = workspace:FindFirstChild("Course")
+	local route = course and course:FindFirstChild("SkyRoute")
+	if not route then
+		return false
+	end
+	sky.loaded = true
+	local folder = route:FindFirstChild("SkyPath")
+	local list = {}
+	if folder then
+		for _, m in folder:GetChildren() do
+			if m:IsA("BasePart") then
+				table.insert(list, m)
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.Name < b.Name
+	end)
+	for _, m in list do
+		table.insert(sky.pts, m.Position)
+	end
+	sky.cum = { 0 }
+	for i = 2, #sky.pts do
+		sky.cum[i] = sky.cum[i - 1] + (sky.pts[i] - sky.pts[i - 1]).Magnitude
+	end
+	for _, m in route:GetChildren() do
+		if m:IsA("BasePart") then
+			if m.Name == "SkyRing" then
+				table.insert(sky.rings, { pos = m.Position, used = false })
+			elseif m.Name == "StormCloud" then
+				table.insert(sky.clouds, { pos = m.Position, used = false })
+			elseif m.Name == "SleighPickup" then
+				sky.sleigh = { pos = m.Position, used = false }
+			elseif m.Name == "SkyLanding" then
+				sky.landing = m.CFrame
+			end
+		end
+	end
+	for _, d in course:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "SleighPad" then
+			table.insert(sky.pads, d)
+		end
+	end
+	return #sky.pts > 1
+end
+
+local function skyAt(dist: number): (Vector3, Vector3)
+	local n = #sky.pts
+	if dist >= sky.cum[n] then
+		local dir = (sky.pts[n] - sky.pts[n - 1]).Unit
+		return sky.pts[n], dir
+	end
+	for i = 1, n - 1 do
+		if dist <= sky.cum[i + 1] then
+			local a, b = sky.pts[i], sky.pts[i + 1]
+			local t = (dist - sky.cum[i]) / math.max(sky.cum[i + 1] - sky.cum[i], 1e-6)
+			return a:Lerp(b, t), (b - a).Unit
+		end
+	end
+	return sky.pts[1], (sky.pts[2] - sky.pts[1]).Unit
+end
+
+-- 화면 가운데 큰 알림 (방울·썰매·고리)
+local function flash(text: string, color: Color3?)
+	hintLabel.Text = text
+	hintLabel.TextColor3 = color or Color3.fromRGB(255, 236, 120)
+	hintLabel.Visible = true
+	local token = text
+	task.delay(1.6, function()
+		if hintLabel.Text == token then
+			hintLabel.Visible = false
+		end
+	end)
+end
+
+player:GetAttributeChangedSignal("HasReindeer"):Connect(function()
+	if player:GetAttribute("HasReindeer") == true then
+		flash("루돌프 방울 획득! 썰매 발판에서 하늘로!", Color3.fromRGB(255, 120, 120))
+	end
+end)
+
+local function startFlight()
+	if flying or not loadSky() then
+		return
+	end
+	local humanoid = getHumanoid()
+	if not humanoid then
+		return
+	end
+	flying = true
+	flyS = 0
+	flyOffset = 0
+	flyLift = 0
+	flyLiftVel = 0
+	for _, r in sky.rings do
+		r.used = false
+	end
+	for _, c in sky.clouds do
+		c.used = false
+	end
+	if sky.sleigh then
+		sky.sleigh.used = false
+	end
+	lane = 0
+	humanoid.PlatformStand = true
+	if raceAction then
+		raceAction:FireServer("FlyStart")
+	end
+	flash("하늘로 출발! 고리를 통과하세요!", Color3.fromRGB(255, 205, 90))
+end
+
+local function endFlight()
+	flying = false
+	local humanoid, root = getHumanoid()
+	if raceAction then
+		raceAction:FireServer("FlyEnd")
+	end
+	if humanoid and root and sky.landing then
+		humanoid.PlatformStand = false
+		root.CFrame = sky.landing + Vector3.new(0, 1, 0)
+		root.AssemblyLinearVelocity = sky.landing.LookVector * Config.WalkSpeed
+		camForward = sky.landing.LookVector
+	end
+	-- 지붕 길을 처음부터 다시 찾게 해요 (착지 지점에서 이어 달리기)
+	steerState = { offset = lane * Config.LaneWidth }
+	hint = 1
+end
+
+isFlying = function()
+	return flying
+end
+endFlightHook = endFlight
+hopFlight = function()
+	if flyLift < 2 then
+		flyLiftVel = 26
+	end
+end
+
+local function flightStep(dt: number)
+	local humanoid, root = getHumanoid()
+	if not humanoid or not root then
+		flying = false
+		return
+	end
+	local now = os.clock()
+	local hasSleigh = player:GetAttribute("HasSleigh") == true
+	local speed = if hasSleigh then 56 else 44
+	if now < flyBoostUntil then
+		speed *= 1.45
+	elseif now < flySlowUntil then
+		speed *= 0.55
+	end
+	flyS += speed * dt
+	local center, dir = skyAt(flyS)
+	local right = dir:Cross(Vector3.yAxis)
+	if right.Magnitude < 1e-3 then
+		right = Vector3.xAxis
+	end
+	right = right.Unit
+	local upv = right:Cross(dir).Unit
+	-- 줄 바꾸기는 부드럽게, 탭은 살짝 솟았다 내려와요
+	local want = lane * Config.LaneWidth
+	flyOffset += math.clamp(want - flyOffset, -24 * dt, 24 * dt)
+	flyLiftVel -= 60 * dt
+	flyLift = math.max(0, flyLift + flyLiftVel * dt)
+	if flyLift == 0 then
+		flyLiftVel = 0
+	end
+	local pos = center + right * flyOffset + upv * flyLift
+	-- 살짝 기울어지는 연출 (줄 바꿀 때)
+	local bank = math.clamp((want - flyOffset) * -0.04, -0.35, 0.35)
+	root.CFrame = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, bank)
+	root.AssemblyLinearVelocity = dir * speed
+	camForward = camForward:Lerp(Vector3.new(dir.X, 0, dir.Z), 0.1)
+
+	-- 고리·먹구름·썰매
+	for _, r in sky.rings do
+		if not r.used and (r.pos - pos).Magnitude < 5 then
+			r.used = true
+			flyBoostUntil = now + 1.2
+			flash("슈웅! 가속!", Color3.fromRGB(255, 205, 90))
+		end
+	end
+	for _, c in sky.clouds do
+		if not c.used and (c.pos - pos).Magnitude < 5.5 then
+			c.used = true
+			flySlowUntil = now + 1
+			flash("먹구름! 느려졌어요", Color3.fromRGB(170, 180, 210))
+		end
+	end
+	local sl = sky.sleigh
+	if sl and not sl.used and not hasSleigh and (sl.pos - pos).Magnitude < 6 then
+		sl.used = true
+		if raceAction then
+			raceAction:FireServer("Sleigh")
+		end
+		flash("썰매 획득! 루돌프가 썰매를 끌어요!", Color3.fromRGB(255, 120, 120))
+	end
+	if flyS >= sky.cum[#sky.cum] then
+		endFlight()
+	end
+end
+
 -- 매 프레임 길 따라 달리기
 RunService.RenderStepped:Connect(function(dt: number)
 	if not autoRun then
 		return
 	end
+	if flying then
+		flightStep(dt)
+		return
+	end
 	local humanoid, root = getHumanoid()
 	if not humanoid or not root then
 		return
+	end
+	-- 방울이 있으면 썰매 발판 위에서 하늘로
+	if player:GetAttribute("HasReindeer") == true and loadSky() then
+		for _, pad in sky.pads do
+			local d = root.Position - pad.Position
+			local lp = pad.CFrame:PointToObjectSpace(root.Position)
+			if math.abs(lp.X) < pad.Size.X / 2 + 1 and math.abs(lp.Z) < pad.Size.Z / 2 + 1 and d.Y > -1 and d.Y < 7 then
+				startFlight()
+				return
+			end
+		end
 	end
 	if humanoid.FloorMaterial ~= Enum.Material.Air then
 		usedDoubleJump = false

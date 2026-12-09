@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Scoring = require(ReplicatedStorage.Shared.Scoring)
 local CourseBuilder = require(script.Parent.CourseBuilder)
 local Obstacles = require(script.Parent.Obstacles)
+local Reindeer = require(script.Parent.Reindeer)
 
 local States = Config.States
 local Modes = Config.Modes
@@ -36,6 +37,12 @@ local mapOk, mapErr = pcall(function()
 end)
 if not mapOk then
 	warn("[스노우 루프 레이스] 맵 준비 오류: " .. tostring(mapErr))
+end
+local reindeerOk, reindeerErr = pcall(function()
+	Reindeer.Start()
+end)
+if not reindeerOk then
+	warn("[스노우 루프 레이스] 루돌프 준비 오류: " .. tostring(reindeerErr))
 end
 local obstaclesOk, obstaclesErr = pcall(function()
 	Obstacles.Start()
@@ -407,6 +414,8 @@ local function startRace(): boolean
 			player.Team = team
 			player.Neutral = false
 		end
+		Reindeer.Reset(player)
+		player:SetAttribute("Racing", true)
 		racers[player] = {
 			checkpoint = 0,
 			finished = false,
@@ -538,6 +547,8 @@ local function showResults()
 	-- 로비로 돌려보내기
 	for player in racers do
 		if player.Parent then
+			player:SetAttribute("Racing", false)
+			Reindeer.Reset(player)
 			player.Team = nil
 			player.Neutral = true
 			teleport(player, getLobbySpawn() * CFrame.new(math.random(-8, 8), 0, math.random(-8, 8)))

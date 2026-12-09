@@ -21,6 +21,9 @@ Config.ResultsTime = 8
 
 -- 캐릭터 (레이스 중에는 자동으로 달려요)
 Config.WalkSpeed = 24
+-- 길 건너 줄집 최대 개수 (블록 집 1채 ≈ 부품 7개. 폰에서 안 끊기는 선으로 잡았어요)
+-- Studio에서 3D 집 모델로 바꾸면(HouseSkin) 1채 ≈ 부품 1~2개라 300채까지 늘려도 괜찮아요
+Config.RowHouseLimit = 180
 Config.JumpPower = 50
 Config.DoubleJumpPower = 45 -- 공중에서 한 번 더 탭하면 위로 튀는 힘
 Config.LaneWidth = 8 -- 좌우 줄 간격 (줄은 왼쪽·가운데·오른쪽 3개)
