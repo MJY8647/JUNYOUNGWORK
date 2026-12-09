@@ -60,9 +60,10 @@ Config.PartyMax = 8 -- 파티(우리끼리 방) 최대 인원
 
 -- 배경음악: Studio에서 음악 파일을 올리고 받은 번호(애셋 ID)를 넣어요. 비어 있으면 음악 없이 진행돼요
 Config.Music = {
-	Lobby = "", -- 예: "rbxassetid://1234567890"  (SnowRoofRace-로비.ogg)
-	Race = "", -- (SnowRoofRace-레이스.ogg)
-	Sky = "", -- 루돌프 비행 중 (SnowRoofRace-하늘길.ogg)
+	-- 곡이 서로 바뀌어 들리면 번호만 맞바꿔 주세요
+	Lobby = "rbxassetid://80727922609674", -- 로비 (SnowRoofRace-로비.ogg)
+	Race = "rbxassetid://129329240581769", -- 레이스 (SnowRoofRace-레이스.ogg)
+	Sky = "rbxassetid://100615775617193", -- 루돌프 비행 중 (SnowRoofRace-하늘길.ogg)
 }
 Config.MusicVolume = 0.45
 
