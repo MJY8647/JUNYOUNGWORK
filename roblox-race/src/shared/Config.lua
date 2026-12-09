@@ -2,7 +2,7 @@
 -- 게임 전체 설정. 숫자만 바꾸면 게임 밸런스가 바뀌어요.
 local Config = {}
 
-Config.GameName = "비비하우스 레이스"
+Config.GameName = "스노우 루프 레이스"
 
 -- 인원
 Config.MinPlayersForRace = 2 -- 이보다 적으면 혼자 타임어택
@@ -23,24 +23,31 @@ Config.BoostMultiplier = 1.6
 Config.BoostDuration = 2
 Config.JumpPadPower = 90
 
--- 팀전 (카페 메뉴 이름으로 팀 이름을 바꿀 수 있어요)
+-- 팀전 (이름과 색은 마음대로 바꿀 수 있어요)
 Config.Teams = {
-	{ Name = "라떼팀", Color = BrickColor.new("Nougat") },
-	{ Name = "초코팀", Color = BrickColor.new("Reddish brown") },
+	{ Name = "빨간목도리팀", Color = BrickColor.new("Really red") },
+	{ Name = "초록목도리팀", Color = BrickColor.new("Dark green") },
 }
 
 -- 순위별 점수: 1등 10점, 2등 8점 ... (팀전 합산용)
 Config.PointsByRank = { 10, 8, 6, 5, 4, 3, 2, 1 }
 
--- 카페 테마 색상
+-- 겨울 마을 테마 색상
 Config.Colors = {
-	Floor = Color3.fromRGB(236, 222, 199), -- 크림
-	Wood = Color3.fromRGB(140, 94, 60), -- 원목
-	Coffee = Color3.fromRGB(92, 58, 38), -- 커피
-	Mint = Color3.fromRGB(152, 214, 190), -- 포인트 민트
-	Pink = Color3.fromRGB(246, 178, 190), -- 딸기 크림
+	Snow = Color3.fromRGB(240, 246, 252), -- 눈
+	Roof = Color3.fromRGB(120, 62, 52), -- 기와 지붕
+	Brick = Color3.fromRGB(150, 78, 60), -- 벽돌 굴뚝
+	Plaster = Color3.fromRGB(232, 220, 196), -- 회벽
+	Wood = Color3.fromRGB(110, 74, 48), -- 목재
+	Pine = Color3.fromRGB(38, 96, 62), -- 전나무
+	Ice = Color3.fromRGB(170, 214, 240), -- 얼음
+	Light = Color3.fromRGB(255, 200, 110), -- 전구 불빛
 	Gold = Color3.fromRGB(255, 205, 90),
 	Danger = Color3.fromRGB(230, 90, 80),
+	-- UI 색
+	Panel = Color3.fromRGB(34, 44, 72), -- 밤하늘 남색
+	Text = Color3.fromRGB(250, 246, 238),
+	Accent = Color3.fromRGB(152, 214, 190),
 }
 
 -- 오브젝트 태그 (CollectionService)

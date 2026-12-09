@@ -3,7 +3,7 @@
     <Properties>
       <string name="Name">Lighting</string>
       <float name="Brightness">2</float>
-      <float name="ClockTime">14.5</float>
+      <float name="ClockTime">17.6</float>
     </Properties>
   </Item>
   <Item class="ReplicatedStorage" referent="1">
@@ -21,7 +21,7 @@
 -- 게임 전체 설정. 숫자만 바꾸면 게임 밸런스가 바뀌어요.
 local Config = {}
 
-Config.GameName = "비비하우스 레이스"
+Config.GameName = "스노우 루프 레이스"
 
 -- 인원
 Config.MinPlayersForRace = 2 -- 이보다 적으면 혼자 타임어택
@@ -42,24 +42,31 @@ Config.BoostMultiplier = 1.6
 Config.BoostDuration = 2
 Config.JumpPadPower = 90
 
--- 팀전 (카페 메뉴 이름으로 팀 이름을 바꿀 수 있어요)
+-- 팀전 (이름과 색은 마음대로 바꿀 수 있어요)
 Config.Teams = {
-	{ Name = "라떼팀", Color = BrickColor.new("Nougat") },
-	{ Name = "초코팀", Color = BrickColor.new("Reddish brown") },
+	{ Name = "빨간목도리팀", Color = BrickColor.new("Really red") },
+	{ Name = "초록목도리팀", Color = BrickColor.new("Dark green") },
 }
 
 -- 순위별 점수: 1등 10점, 2등 8점 ... (팀전 합산용)
 Config.PointsByRank = { 10, 8, 6, 5, 4, 3, 2, 1 }
 
--- 카페 테마 색상
+-- 겨울 마을 테마 색상
 Config.Colors = {
-	Floor = Color3.fromRGB(236, 222, 199), -- 크림
-	Wood = Color3.fromRGB(140, 94, 60), -- 원목
-	Coffee = Color3.fromRGB(92, 58, 38), -- 커피
-	Mint = Color3.fromRGB(152, 214, 190), -- 포인트 민트
-	Pink = Color3.fromRGB(246, 178, 190), -- 딸기 크림
+	Snow = Color3.fromRGB(240, 246, 252), -- 눈
+	Roof = Color3.fromRGB(120, 62, 52), -- 기와 지붕
+	Brick = Color3.fromRGB(150, 78, 60), -- 벽돌 굴뚝
+	Plaster = Color3.fromRGB(232, 220, 196), -- 회벽
+	Wood = Color3.fromRGB(110, 74, 48), -- 목재
+	Pine = Color3.fromRGB(38, 96, 62), -- 전나무
+	Ice = Color3.fromRGB(170, 214, 240), -- 얼음
+	Light = Color3.fromRGB(255, 200, 110), -- 전구 불빛
 	Gold = Color3.fromRGB(255, 205, 90),
 	Danger = Color3.fromRGB(230, 90, 80),
+	-- UI 색
+	Panel = Color3.fromRGB(34, 44, 72), -- 밤하늘 남색
+	Text = Color3.fromRGB(250, 246, 238),
+	Accent = Color3.fromRGB(152, 214, 190),
 }
 
 -- 오브젝트 태그 (CollectionService)
@@ -113,11 +120,12 @@ return Config
         <Properties>
           <string name="Name">CourseBuilder</string>
           <string name="Source"><![CDATA[--!strict
--- 비비하우스 카페 테마 레이스 코스를 코드로 만들어요.
+-- 눈 덮인 겨울 마을 지붕 레이스 코스를 코드로 만들어요.
 -- Workspace에 "Course"라는 모델이 이미 있으면(Studio에서 직접 만든 맵) 아무것도 만들지 않아요.
 -- 직접 맵을 만들 때는 README의 "태그 규칙"을 따라주세요.
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -126,14 +134,16 @@ local C = Config.Colors
 
 local CourseBuilder = {}
 
--- 코스 기준 위치: 로비(원점)와 떨어진 공중
+-- 코스 기준 위치: 로비 광장(원점)과 떨어진 곳
 local ORIGIN = Vector3.new(200, 30, 0)
 local WIDTH = 24
+local GROUND = -40 -- 코스 아래 골목 바닥 높이 (코스 기준)
 
 type PartProps = {
 	Name: string?,
 	Size: Vector3,
-	Position: Vector3,
+	Position: Vector3?,
+	CFrame: CFrame?,
 	Color: Color3?,
 	Material: Enum.Material?,
 	Shape: Enum.PartType?,
@@ -143,22 +153,36 @@ type PartProps = {
 	Parent: Instance,
 }
 
-local function part(props: PartProps): Part
-	local p = Instance.new("Part")
-	p.Name = props.Name or "Part"
+local function applyProps(p: BasePart, props: PartProps)
+	p.Name = props.Name or p.ClassName
 	p.Size = props.Size
-	p.Position = props.Position
-	p.Color = props.Color or C.Floor
-	p.Material = props.Material or Enum.Material.SmoothPlastic
-	if props.Shape then
-		p.Shape = props.Shape
+	if props.CFrame then
+		p.CFrame = props.CFrame
+	elseif props.Position then
+		p.Position = props.Position
 	end
+	p.Color = props.Color or C.Snow
+	p.Material = props.Material or Enum.Material.Snow
 	p.Anchored = if props.Anchored == nil then true else props.Anchored
 	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
 	p.Transparency = props.Transparency or 0
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = props.Parent
+end
+
+local function part(props: PartProps): Part
+	local p = Instance.new("Part")
+	if props.Shape then
+		p.Shape = props.Shape
+	end
+	applyProps(p, props)
+	return p
+end
+
+local function wedge(props: PartProps): WedgePart
+	local p = Instance.new("WedgePart")
+	applyProps(p, props)
 	return p
 end
 
@@ -167,34 +191,26 @@ local function at(x: number, y: number, z: number): Vector3
 	return ORIGIN + Vector3.new(x, y, z)
 end
 
-local function floor(parent: Instance, name: string, x: number, z: number, w: number, d: number, y: number?, color: Color3?): Part
-	return part({
-		Name = name,
-		Size = Vector3.new(w, 2, d),
-		Position = at(x, y or 0, z),
-		Color = color or C.Floor,
-		Material = Enum.Material.WoodPlanks,
-		Parent = parent,
-	})
-end
-
-local function checkpoint(p: Part, index: number)
-	p.Color = C.Mint
+local function checkpoint(p: BasePart, index: number)
+	p.Color = C.Accent
 	p.Material = Enum.Material.SmoothPlastic
 	p:SetAttribute("Index", index)
 	CollectionService:AddTag(p, Tags.Checkpoint)
+	local light = Instance.new("PointLight")
+	light.Color = C.Accent
+	light.Range = 14
+	light.Parent = p
 end
 
 local function sign(parent: Instance, text: string, position: Vector3, size: Vector3, facing: Vector3)
 	local board = part({
 		Name = "Sign",
 		Size = size,
-		Position = position,
-		Color = C.Coffee,
+		CFrame = CFrame.lookAt(position, position + facing),
+		Color = C.Wood,
 		Material = Enum.Material.Wood,
 		Parent = parent,
 	})
-	board.CFrame = CFrame.lookAt(position, position + facing)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.PixelsPerStud = 40
@@ -205,35 +221,116 @@ local function sign(parent: Instance, text: string, position: Vector3, size: Vec
 	label.Text = text
 	label.TextScaled = true
 	label.Font = Enum.Font.GothamBold
-	label.TextColor3 = C.Floor
+	label.TextColor3 = C.Snow
 	label.Parent = gui
 end
 
--- 회전하는 커피 스틱 (물리로 플레이어를 밀어내요)
-local function spinner(parent: Instance, z: number, speed: number)
-	local floorTop = 1
+-- 집 한 채: 벽(아래로 길게) + 눈 덮인 평지붕. 지붕 윗면 높이 = top
+local function house(parent: Instance, name: string, x: number, z: number, w: number, d: number, top: number, wallColor: Color3?): Part
+	local wallHeight = top - 1 - GROUND
+	part({
+		Name = name .. "Wall",
+		Size = Vector3.new(w - 2, wallHeight, d - 2),
+		Position = at(x, GROUND + wallHeight / 2, z),
+		Color = wallColor or C.Plaster,
+		Material = Enum.Material.Plaster,
+		Parent = parent,
+	})
+	-- 창문 불빛 (옆면)
+	for _, side in { -1, 1 } do
+		for i = 1, math.max(1, math.floor(d / 12)) do
+			local wz = z - d / 2 + i * (d / (math.floor(d / 12) + 1))
+			for floorY = 1, 2 do
+				local win = part({
+					Name = "Window",
+					Size = Vector3.new(0.4, 3, 2.4),
+					Position = at(x + side * (w / 2 - 0.9), top - 1 - floorY * 7, wz),
+					Color = C.Light,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+					Parent = parent,
+				})
+				win.CastShadow = false
+			end
+		end
+	end
+	return part({
+		Name = name,
+		Size = Vector3.new(w, 2, d),
+		Position = at(x, top - 1, z),
+		Color = C.Snow,
+		Material = Enum.Material.Snow,
+		Parent = parent,
+	})
+end
+
+-- 굴뚝 (장애물/발판). 윗면 높이 = top
+local function chimney(parent: Instance, x: number, z: number, baseTop: number, height: number, size: number?): Part
+	local s = size or 3
+	local c = part({
+		Name = "Chimney",
+		Size = Vector3.new(s, height, s),
+		Position = at(x, baseTop + height / 2, z),
+		Color = C.Brick,
+		Material = Enum.Material.Brick,
+		Parent = parent,
+	})
+	part({
+		Name = "ChimneySnow",
+		Size = Vector3.new(s + 0.6, 0.6, s + 0.6),
+		Position = at(x, baseTop + height + 0.3, z),
+		Color = C.Snow,
+		Parent = parent,
+	})
+	return c
+end
+
+-- 박공지붕: z0에서 올라가 z1에서 내려옴. 내려가는 쪽은 얼음이라 미끄러워요.
+local function gableRoof(parent: Instance, z0: number, z1: number, baseTop: number, height: number)
+	local half = (z1 - z0) / 2
+	-- WedgePart는 +Z 쪽으로 높아져요
+	wedge({
+		Name = "RoofUp",
+		Size = Vector3.new(WIDTH, height, half),
+		Position = at(0, baseTop + height / 2, z0 + half / 2),
+		Color = C.Snow,
+		Material = Enum.Material.Snow,
+		Parent = parent,
+	})
+	wedge({
+		Name = "RoofDownIce",
+		Size = Vector3.new(WIDTH, height, half),
+		CFrame = CFrame.new(at(0, baseTop + height / 2, z1 - half / 2)) * CFrame.Angles(0, math.rad(180), 0),
+		Color = C.Ice,
+		Material = Enum.Material.Ice,
+		Parent = parent,
+	})
+end
+
+-- 지붕 꼭대기에서 도는 풍향계 막대 (물리로 플레이어를 밀어내요)
+local function spinner(parent: Instance, z: number, baseTop: number, speed: number)
 	local post = part({
-		Name = "SpinnerPost",
-		Size = Vector3.new(4, 2, 2), -- 원통은 X가 길이
-		Position = at(0, floorTop + 2, z),
+		Name = "VanePost",
+		Size = Vector3.new(4, 1.5, 1.5), -- 원통은 X가 길이
+		CFrame = CFrame.new(at(0, baseTop + 2, z)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = C.Wood,
+		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
 		Parent = parent,
 	})
-	post.CFrame = CFrame.new(post.Position) * CFrame.Angles(0, 0, math.rad(90))
-
 	local bar = part({
-		Name = "SpinnerBar",
-		Size = Vector3.new(WIDTH - 2, 1.5, 1.5),
-		Position = at(0, floorTop + 2.5, z),
-		Color = C.Pink,
+		Name = "VaneBar",
+		Size = Vector3.new(WIDTH - 4, 1.2, 1.2),
+		Position = at(0, baseTop + 1.5, z),
+		Color = C.Danger,
+		Material = Enum.Material.SmoothPlastic,
 		Anchored = false,
 		Parent = parent,
 	})
 	CollectionService:AddTag(bar, Tags.Spinner)
 
 	-- 힌지는 Attachment의 X축을 중심으로 돌아요. X축을 위(세로)로 맞춰요.
-	local pivot = CFrame.fromMatrix(at(0, floorTop + 2.5, z), Vector3.yAxis, Vector3.xAxis)
+	local pivot = CFrame.fromMatrix(at(0, baseTop + 1.5, z), Vector3.yAxis, Vector3.xAxis)
 	local a0 = Instance.new("Attachment")
 	a0.Parent = post
 	a0.WorldCFrame = pivot
@@ -256,39 +353,104 @@ local function spinner(parent: Instance, z: number, speed: number)
 	noCollide.Parent = bar
 end
 
+-- 크리스마스 트리 (원통을 층층이 쌓아 원뿔처럼)
+local function tree(parent: Instance, pos: Vector3, scale: number)
+	part({
+		Name = "TreeTrunk",
+		Size = Vector3.new(4 * scale, 2 * scale, 2 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, 2 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = C.Wood,
+		Material = Enum.Material.Wood,
+		Shape = Enum.PartType.Cylinder,
+		Parent = parent,
+	})
+	for i = 0, 3 do
+		local r = (12 - i * 2.6) * scale
+		local y = (4 + i * 3.2) * scale
+		part({
+			Name = "TreeLayer",
+			Size = Vector3.new(3.2 * scale, r, r),
+			CFrame = CFrame.new(pos + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = C.Pine,
+			Material = Enum.Material.Grass,
+			Shape = Enum.PartType.Cylinder,
+			Parent = parent,
+		})
+		-- 전구
+		for k = 0, 5 do
+			local angle = k / 6 * math.pi * 2 + i
+			local bulb = part({
+				Name = "Bulb",
+				Size = Vector3.new(0.8, 0.8, 0.8) * scale,
+				Position = pos + Vector3.new(math.cos(angle) * r / 2, y, math.sin(angle) * r / 2),
+				Color = if k % 2 == 0 then C.Light else C.Danger,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				Parent = parent,
+			})
+			bulb.CastShadow = false
+		end
+	end
+	local star = part({
+		Name = "Star",
+		Size = Vector3.new(2, 2, 2) * scale,
+		Position = pos + Vector3.new(0, 16.5 * scale, 0),
+		Color = C.Gold,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Ball,
+		CanCollide = false,
+		Parent = parent,
+	})
+	local light = Instance.new("PointLight")
+	light.Color = C.Light
+	light.Range = 24 * scale
+	light.Parent = star
+end
+
+local function lamp(parent: Instance, pos: Vector3)
+	part({ Name = "LampPost", Size = Vector3.new(0.6, 10, 0.6), Position = pos + Vector3.new(0, 5, 0), Color = Color3.fromRGB(40, 40, 46), Material = Enum.Material.Metal, Parent = parent })
+	local bulb = part({ Name = "LampLight", Size = Vector3.new(1.6, 1.6, 1.6), Position = pos + Vector3.new(0, 10.6, 0), Color = C.Light, Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, CanCollide = false, Parent = parent })
+	local light = Instance.new("PointLight")
+	light.Color = C.Light
+	light.Range = 18
+	light.Parent = bulb
+end
+
 local function buildLobby(root: Model)
 	local lobby = Instance.new("Model")
 	lobby.Name = "Lobby"
 	lobby.Parent = root
 
-	part({ Name = "LobbyFloor", Size = Vector3.new(80, 2, 80), Position = Vector3.new(0, -1, 0), Color = C.Floor, Material = Enum.Material.WoodPlanks, Parent = lobby })
-	-- 벽
-	for _, w in
-		{
-			{ Vector3.new(80, 16, 2), Vector3.new(0, 8, 40) },
-			{ Vector3.new(80, 16, 2), Vector3.new(0, 8, -40) },
-			{ Vector3.new(2, 16, 80), Vector3.new(40, 8, 0) },
-			{ Vector3.new(2, 16, 80), Vector3.new(-40, 8, 0) },
-		}
-	do
-		part({ Name = "Wall", Size = w[1], Position = w[2], Color = C.Floor, Material = Enum.Material.Plaster, Parent = lobby })
+	-- 눈 덮인 마을 광장
+	part({ Name = "PlazaGround", Size = Vector3.new(100, 2, 100), Position = Vector3.new(0, -1, 0), Color = C.Snow, Material = Enum.Material.Snow, Parent = lobby })
+	-- 광장을 둘러싼 집들 (벽 역할)
+	type PlazaHouse = { pos: Vector3, size: Vector3, color: Color3 }
+	local houses: { PlazaHouse } = {
+		{ pos = Vector3.new(0, 0, -46), size = Vector3.new(90, 22, 8), color = C.Plaster },
+		{ pos = Vector3.new(0, 0, 46), size = Vector3.new(90, 18, 8), color = C.Brick },
+		{ pos = Vector3.new(-46, 0, 0), size = Vector3.new(8, 20, 90), color = C.Plaster },
+		{ pos = Vector3.new(46, 0, 0), size = Vector3.new(8, 24, 90), color = C.Brick },
+	}
+	for _, h in houses do
+		part({ Name = "PlazaHouse", Size = h.size, Position = h.pos + Vector3.new(0, h.size.Y / 2, 0), Color = h.color, Material = Enum.Material.Plaster, Parent = lobby })
+		part({ Name = "PlazaRoofSnow", Size = Vector3.new(h.size.X + 1, 1.5, h.size.Z + 1), Position = h.pos + Vector3.new(0, h.size.Y + 0.75, 0), Color = C.Snow, Parent = lobby })
 	end
-	-- 카운터와 테이블 (카페 느낌)
-	part({ Name = "Counter", Size = Vector3.new(30, 4, 4), Position = Vector3.new(0, 2, -32), Color = C.Wood, Material = Enum.Material.Wood, Parent = lobby })
-	for _, pos in { Vector3.new(-20, 0, 10), Vector3.new(20, 0, 10), Vector3.new(-20, 0, 25), Vector3.new(20, 0, 25) } do
-		part({ Name = "TableTop", Size = Vector3.new(1, 6, 6), Position = pos + Vector3.new(0, 3, 0), Color = C.Wood, Shape = Enum.PartType.Cylinder, Parent = lobby }).CFrame =
-			CFrame.new(pos + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	tree(lobby, Vector3.new(0, 0, -24), 1.4)
+	for _, p in { Vector3.new(-24, 0, -10), Vector3.new(24, 0, -10), Vector3.new(-24, 0, 24), Vector3.new(24, 0, 24) } do
+		lamp(lobby, p)
 	end
-	sign(lobby, "비비하우스 레이스\n잠시 후 경기가 시작돼요!", Vector3.new(0, 10, -38.5), Vector3.new(30, 8, 0.5), Vector3.new(0, 0, 1))
+	sign(lobby, Config.GameName .. "\n잠시 후 경기가 시작돼요!", Vector3.new(0, 14, -41.5), Vector3.new(32, 8, 0.5), Vector3.new(0, 0, 1))
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "LobbySpawn"
 	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.Position = Vector3.new(0, 0.5, 0)
+	spawn.Position = Vector3.new(0, 0.5, 8)
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Duration = 0
-	spawn.Color = C.Mint
+	spawn.Color = C.Accent
+	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.Parent = lobby
 end
 
@@ -297,32 +459,39 @@ local function buildCourse(root: Model)
 	course.Name = "Track"
 	course.Parent = root
 
-	-- 0. 출발대 (체크포인트 0)
-	local start = floor(course, "StartPad", 0, 0, 30, 30)
+	-- 0. 출발: 시계탑 발코니 (체크포인트 0)
+	local start = house(course, "StartRoof", 0, 0, 30, 30, 0, C.Brick)
 	checkpoint(start, 0)
 	start.Color = C.Gold
 	sign(course, "START", at(0, 9, -14), Vector3.new(16, 5, 0.5), Vector3.new(0, 0, 1))
+	-- 시계탑
+	part({ Name = "ClockTower", Size = Vector3.new(10, 30, 6), Position = at(0, 15, -20), Color = C.Plaster, Material = Enum.Material.Plaster, Parent = course })
+	part({ Name = "ClockFace", Size = Vector3.new(6, 6, 0.4), Position = at(0, 22, -16.8), Color = C.Light, Material = Enum.Material.Neon, Parent = course })
 
-	-- 1. 직선 구간
-	floor(course, "Straight", 0, 35, WIDTH, 40)
+	-- 1. 굴뚝 숲 지붕: 굴뚝 사이를 지그재그로
+	house(course, "ChimneyRoof", 0, 35, WIDTH, 40, 0, C.Plaster)
+	for i, pos in { { -6, 22 }, { 5, 28 }, { -3, 35 }, { 7, 41 }, { -7, 46 }, { 2, 50 } } do
+		chimney(course, pos[1], pos[2], 0, 4 + (i % 3) * 2)
+	end
 
-	-- 2. 커피 스틱 회전 구간
-	floor(course, "SpinnerZone", 0, 85, WIDTH, 60, nil, C.Coffee)
-	spinner(course, 70, 1.6)
-	spinner(course, 95, -2.0)
+	-- 지붕 사이 틈(6칸) → 2. 박공지붕: 눈길로 오르고 얼음으로 미끄러져 내려감
+	house(course, "GableBase", 0, 81, WIDTH, 40, 0, C.Brick)
+	gableRoof(course, 61, 101, 0, 8)
+	spinner(course, 81, 8, 1.4)
 
 	-- 체크포인트 1
-	checkpoint(floor(course, "Checkpoint1", 0, 120, WIDTH, 10), 1)
+	checkpoint(house(course, "Checkpoint1", 0, 106, WIDTH, 10, 0, C.Plaster), 1)
 
-	-- 3. 쿠키 발판 (밟으면 떨어져요)
+	-- 3. 고드름 발판 (밟으면 떨어져요)
 	for row = 0, 5 do
 		for col = -1, 1 do
 			local tile = part({
-				Name = "CookieTile",
+				Name = "IcicleTile",
 				Size = Vector3.new(6, 1.5, 6),
-				Position = at(col * 8, 0, 131 + row * 10),
-				Color = Color3.fromRGB(214, 160, 96),
-				Material = Enum.Material.Sand,
+				Position = at(col * 8, 0, 117 + row * 10),
+				Color = C.Ice,
+				Material = Enum.Material.Glass,
+				Transparency = 0.1,
 				Parent = course,
 			})
 			CollectionService:AddTag(tile, Tags.FallingTile)
@@ -330,19 +499,25 @@ local function buildCourse(root: Model)
 	end
 
 	-- 체크포인트 2
-	checkpoint(floor(course, "Checkpoint2", 0, 190, WIDTH, 10), 2)
+	checkpoint(house(course, "Checkpoint2", 0, 176, WIDTH, 10, 0, C.Brick), 2)
 
-	-- 4. 갈림길: 왼쪽 쉬운 길 / 오른쪽 어려운 지름길(부스터)
-	floor(course, "EasyPath", -9, 236, 8, 82)
-	sign(course, "쉬운 길", at(-9, 6, 197), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
-	sign(course, "빠른 길", at(9, 6, 197), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
+	-- 4. 갈림길: 왼쪽 나무다리(쉬운 길) / 오른쪽 굴뚝 꼭대기 징검다리 + 썰매 부스터(빠른 길)
+	part({ Name = "PlankBridge", Size = Vector3.new(8, 1, 82), Position = at(-9, -0.5, 222), Color = C.Wood, Material = Enum.Material.WoodPlanks, Parent = course })
+	for _, z in { 186, 206, 226, 246 } do
+		lamp(course, at(-13.5, 0, z))
+	end
+	sign(course, "쉬운 길", at(-9, 6, 182), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
+	sign(course, "빠른 길", at(9, 6, 182), Vector3.new(8, 3, 0.5), Vector3.new(0, 0, -1))
+	local heights = { 0, 1.5, 3, 1.5, 0, 0 }
 	for i = 0, 5 do
-		local p = floor(course, "HardStep", 9, 201 + i * 14, 8, 8, nil, C.Pink)
+		local top = heights[i + 1]
+		local stack = chimney(course, 9, 187 + i * 14, GROUND, top - GROUND - 0.6, 8)
+		stack.Name = "ChimneyStep"
 		if i == 1 or i == 3 then
 			local boost = part({
-				Name = "Booster",
+				Name = "SledBooster",
 				Size = Vector3.new(6, 0.3, 6),
-				Position = p.Position + Vector3.new(0, 1.15, 0),
+				Position = at(9, top + 0.15, 187 + i * 14),
 				Color = C.Gold,
 				Material = Enum.Material.Neon,
 				Parent = course,
@@ -350,29 +525,32 @@ local function buildCourse(root: Model)
 			CollectionService:AddTag(boost, Tags.Booster)
 		end
 	end
-	floor(course, "PathMerge", 0, 282, WIDTH, 10)
+	house(course, "PathMerge", 0, 269, WIDTH, 12, 0, C.Plaster)
 
-	-- 5. 점프대 → 높은 단
+	-- 5. 굴뚝 연기 점프대 → 높은 지붕
 	local pad = part({
-		Name = "JumpPad",
+		Name = "SmokeJumpPad",
 		Size = Vector3.new(WIDTH, 0.4, 4),
-		Position = at(0, 1.2, 284),
-		Color = C.Mint,
+		Position = at(0, 0.2, 271),
+		Color = C.Snow,
 		Material = Enum.Material.Neon,
 		Parent = course,
 	})
 	CollectionService:AddTag(pad, Tags.JumpPad)
-	local high = floor(course, "HighDeck", 0, 302, WIDTH, 26, 12)
+	local smoke = Instance.new("Smoke")
+	smoke.Color = C.Snow
+	smoke.Opacity = 0.15
+	smoke.RiseVelocity = 8
+	smoke.Parent = pad
+	local high = house(course, "HighRoof", 0, 288, WIDTH, 26, 12, C.Brick)
 	checkpoint(high, 3)
-	-- 높은 단 아래 기둥 (벽 역할)
-	part({ Name = "DeckWall", Size = Vector3.new(WIDTH, 12, 2), Position = at(0, 6, 290), Color = C.Wood, Material = Enum.Material.Wood, Parent = course })
 
-	-- 6. 결승
-	floor(course, "FinishDeck", 0, 327, WIDTH, 24, 12, C.Gold)
+	-- 6. 결승: 마을에서 제일 높은 지붕
+	house(course, "FinishRoof", 0, 313, WIDTH, 24, 12, C.Plaster).Color = C.Gold
 	local finish = part({
 		Name = "FinishLine",
 		Size = Vector3.new(WIDTH, 12, 1),
-		Position = at(0, 19, 330),
+		Position = at(0, 18, 316),
 		Color = C.Gold,
 		Transparency = 0.6,
 		CanCollide = false,
@@ -381,38 +559,51 @@ local function buildCourse(root: Model)
 	})
 	CollectionService:AddTag(finish, Tags.Finish)
 	for _, x in { -WIDTH / 2 - 1, WIDTH / 2 + 1 } do
-		part({ Name = "GatePost", Size = Vector3.new(2, 14, 2), Position = at(x, 20, 330), Color = C.Coffee, Parent = course })
+		part({ Name = "GatePost", Size = Vector3.new(2, 14, 2), Position = at(x, 19, 316), Color = C.Pine, Material = Enum.Material.Grass, Parent = course })
 	end
-	sign(course, "FINISH", at(0, 28, 330), Vector3.new(WIDTH + 4, 4, 1), Vector3.new(0, 0, -1))
+	sign(course, "FINISH", at(0, 27, 316), Vector3.new(WIDTH + 4, 4, 1), Vector3.new(0, 0, -1))
+	tree(course, at(0, 12, 323), 0.8)
 
-	-- 우유 바다: 떨어지면 마지막 체크포인트로 돌아가요
-	local milk = part({
-		Name = "MilkSea",
-		Size = Vector3.new(300, 1, 520),
-		Position = at(0, -18, 165),
-		Color = Color3.fromRGB(250, 246, 238),
-		Material = Enum.Material.Glass,
-		Transparency = 0.15,
+	-- 아래 눈 쌓인 골목: 떨어지면 마지막 체크포인트로 돌아가요
+	part({ Name = "AlleyGround", Size = Vector3.new(160, 2, 400), Position = at(0, GROUND - 1, 160), Color = C.Snow, Parent = course })
+	local fallZone = part({
+		Name = "FallZone",
+		Size = Vector3.new(160, 2, 400),
+		Position = at(0, GROUND + 2, 160),
+		Transparency = 1,
 		CanCollide = false,
 		Parent = course,
 	})
-	CollectionService:AddTag(milk, Tags.FallZone)
+	CollectionService:AddTag(fallZone, Tags.FallZone)
 
-	-- 장식: 큰 컵들
-	for i, pos in { at(-30, -10, 60), at(32, -8, 150), at(-34, -6, 250), at(30, -4, 310) } do
-		local cup = part({
-			Name = "GiantCup",
-			Size = Vector3.new(16, 14, 14),
-			Position = pos,
-			Color = if i % 2 == 0 then C.Pink else C.Mint,
-			Shape = Enum.PartType.Cylinder,
-			Parent = course,
-		})
-		cup.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+	-- 양옆 장식 집과 트리
+	for i = 0, 7 do
+		local z = 10 + i * 42
+		for _, side in { -1, 1 } do
+			local top = -6 - ((i + (side > 0 and 1 or 0)) % 3) * 5
+			house(course, "SideHouse", side * 32, z, 20, 30, top, if (i + side) % 2 == 0 then C.Brick else C.Plaster)
+			chimney(course, side * 30, z + 6, top, 5)
+		end
+	end
+	tree(course, at(-24, GROUND, 140), 1.6)
+	tree(course, at(26, GROUND, 230), 1.3)
+end
+
+local function setupLighting()
+	Lighting.ClockTime = 17.6 -- 해질녘
+	Lighting.Brightness = 2
+	Lighting.OutdoorAmbient = Color3.fromRGB(120, 130, 170)
+	if not Lighting:FindFirstChildOfClass("Atmosphere") then
+		local atmosphere = Instance.new("Atmosphere")
+		atmosphere.Density = 0.3
+		atmosphere.Color = Color3.fromRGB(200, 190, 230)
+		atmosphere.Decay = Color3.fromRGB(120, 100, 160)
+		atmosphere.Parent = Lighting
 	end
 end
 
 function CourseBuilder.Build()
+	setupLighting()
 	if workspace:FindFirstChild("Course") then
 		return
 	end
@@ -1171,7 +1362,7 @@ local function label(parent: Instance, name: string): TextLabel
 	l.BackgroundTransparency = 1
 	l.Font = Enum.Font.GothamBold
 	l.TextScaled = true
-	l.TextColor3 = C.Floor
+	l.TextColor3 = C.Text
 	l.Text = ""
 	l.Parent = parent
 	return l
@@ -1189,7 +1380,7 @@ banner.Name = "Banner"
 banner.AnchorPoint = Vector2.new(0.5, 0)
 banner.Position = UDim2.fromScale(0.5, 0.02)
 banner.Size = UDim2.fromScale(0.8, 0.09)
-banner.BackgroundColor3 = C.Coffee
+banner.BackgroundColor3 = C.Panel
 banner.BackgroundTransparency = 0.1
 banner.Parent = gui
 corner(banner, 14)
@@ -1215,7 +1406,7 @@ big.Position = UDim2.fromScale(0.5, 0.4)
 big.Size = UDim2.fromScale(0.7, 0.22)
 big.TextColor3 = C.Gold
 big.TextStrokeTransparency = 0
-big.TextStrokeColor3 = C.Coffee
+big.TextStrokeColor3 = C.Panel
 maxSize(big, 700, 180)
 
 -- 잠깐 뜨는 알림 (체크포인트 등)
@@ -1223,7 +1414,7 @@ local toast = label(gui, "Toast")
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
 toast.Position = UDim2.fromScale(0.5, 0.6)
 toast.Size = UDim2.fromScale(0.6, 0.07)
-toast.TextColor3 = C.Mint
+toast.TextColor3 = C.Accent
 toast.TextStrokeTransparency = 0.2
 maxSize(toast, 480, 50)
 
@@ -1233,7 +1424,7 @@ results.Name = "Results"
 results.AnchorPoint = Vector2.new(0.5, 0.5)
 results.Position = UDim2.fromScale(0.5, 0.55)
 results.Size = UDim2.fromScale(0.85, 0.7)
-results.BackgroundColor3 = C.Floor
+results.BackgroundColor3 = C.Text
 results.Visible = false
 results.Parent = gui
 corner(results, 18)
@@ -1242,7 +1433,7 @@ maxSize(results, 520, 460)
 local resultsTitle = label(results, "Title")
 resultsTitle.Size = UDim2.new(1, -20, 0.16, 0)
 resultsTitle.Position = UDim2.new(0, 10, 0.02, 0)
-resultsTitle.TextColor3 = C.Coffee
+resultsTitle.TextColor3 = C.Panel
 
 local resultsSub = label(results, "Sub")
 resultsSub.Size = UDim2.new(1, -20, 0.09, 0)
@@ -1324,13 +1515,13 @@ local function addRow(order: number, left: string, right: string, highlight: boo
 	corner(row, 10)
 	local l = label(row, "Left")
 	l.TextXAlignment = Enum.TextXAlignment.Left
-	l.TextColor3 = C.Coffee
+	l.TextColor3 = C.Panel
 	l.Size = UDim2.new(0.68, -10, 1, -10)
 	l.Position = UDim2.fromOffset(10, 5)
 	l.Text = left
 	local r = label(row, "Right")
 	r.TextXAlignment = Enum.TextXAlignment.Right
-	r.TextColor3 = C.Coffee
+	r.TextColor3 = C.Panel
 	r.Size = UDim2.new(0.32, -10, 1, -10)
 	r.Position = UDim2.new(0.68, 0, 0, 5)
 	r.Text = right

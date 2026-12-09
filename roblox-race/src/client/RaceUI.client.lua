@@ -35,7 +35,7 @@ local function label(parent: Instance, name: string): TextLabel
 	l.BackgroundTransparency = 1
 	l.Font = Enum.Font.GothamBold
 	l.TextScaled = true
-	l.TextColor3 = C.Floor
+	l.TextColor3 = C.Text
 	l.Text = ""
 	l.Parent = parent
 	return l
@@ -53,7 +53,7 @@ banner.Name = "Banner"
 banner.AnchorPoint = Vector2.new(0.5, 0)
 banner.Position = UDim2.fromScale(0.5, 0.02)
 banner.Size = UDim2.fromScale(0.8, 0.09)
-banner.BackgroundColor3 = C.Coffee
+banner.BackgroundColor3 = C.Panel
 banner.BackgroundTransparency = 0.1
 banner.Parent = gui
 corner(banner, 14)
@@ -79,7 +79,7 @@ big.Position = UDim2.fromScale(0.5, 0.4)
 big.Size = UDim2.fromScale(0.7, 0.22)
 big.TextColor3 = C.Gold
 big.TextStrokeTransparency = 0
-big.TextStrokeColor3 = C.Coffee
+big.TextStrokeColor3 = C.Panel
 maxSize(big, 700, 180)
 
 -- 잠깐 뜨는 알림 (체크포인트 등)
@@ -87,7 +87,7 @@ local toast = label(gui, "Toast")
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
 toast.Position = UDim2.fromScale(0.5, 0.6)
 toast.Size = UDim2.fromScale(0.6, 0.07)
-toast.TextColor3 = C.Mint
+toast.TextColor3 = C.Accent
 toast.TextStrokeTransparency = 0.2
 maxSize(toast, 480, 50)
 
@@ -97,7 +97,7 @@ results.Name = "Results"
 results.AnchorPoint = Vector2.new(0.5, 0.5)
 results.Position = UDim2.fromScale(0.5, 0.55)
 results.Size = UDim2.fromScale(0.85, 0.7)
-results.BackgroundColor3 = C.Floor
+results.BackgroundColor3 = C.Text
 results.Visible = false
 results.Parent = gui
 corner(results, 18)
@@ -106,7 +106,7 @@ maxSize(results, 520, 460)
 local resultsTitle = label(results, "Title")
 resultsTitle.Size = UDim2.new(1, -20, 0.16, 0)
 resultsTitle.Position = UDim2.new(0, 10, 0.02, 0)
-resultsTitle.TextColor3 = C.Coffee
+resultsTitle.TextColor3 = C.Panel
 
 local resultsSub = label(results, "Sub")
 resultsSub.Size = UDim2.new(1, -20, 0.09, 0)
@@ -188,13 +188,13 @@ local function addRow(order: number, left: string, right: string, highlight: boo
 	corner(row, 10)
 	local l = label(row, "Left")
 	l.TextXAlignment = Enum.TextXAlignment.Left
-	l.TextColor3 = C.Coffee
+	l.TextColor3 = C.Panel
 	l.Size = UDim2.new(0.68, -10, 1, -10)
 	l.Position = UDim2.fromOffset(10, 5)
 	l.Text = left
 	local r = label(row, "Right")
 	r.TextXAlignment = Enum.TextXAlignment.Right
-	r.TextColor3 = C.Coffee
+	r.TextColor3 = C.Panel
 	r.Size = UDim2.new(0.32, -10, 1, -10)
 	r.Position = UDim2.new(0.68, 0, 0, 5)
 	r.Text = right

@@ -41,7 +41,7 @@ end
 -- 타임어택 개인 최고기록 저장 (Studio에서는 API 접근을 켜야 저장돼요. 실패해도 게임은 계속돼요)
 local bestStore: DataStore? = nil
 pcall(function()
-	bestStore = DataStoreService:GetDataStore("BibiRace_BestTime_v1")
+	bestStore = DataStoreService:GetDataStore("SnowRoofRace_BestTime_v1")
 end)
 local bestTimes: { [number]: number } = {}
 

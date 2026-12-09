@@ -1,5 +1,5 @@
 {
-  "name": "BibiHouseRace",
+  "name": "SnowRoofRace",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -16,7 +16,7 @@
     "Teams": { "$className": "Teams" },
     "Lighting": {
       "$properties": {
-        "ClockTime": 14.5,
+        "ClockTime": 17.6,
         "Brightness": 2
       }
     }
