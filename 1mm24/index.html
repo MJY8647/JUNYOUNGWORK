@@ -64,16 +64,16 @@ button,input,select{font:inherit}
 .isnd.on{opacity:.7}
 .iskip:focus-visible,.isnd:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 /* ===== 첫 화면: 차고지 배경 + 견적 입력 ===== */
-.site{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column}
+.site{position:relative;z-index:1;min-height:100%;background:linear-gradient(180deg,rgba(15,14,12,.72),rgba(15,14,12,.3) 55%,rgba(15,14,12,.55));display:flex;flex-direction:column}
 .hdr{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,4vw,40px);max-width:1240px;width:100%;margin:0 auto}
 .brand{font:400 30px/1 var(--disp);color:#f7f0e3;text-decoration:none}
 .brand i{font-style:normal;color:var(--neon)}
-.door{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(247,240,227,.35);background:rgba(20,19,16,.55);color:#f7f0e3;text-decoration:none;font:500 13.5px var(--body);backdrop-filter:blur(4px)}
+.door{margin-left:auto;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(247,240,227,.35);background:rgba(20,19,16,.55);color:#f7f0e3;text-decoration:none;font:500 13.5px var(--body);backdrop-filter:blur(4px)}
 .door::before{content:"";width:9px;height:12px;border:2px solid currentColor;border-radius:2px 2px 0 0;border-bottom:0}
 .door:focus-visible,.again:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
-.again{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(247,240,227,.35);background:rgba(20,19,16,.55);color:#f7f0e3;font:500 13.5px var(--body);cursor:pointer;backdrop-filter:blur(4px)}
+.again{white-space:nowrap;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(247,240,227,.35);background:rgba(20,19,16,.55);color:#f7f0e3;font:500 13.5px var(--body);cursor:pointer;backdrop-filter:blur(4px)}
 .hero{flex:1;display:grid;align-items:end;max-width:1240px;width:100%;margin:0 auto;padding:clamp(24px,10vh,120px) clamp(16px,4vw,40px) 28px;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:28px}
-.hero h1{margin:0;font:400 clamp(40px,7vw,76px)/1.02 var(--disp);color:#fff;text-shadow:.04em .04em 0 var(--ink)}
+.hero h1{margin:0;font:400 clamp(30px,7vw,76px)/1.02 var(--disp);color:#fff;text-shadow:.04em .04em 0 var(--ink)}
 .hero .sub{margin:14px 0 0;font-size:17px;color:#efe7d6;max-width:30em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .q{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45);border:3px solid var(--ink)}
 .q h2{margin:0 0 12px;font:400 26px/1.1 var(--disp)}
@@ -100,7 +100,8 @@ button,input,select{font:inherit}
 .ft div{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .ft a{color:#f7f0e3}
 @media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr);align-items:start}.pr ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}.door .l{display:none}}
+@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.hdr{flex-wrap:wrap;row-gap:8px}.brand{font-size:26px}.again{margin-left:auto}.door{order:3;margin-left:0;font-size:12.5px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){.itype .ipop,.itype h3 span,.logo-ov b.ipop{animation:none}.intro.shk{animation:none}}
 [hidden]{display:none!important}
 </style>
@@ -123,7 +124,7 @@ button,input,select{font:inherit}
 <div class="site" id="site" hidden>
   <header class="hdr">
     <a class="brand" href="#" aria-label="1mm24 처음으로">1mm<i>24</i></a>
-    <a class="door" id="doorPP" href="https://claude.ai/artifact/9B5NHSbdRsNm49s5PeKshU" target="_blank" rel="noopener"><span class="l">형제 브랜드</span> 폰파리 광장 ↗</a>
+    <a class="door" id="doorPP" href="https://claude.ai/artifact/9B5NHSbdRsNm49s5PeKshU" target="_blank" rel="noopener"><span class="l">통신판매업자</span> 폰파리 광장 ↗</a>
     <button type="button" class="again" id="again">↺ 인트로</button>
   </header>
   <main class="hero">
@@ -314,7 +315,7 @@ function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8
     x.textAlign="left";x.fillStyle="#2b2722";x.font=KF(700,24,"'Noto Sans KR'");x.fillText("합계",24,390);x.textAlign="right";x.font=KF(600,26,"'IBM Plex Mono'");x.fillText("870,000",W-24,390);
     x.textAlign="center";x.font=KF(500,16,"'IBM Plex Mono'");x.fillStyle="#8a8478";x.fillText("현장에서 추가됨",W/2,450);for(let k=0;k<W;k+=16){x.fillStyle="#e7e0d0";x.beginPath();x.moveTo(k,H);x.lineTo(k+8,H-10);x.lineTo(k+16,H);x.fill();}});
   const halves=[];for(const sd of[0,1]){const t=rtx.clone();t.needsUpdate=true;t.repeat.set(.5,1);t.offset.set(sd*.5,0);const m=new T.Mesh(new T.PlaneGeometry(RW/2,RH),new T.MeshToonMaterial({map:t,gradientMap:GRAD,side:T.DoubleSide,transparent:true}));
-    const piv=new T.Group();piv.position.set(0,1.206,0);G.add(piv);m.rotation.x=-Math.PI/2;m.position.set((sd-.5)*RW/2,0,0);piv.add(m);halves.push({piv,m,t});}
+    const piv=new T.Group();piv.position.set(0,1.218,0);G.add(piv);m.rotation.x=-Math.PI/2;m.position.set((sd-.5)*RW/2,0,0);piv.add(m);halves.push({piv,m,t});}
   rtx.onUpdate=null;const relink=()=>{for(const h of halves){h.t.image=rtx.image;h.t.needsUpdate=true;}};
   SET.receipt={halves,blink(n){if(n!==blink){blink=n;rtx.redraw();relink();}},rot:.14};
   for(const h of halves){h.piv.rotation.y=.14;}
@@ -323,7 +324,7 @@ function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8
   // 도장 자국 (상자 윗면): 견적 = 최종가
   const itx=bTex(512,256,x=>{x.save();x.translate(256,128);x.rotate(-.06);x.fillStyle="rgba(220,255,30,.95)";rr(x,-236,-100,472,200,26);x.fill();x.lineWidth=12;x.strokeStyle="#1d1a14";x.stroke();x.lineWidth=4;rr(x,-218,-82,436,164,18);x.stroke();
     x.fillStyle="#1d1a14";x.textAlign="center";x.textBaseline="middle";x.font=KF(400,74,"'Black Han Sans'");x.fillText("견적 = 최종가",0,-8);x.font=KF(600,24,"'IBM Plex Mono'");x.fillText("1mm24 · NO EXTRA",0,58);x.restore();});
-  const imp=bPlane(G,.62,.31,itx,0,1.208,0,true);imp.rotation.x=-Math.PI/2;imp.rotation.z=.1;imp.material.opacity=0;SET.imp=imp;
+  const imp=bPlane(G,.62,.31,itx,0,1.222,0,true);imp.rotation.x=-Math.PI/2;imp.rotation.z=.1;imp.material.opacity=0;SET.imp=imp;
   // 도장: 형광 노랑 몸통 + 나무 손잡이
   const st=new T.Group();G.add(st);box(st,.34,.1,.2,C.neon,0,.08,0);box(st,.32,.04,.18,"#1d1a14",0,.01,0);cyl(st,.045,.06,.22,14,"#8a5a32",0,.24,0);sph(st,.085,"#a86c3a",0,.4,0);
   const stx=bTex(256,80,x=>{x.fillStyle=C.neon;x.fillRect(0,0,256,80);x.fillStyle="#1d1a14";x.font=KF(400,54,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("1mm24",128,44);});
@@ -463,7 +464,7 @@ function setTyped(n){if(n===typed)return;const was=typed;typed=n;t1.textContent=
 let capK="";function caption(k,txt,small,big){if(k===capK)return;capK=k;if(!k){cap.classList.remove("on");return;}capT.innerHTML=txt;capT.classList.toggle("big",!!big);capS.hidden=!small;capS.textContent=small||"";cap.classList.add("on");capT.classList.remove("ipop");void capT.offsetWidth;capT.classList.add("ipop");SND.stamp(0);}
 
 // ---------- 카메라 · 장면 ----------
-const V3=(x,y,z)=>new T.Vector3(x,y,z),camSet=(p,l)=>{const f=cam.aspect<.8?1.5:1;cam.position.copy(l).addScaledVector(p.clone().sub(l),f);cam.lookAt(l);};   // 세로 화면은 한 걸음 물러서서
+const V3=(x,y,z)=>new T.Vector3(x,y,z),camSet=(p,l)=>{const f=cam.aspect>=.8?1:lerp(1.5,1.05,clamp((cam.aspect-.46)/(.8-.46),0,1));cam.position.copy(l).addScaledVector(p.clone().sub(l),f);cam.lookAt(l);};   // 세로 화면은 한 걸음 물러서서
 const once={};const fire=(k,f)=>{if(!once[k]){once[k]=1;f();}};
 function lightMode(m){if(m==="dawn"){hemi.color.set("#dfe6ff");hemi.groundColor.set("#6b5a44");hemi.intensity=.95;sun.color.set("#ffe9c9");sun.intensity=.7;scene.background=new T.Color("#2a2d33");}
   else if(m==="day"){hemi.color.set("#f4f1e6");hemi.groundColor.set("#7d8a62");hemi.intensity=1;sun.color.set("#fff1dc");sun.intensity=.8;scene.background=new T.Color("#9fd0ea");}
@@ -498,7 +499,7 @@ function draw(t){lastT=t;if(!R)return;
     st.position.set(p.x,p.y,0);st.rotation.set(0,.1,p.r);st.scale.set(1+(1-p.s)*.6,p.s,1+(1-p.s)*.6);
     const hit=t>=TH;SET.imp.material.opacity=hit?1:0;
     // 영수증 반으로 찢어짐 · 글자 흩어짐
-    const tk=hit?t-TH:0;SET.receipt.halves.forEach((h,i)=>{const sd=i?1:-1,k=eo(tk/.3);h.piv.position.set(sd*k*.32,1.206+(tk>0?Math.sin(clamp(tk/.3,0,1)*Math.PI)*.1:0),k*.12);h.piv.rotation.set(0,.14+sd*k*.5,sd*k*.35);h.m.material.opacity=1-clamp((tk-.15)/.15,0,1);});
+    const tk=hit?t-TH:0;SET.receipt.halves.forEach((h,i)=>{const sd=i?1:-1,k=eo(tk/.3);h.piv.position.set(sd*k*.32,1.218+(tk>0?Math.sin(clamp(tk/.3,0,1)*Math.PI)*.1:0),k*.12);h.piv.rotation.set(0,.14+sd*k*.5,sd*k*.35);h.m.material.opacity=1-clamp((tk-.15)/.15,0,1);});
     SET.letters.forEach((m,i)=>{m.visible=hit&&tk<.3;const a=(i/4)*Math.PI*.9+.6,k=eo(tk/.3);m.position.set(-.12+i*.06+Math.cos(a)*k*.5,1.22+Math.sin(k*Math.PI)*.35+k*.1,.05+Math.sin(a)*k*.3);m.material.opacity=1-k*.6;m.lookAt(cam.position);m.rotateZ(k*5*(i%2?1:-1));});
     if(hit){fire("slam",()=>{flash=1;shake();SND.slam();});const [X,Y]=scr(V3(0,H,0));burst(X,Y,(t-TH)/.3,Math.min(sw,sh)/900);if(t-TH<.3)speed(X,Y,(t-TH)/.3);}
   }else if(t<4.2){lightMode("dawn");}
