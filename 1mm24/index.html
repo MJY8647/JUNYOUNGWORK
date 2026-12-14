@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>1mm24 · 이사</title>
+<meta name="claude:search" content="1mm24 이사 플랫폼의 10초 3D 브랜드 인트로와 견적 입력 첫 화면. 추가요금 영수증에 '견적 = 최종가' 도장이 찍히고, 날개 단 상자들이 도시 위를 날아 새 집 바닥 가이드선에 내려앉는 장면이 이어져요. 형광 노랑과 상자 갈색, 트럭 차고지 배경의 3D 치비 그림체. 이사 견적, 모션 인트로, 브랜드 사이트.">
+<meta name="theme-color" content="#1b1a17">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--neon:#dcff1e;--kraft:#b9834c;--kraft2:#8a5a2e;--ink:#1d1a14;--bg:#1b1a17;--paper:#f6f1e6;--accent:#dcff1e;--disp:"Black Han Sans","Noto Sans KR",sans-serif;--mono:"IBM Plex Mono","Noto Sans KR",monospace;--body:"Noto Sans KR",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--paper);font:16px/1.55 var(--body);overflow-x:clip;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+body.intro{overflow:hidden}
+button,input,select{font:inherit}
+#world{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+/* ===== 인트로 (폰파리 인트로와 같은 글자·버튼·흔들림) ===== */
+.intro{position:fixed;inset:0;z-index:60;overflow:hidden;transition:opacity .6s ease;touch-action:manipulation}
+.intro.out{opacity:0;pointer-events:none}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.blk{position:absolute;inset:0;background:#0f0e0c;opacity:0;transition:opacity .12s}
+.blk.on{opacity:1}
+.intro.shk{animation:ishk .32s linear}
+@keyframes ishk{20%{transform:translate(-5px,3px)}40%{transform:translate(4px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+.itype{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;width:min(92vw,760px)}
+.itype.on{opacity:1}
+.itype h2{margin:0;font-family:var(--disp);font-weight:400;line-height:1.05;color:#f7f0e3;white-space:nowrap;min-height:1.05em;font-size:clamp(34px,9vw,84px)}
+.itype h3{margin:.22em 0 0;font-family:var(--disp);font-weight:400;line-height:1;color:#fff;white-space:nowrap;min-height:1em;letter-spacing:.04em;font-size:clamp(40px,11vw,104px)}
+.itype h3 span{display:inline-block;text-shadow:.06em .06em 0 var(--accent),.12em .12em 0 var(--kraft2);animation:istamp .42s cubic-bezier(.2,1.6,.4,1) both}
+.itype .ipop{animation:ipop .38s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes ipop{0%{transform:scale(1.9);opacity:0;filter:blur(4px)}55%{opacity:1;filter:none}100%{transform:none;opacity:1}}
+@keyframes istamp{0%{transform:scale(3.2) rotate(-12deg);opacity:0;filter:blur(6px)}55%{opacity:1;filter:none}100%{transform:none;opacity:1}}
+.cap{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 13%);transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;width:min(94vw,760px)}
+.cap.on{opacity:1}
+.cap h2{margin:0;font-family:var(--disp);font-weight:400;line-height:1.05;color:#fff;white-space:nowrap;font-size:clamp(34px,8.6vw,76px);text-shadow:.05em .05em 0 var(--ink),0 0 .4em rgba(0,0,0,.45)}
+.cap h2 em{font-style:normal;color:var(--neon)}
+.cap p{margin:.55em auto 0;display:inline-block;font:600 clamp(13px,3.4vw,17px) var(--mono);color:var(--ink);background:var(--neon);padding:.3em .8em;border-radius:999px}
+.logo-ov{position:absolute;inset:auto 0 calc(env(safe-area-inset-bottom,0px) + 16%) 0;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.logo-ov.on{opacity:1}
+.logo-ov b{display:inline-block;font:400 clamp(64px,19vw,168px)/1 var(--disp);color:#f7f0e3;letter-spacing:-.01em;text-shadow:.05em .05em 0 var(--kraft2)}
+.logo-ov b i{font-style:normal;color:var(--neon);text-shadow:0 0 .18em rgba(220,255,30,.9),0 0 .5em rgba(220,255,30,.55)}
+.logo-ov b.ipop{animation:ipop .38s cubic-bezier(.2,1.6,.4,1) both}
+.isnd,.iskip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);border:0;font:600 12px var(--mono);letter-spacing:.04em;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;z-index:3}
+.iskip{right:max(16px,env(safe-area-inset-right,0px));background:rgba(20,19,16,.72);color:#f7f0e3}
+.isnd{left:max(16px,env(safe-area-inset-left,0px));background:rgba(255,250,240,.92);color:#2a2620}
+.isnd.on{opacity:.7}
+.iskip:focus-visible,.isnd:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
+/* ===== 첫 화면: 차고지 배경 + 견적 입력 ===== */
+.site{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column}
+.hdr{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,4vw,40px);max-width:1240px;width:100%;margin:0 auto}
+.brand{font:400 30px/1 var(--disp);color:#f7f0e3;text-decoration:none}
+.brand i{font-style:normal;color:var(--neon)}
+.door{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(247,240,227,.35);background:rgba(20,19,16,.55);color:#f7f0e3;text-decoration:none;font:500 13.5px var(--body);backdrop-filter:blur(4px)}
+.door::before{content:"";width:9px;height:12px;border:2px solid currentColor;border-radius:2px 2px 0 0;border-bottom:0}
+.door:focus-visible,.again:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
+.again{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(247,240,227,.35);background:rgba(20,19,16,.55);color:#f7f0e3;font:500 13.5px var(--body);cursor:pointer;backdrop-filter:blur(4px)}
+.hero{flex:1;display:grid;align-items:end;max-width:1240px;width:100%;margin:0 auto;padding:clamp(24px,10vh,120px) clamp(16px,4vw,40px) 28px;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:28px}
+.hero h1{margin:0;font:400 clamp(40px,7vw,76px)/1.02 var(--disp);color:#fff;text-shadow:.04em .04em 0 var(--ink)}
+.hero .sub{margin:14px 0 0;font-size:17px;color:#efe7d6;max-width:30em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.q{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45);border:3px solid var(--ink)}
+.q h2{margin:0 0 12px;font:400 26px/1.1 var(--disp)}
+.q label{display:block;font:700 13px var(--body);margin:10px 0 5px}
+.q input,.q select{width:100%;height:46px;border:2px solid #d8ccb4;border-radius:12px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
+.q input:focus,.q select:focus{outline:0;border-color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.trust{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;padding:10px 12px;border-radius:12px;background:#fbf9d8;border:2px dashed #b9c400;cursor:pointer}
+.trust input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#7a8c00}
+.trust b{display:block;font-size:14.5px}.trust span{font-size:13px;color:#5c5546}
+.go{margin-top:14px;width:100%;min-height:52px;border:3px solid var(--ink);border-radius:14px;background:var(--neon);color:var(--ink);font:400 21px var(--disp);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.note{margin:10px 0 0;font-size:13px;color:#5c5546}
+.res{margin-top:12px;padding:12px;border-radius:12px;background:#1d1a14;color:#f7f0e3;font-size:14px}
+.res b{color:var(--neon)}
+.pr{background:var(--kraft);color:var(--ink);border-top:3px solid var(--ink)}
+.pr ol{list-style:none;margin:0 auto;padding:22px clamp(16px,4vw,40px);max-width:1240px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pr li{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:14px}
+.pr li b{display:block;font:400 22px/1.15 var(--disp)}
+.pr li span{display:block;margin-top:6px;font-size:14px;color:#4a4335}
+.pr li small{display:inline-block;margin-top:6px;font:600 12.5px var(--mono);background:var(--neon);padding:2px 8px;border-radius:999px}
+.ft{background:#141310;color:#bdb4a2;font-size:13px}
+.ft div{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.ft a{color:#f7f0e3}
+@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr);align-items:start}.pr ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}.door .l{display:none}}
+@media (prefers-reduced-motion:reduce){.itype .ipop,.itype h3 span,.logo-ov b.ipop{animation:none}.intro.shk{animation:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body class="intro">
+<canvas id="world" aria-hidden="true"></canvas>
+
+<div class="intro" id="intro" role="region" aria-label="1mm24 인트로">
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="blk" id="blk"></div>
+  <div class="itype" id="itype" aria-live="polite"><h2 id="it1"></h2><h3 id="it2"></h3></div>
+  <div class="cap" id="cap" aria-live="polite"><h2 id="capT"></h2><p id="capS" hidden></p></div>
+  <div class="logo-ov" id="logoOv"><b id="logoB">1mm<i>24</i></b></div>
+  <button type="button" class="isnd" id="isnd" aria-label="소리 켜기">🔈 소리 켜기</button>
+  <button type="button" class="iskip" id="iskip">건너뛰기</button>
+</div>
+
+<div class="site" id="site" hidden>
+  <header class="hdr">
+    <a class="brand" href="#" aria-label="1mm24 처음으로">1mm<i>24</i></a>
+    <a class="door" id="doorPP" href="https://claude.ai/artifact/9B5NHSbdRsNm49s5PeKshU" target="_blank" rel="noopener"><span class="l">형제 브랜드</span> 폰파리 광장 ↗</a>
+    <button type="button" class="again" id="again">↺ 인트로</button>
+  </header>
+  <main class="hero">
+    <div>
+      <h1>이사,<br>1mm도 안 틀리게.</h1>
+      <p class="sub">제일 싸게 부르고, 그 값 그대로. 날짜와 시간을 맡기면 더 싸져요.</p>
+    </div>
+    <form class="q" id="q" novalidate onsubmit="return false">
+      <h2>견적 받기</h2>
+      <div class="row">
+        <div><label for="from">출발 (동)</label><input id="from" name="from" autocomplete="off" placeholder="예: 망원동" required></div>
+        <div><label for="to">도착 (동)</label><input id="to" name="to" autocomplete="off" placeholder="예: 성수동" required></div>
+      </div>
+      <label for="size">집 크기</label>
+      <select id="size" name="size"><option>원룸 · 오피스텔</option><option>투룸</option><option>쓰리룸 이상</option></select>
+      <label class="trust" for="trust"><input type="checkbox" id="trust" name="trust" checked><span><b>날짜와 시간을 맡길게요</b><span>며칠 범위만 주시면 비는 날에 넣고, 그만큼 깎아 드려요.</span></span></label>
+      <div class="row" id="dateRow">
+        <div><label for="d1" id="d1L">이때부터</label><input id="d1" name="d1" type="date"></div>
+        <div><label for="d2" id="d2L">이때까지</label><input id="d2" name="d2" type="date"></div>
+      </div>
+      <button type="submit" class="go">견적 받기 →</button>
+      <p class="note">시연용 화면이에요. 입력해도 실제로 접수되지 않아요.</p>
+      <div class="res" id="res" hidden aria-live="polite"></div>
+    </form>
+  </main>
+  <section class="pr" aria-label="1mm24의 약속">
+    <ol>
+      <li><b>제일 싸게 부르고.</b><span>검증된 업체 견적 중 가장 낮은 값을 골라요.</span></li>
+      <li><b>그 값 그대로.</b><span>짐 목록을 확정한 뒤의 견적이 곧 최종가예요.</span></li>
+      <li><b>안 오면, 더 싸져요.</b><span>비는 날·비는 시간에 넣을 수 있게 해 주시면 할인돼요.</span><small>날짜와 시간을 맡기면</small></li>
+      <li><b>오면, 끝나 있어요.</b><span>옮기기 전후 사진으로 남기고, 제자리에 놓아요.</span></li>
+    </ol>
+  </section>
+  <footer class="ft"><div><span>1mm24 · 폰파리와 같은 회사가 만드는 이사 브랜드</span><a href="https://claude.ai/artifact/9B5NHSbdRsNm49s5PeKshU" target="_blank" rel="noopener">폰파리 광장으로 건너가기 ↗</a></div></footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+if(!window.THREE){document.getElementById("intro").hidden=true;document.getElementById("site").hidden=false;document.body.classList.remove("intro");}
+else{
+const T=window.THREE,$=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search),FREEZE=Q.has("t")?parseFloat(Q.get("t")):null;   // 점검용: ?t=초 로 장면 고정
+const REDUCE=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,sm=k=>{k=clamp(k,0,1);return k*k*(3-2*k);},eo=k=>1-Math.pow(1-clamp(k,0,1),3);
+const C={neon:"#dcff1e",kraft:"#c48c52",kraft2:"#a06a36",tape:"#e3c690",ink:"#2b1d14",paper:"#f6f1e6",conc:"#7d7f82",wall:"#4d5157"};
+
+// ---------- 폰파리 광장에서 복사한 그림체 도구: 3단 셀 음영 · 굵은 외곽선 · 캔버스 글자 텍스처 ----------
+const GRAD=(()=>{const d=new Uint8Array([150,150,150,255,205,205,205,255,255,255,255,255]);const t=new T.DataTexture(d,3,1,T.RGBAFormat);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;})();
+const M={},mat=(c,o)=>{const k=c+(o?JSON.stringify(o):"");if(M[k])return M[k];return M[k]=new T.MeshToonMaterial(Object.assign({color:c,gradientMap:GRAD},o||{}));};
+const OLM=new T.MeshBasicMaterial({color:new T.Color(C.ink),side:T.BackSide});
+const BOX=new T.BoxGeometry(1,1,1);
+function ink(g,t){const L=[];g.traverse(o=>{if(o.isMesh&&!o.userData.ink&&!o.userData.noink&&!["PlaneGeometry","CircleGeometry","RingGeometry","ShapeGeometry"].includes(o.geometry.type)&&!(o.material&&o.material.transparent))L.push(o);});
+  for(const o of L){const e=new T.Mesh(o.geometry,OLM);e.userData.ink=1;e.position.copy(o.position);e.quaternion.copy(o.quaternion);
+    if(o.geometry===BOX)e.scale.set(o.scale.x+2*t,o.scale.y+2*t,o.scale.z+2*t);
+    else{o.geometry.computeBoundingSphere();const r=(o.geometry.boundingSphere.radius||1)*Math.max(o.scale.x,o.scale.y,o.scale.z);e.scale.copy(o.scale).multiplyScalar(1+t/r);}
+    o.parent.add(e);o.userData.ol=e;}}
+const box=(p,sx,sy,sz,c,x,y,z,o)=>{const m=new T.Mesh(BOX,mat(c,o));m.scale.set(sx,sy,sz);m.position.set(x,y,z);p.add(m);return m;};
+const sph=(p,r,c,x,y,z,o)=>{const m=new T.Mesh(new T.SphereGeometry(r,14,10),mat(c,o));m.position.set(x,y,z);p.add(m);return m;};
+const cyl=(p,r1,r2,h,n,c,x,y,z,o)=>{const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),mat(c,o));m.position.set(x,y,z);p.add(m);return m;};
+function bTex(W,H,draw){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;
+  t.redraw=(...a)=>{x.clearRect(0,0,W,H);x.save();draw(x,W,H,...a);x.restore();t.needsUpdate=true;};t.redraw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>t.redraw());return t;}
+function bPlane(p,w,h,tex,x,y,z,tr){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,toneMapped:false,transparent:!!tr,depthWrite:!tr}));m.position.set(x,y,z);p.add(m);return m;}
+const KF=(w,s,f)=>`${w} ${s}px ${f},"Noto Sans KR",sans-serif`;
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
+
+// ---------- 폰파리 광장에서 복사한 뼈 포즈 도구 ----------
+const RIG={prep(root){root.updateMatrixWorld(true);const rq=new T.Quaternion();root.getWorldQuaternion(rq);const rqi=rq.clone().invert();const B={};
+    root.traverse(o=>{if(o.isBone&&!B[o.name]){const pw=new T.Quaternion();o.parent.getWorldQuaternion(pw);pw.premultiply(rqi);B[o.name]={b:o,q0:o.quaternion.clone(),pw,pwi:pw.clone().invert()};}});return B;},
+  E:new T.Euler(),Q:new T.Quaternion(),
+  pose(B,P){for(const k in B)B[k].b.quaternion.copy(B[k].q0);for(const k in P){const e=B[k];if(!e)continue;const [x,y,z]=P[k];this.E.set(x||0,y||0,z||0,"YXZ");this.Q.setFromEuler(this.E);e.b.quaternion.copy(e.pwi).multiply(this.Q).multiply(e.pw).multiply(e.q0);}}};
+
+// ---------- 옷 색 바꾸기 (폰파리 노마드 옷 바꾸기와 같은 방법: 위/아래를 텍스처 조각 높이로 나누고, 손·얼굴은 그대로) ----------
+function recolor(m,pick,top,low){m.traverse(o=>{if(!o.isMesh||!o.material||!o.material.map)return;const src=o.material.map,img=src.image;if(!img||!img.width)return;
+  const Wd=img.width,Ht=img.height,c=document.createElement("canvas");c.width=Wd;c.height=Ht;const x=c.getContext("2d");x.drawImage(img,0,0);const d=x.getImageData(0,0,Wd,Ht),D=d.data;
+  const gm=o.geometry,pos=gm.attributes.position,uv=gm.attributes.uv,ix=gm.index;let mask=null;
+  if(pos&&uv){let lo=1e9,hi=-1e9;for(let k=0;k<pos.count;k++){const v=pos.getY(k);lo=Math.min(lo,v);hi=Math.max(hi,v);}const hh=hi-lo,thr=lo+hh*.42;
+    const n0=ix?ix.count:pos.count,U=new Int32Array(pos.count).map((_,k)=>k),fd=k=>{while(U[k]!==k){U[k]=U[U[k]];k=U[k];}return k;},un=(a,b)=>{a=fd(a);b=fd(b);if(a!==b)U[a]=b;};
+    for(let t=0;t<n0;t+=3){const a=ix?ix.getX(t):t;un(a,ix?ix.getX(t+1):t+1);un(a,ix?ix.getX(t+2):t+2);}
+    const sy=new Map();for(let k=0;k<pos.count;k++){const r=fd(k),v=sy.get(r)||[0,0];v[0]+=pos.getY(k);v[1]++;sy.set(r,v);}
+    const isLow=k=>{const v=sy.get(fd(k));return v[0]/v[1]<thr;},isHead=k=>{const v=sy.get(fd(k));return v[0]/v[1]>lo+hh*.86;};
+    const si=gm.attributes.skinIndex,sw=gm.attributes.skinWeight,bones=o.skeleton&&o.skeleton.bones,HB=new Uint8Array(pos.count);
+    if(si&&sw&&bones)for(let k=0;k<pos.count;k++){let bi=0,bw=-1;const W4=[sw.getX(k),sw.getY(k),sw.getZ(k),sw.getW(k)],I4=[si.getX(k),si.getY(k),si.getZ(k),si.getW(k)];for(let j=0;j<4;j++){if(W4[j]>bw){bw=W4[j];bi=I4[j];}}const nm=(bones[bi]&&bones[bi].name)||"";if(/Hand|Thumb|Index|Middle|Ring|Pinky/i.test(nm))HB[k]=1;}
+    const mc=document.createElement("canvas");mc.width=Wd;mc.height=Ht;const mx=mc.getContext("2d");mx.lineWidth=2;const n=ix?ix.count:pos.count;
+    for(let t=0;t<n;t+=3){const a=ix?ix.getX(t):t,b=ix?ix.getX(t+1):t+1,e=ix?ix.getX(t+2):t+2;const yy=(pos.getY(a)+pos.getY(b)+pos.getY(e))/3;
+      const skin=HB[a]+HB[b]+HB[e]>=2||isHead(a)||yy>lo+hh*.885,low=isLow(a);if(!skin&&!low)continue;
+      mx.fillStyle=mx.strokeStyle=skin?"#0f0":"#f00";mx.beginPath();mx.moveTo(uv.getX(a)*Wd,uv.getY(a)*Ht);mx.lineTo(uv.getX(b)*Wd,uv.getY(b)*Ht);mx.lineTo(uv.getX(e)*Wd,uv.getY(e)*Ht);mx.closePath();mx.fill();mx.stroke();}
+    mask=mx.getImageData(0,0,Wd,Ht).data;}
+  for(let k=0;k<D.length;k+=4){if(mask&&mask[k+1]>127)continue;const r=D[k],g=D[k+1],b=D[k+2];if(!pick(r,g,b))continue;const L=Math.min(1.3,(r*.4+g*.4+b*.2)/150);const col=mask&&mask[k]>127?low:top;
+    D[k]=Math.min(255,col[0]*L);D[k+1]=Math.min(255,col[1]*L);D[k+2]=Math.min(255,col[2]*L);}
+  x.putImageData(d,0,0);const t=src.clone();t.image=c;t.needsUpdate=true;o.material.map=t;o.material.needsUpdate=true;});}
+const isOrange=(r,g,b)=>{const M=Math.max(r,g,b),N=Math.min(r,g,b);if(M<50||r!==M||g<b)return false;const s=(M-N)/M;if(s<.45)return false;const h=(g-b)/(M-N)*60;return h>=6&&h<=50;};
+const isMaroon=(r,g,b)=>{const M=Math.max(r,g,b),N=Math.min(r,g,b);if(r!==M||M<25||M>200)return false;const s=(M-N)/M;return s>.4&&b>=g*.85;};
+
+// ---------- 무대 ----------
+const cv=$("world");let R;try{R=new T.WebGLRenderer({canvas:cv,antialias:(devicePixelRatio||1)<2,powerPreference:"high-performance"});}catch(e){R=null;}
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.05,900);
+const hemi=new T.HemisphereLight("#f4f1e6","#7d6a52",.95),sun=new T.DirectionalLight("#fff1dc",.75);sun.position.set(-4,9,6);scene.add(hemi,sun);
+if(R){R.setPixelRatio(Math.min(1.75,devicePixelRatio||1));R.outputEncoding=T.sRGBEncoding;}
+const SET={};
+
+// 크라프트 상자 (테이프·외곽선) — 날개는 따로
+function kbox(p,w,h,d,x,y,z){const g=new T.Group();g.position.set(x,y,z);p.add(g);box(g,w,h,d,C.kraft,0,0,0);box(g,w*.18,h+.004,d+.004,C.tape,0,0,0).userData.noink=1;box(g,w+.006,h*.05,d+.006,C.kraft2,0,-h*.5+h*.06,0).userData.noink=1;ink(g,.012);return g;}
+// 투명 종이 날개 (곤충 모양이 아닌 둥근 깃털 판). 다리·눈·더듬이 없음
+const WING_G=(()=>{const s=new T.Shape();s.moveTo(0,0);s.bezierCurveTo(.15,.05,.55,.12,.9,.02);s.bezierCurveTo(.98,-.04,.92,-.16,.78,-.18);s.bezierCurveTo(.55,-.22,.3,-.16,.12,-.1);s.bezierCurveTo(.04,-.07,0,-.03,0,0);return new T.ShapeGeometry(s,10);})();
+const WING_M=new T.MeshBasicMaterial({color:"#eef8ff",transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false});
+const WING_L=(()=>{const g=new T.BufferGeometry().setFromPoints([[0,0],[.15,.05],[.55,.12],[.9,.02],[.98,-.04],[.78,-.18],[.55,-.22],[.3,-.16],[.12,-.1],[0,0]].map(([a,b])=>new T.Vector3(a,b,0)));return g;})();
+const WING_LM=new T.LineBasicMaterial({color:"#7f97a6",transparent:true,opacity:.7});
+function flyBox(p,s,bw){const g=new T.Group();p.add(g);const b=kbox(g,1*s,.72*s,.8*s,0,0,0);const W=[];
+  for(const sd of[-1,1]){const h=new T.Group();h.position.set(sd*((bw||1)*.5-.06)*s,.3*s,0);g.add(h);const w=new T.Mesh(WING_G,WING_M);w.scale.set(sd*.95*s,.95*s,1);w.rotation.x=-Math.PI/2;h.add(w);const l=new T.Line(WING_L,WING_LM);l.scale.copy(w.scale);l.rotation.copy(w.rotation);h.add(l);W.push([h,sd]);}
+  g.userData.body=b;g.userData.W=W;g.userData.flap=(a,k)=>{for(const [h,sd] of W){h.rotation.z=sd*a;h.scale.setScalar(k==null?1:k);h.visible=k!==0;}};return g;}
+
+// ===== 1) 차고지 (영수증 · 도장 · 키퍼 · 24호 트럭 · 마지막 네온) =====
+{const G=new T.Group();scene.add(G);SET.gar=G;
+  const fl=bTex(512,512,(x,W,H)=>{x.fillStyle="#86888a";x.fillRect(0,0,W,H);x.strokeStyle="rgba(40,40,40,.25)";x.lineWidth=3;for(let k=0;k<=W;k+=128){x.beginPath();x.moveTo(k,0);x.lineTo(k,H);x.moveTo(0,k);x.lineTo(W,k);x.stroke();}
+    x.fillStyle="rgba(60,55,50,.12)";for(let k=0;k<70;k++){x.beginPath();x.arc((k*97)%W,(k*61)%H,6+(k%5)*5,0,7);x.fill();}});fl.wrapS=fl.wrapT=T.RepeatWrapping;fl.repeat.set(8,8);
+  const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshToonMaterial({map:fl,gradientMap:GRAD}));floor.rotation.x=-Math.PI/2;G.add(floor);
+  // 바닥 노란 안전선 · 주차 칸
+  const hz=bTex(512,64,(x,W,H)=>{x.fillStyle=C.neon;x.fillRect(0,0,W,H);x.fillStyle="#1d1a14";for(let k=-1;k<12;k++){x.beginPath();x.moveTo(k*52,H);x.lineTo(k*52+26,H);x.lineTo(k*52+52,0);x.lineTo(k*52+26,0);x.closePath();x.fill();}});
+  const hp=bPlane(G,12,.5,hz,-1,.012,-4.6);hp.rotation.x=-Math.PI/2;
+  for(const xx of[1.6,7.2]){const l=new T.Mesh(new T.PlaneGeometry(.14,9),new T.MeshBasicMaterial({color:C.neon,toneMapped:false}));l.rotation.x=-Math.PI/2;l.position.set(xx,.011,0);G.add(l);}
+  // 뒷벽 · 셔터 · 옆벽
+  box(G,30,9,.4,C.wall,0,4.5,-6.2);box(G,.4,9,20,"#565a60",-9,4.5,3);
+  const sh=bTex(256,256,(x,W,H)=>{x.fillStyle="#9aa1a8";x.fillRect(0,0,W,H);for(let y=0;y<H;y+=16){x.fillStyle="#7b828a";x.fillRect(0,y,W,5);x.fillStyle="#b8bec4";x.fillRect(0,y+6,W,2);}});sh.wrapT=T.RepeatWrapping;sh.repeat.set(1,3);
+  const shut=new T.Mesh(new T.PlaneGeometry(7,4.6),new T.MeshToonMaterial({map:sh,gradientMap:GRAD}));shut.position.set(-1.2,2.3,-5.98);G.add(shut);
+  box(G,7.6,.35,.5,"#2f3237",-1.2,4.75,-5.9);for(const sx of[-1,1])box(G,.3,4.8,.5,"#2f3237",-1.2+sx*3.65,2.4,-5.9);
+  // "24" 네온 간판 (밤에 켜짐)
+  const ntx=bTex(512,256,(x,W,H,on)=>{x.fillStyle="#1b1c1f";rr(x,6,6,W-12,H-12,28);x.fill();x.lineWidth=6;x.strokeStyle="#3a3c40";x.stroke();x.textAlign="center";x.textBaseline="middle";
+    x.font=KF(400,150,"'Black Han Sans'");if(on){x.shadowColor=C.neon;x.shadowBlur=36;x.fillStyle=C.neon;x.fillText("24",W*.68,H*.54);x.fillText("24",W*.68,H*.54);}else{x.fillStyle="#4c5236";x.fillText("24",W*.68,H*.54);}
+    x.shadowBlur=0;x.fillStyle=on?"#f7f0e3":"#8d8a82";x.font=KF(400,86,"'Black Han Sans'");x.fillText("1mm",W*.27,H*.56);});
+  const neon=bPlane(G,3.2,1.6,ntx,-1.2,6,-5.98);SET.neon=ntx;
+  // 박스 더미 (영수증이 놓인 맨 위 상자 윗면 y=1.2)
+  kbox(G,1.1,.6,.9,0,.3,0);kbox(G,.9,.6,.8,.05,.9,-.02).rotation.y=.08;kbox(G,.9,.55,.8,-1.05,.275,-.3).rotation.y=-.2;kbox(G,.7,.5,.6,-1.0,.8,-.35).rotation.y=.15;kbox(G,.8,.6,.7,1.0,.3,-.5).rotation.y=.3;
+  for(let k=0;k<7;k++)kbox(G,.8,.6,.7,-6.5+(k%3)*.9,.3+Math.floor(k/3)*.6,-4.9+(k%2)*.1);
+  // 영수증: 왼쪽/오른쪽 반쪽을 따로 (도장 쾅 → 반으로 찢어짐)
+  const RW=.46,RH=.8;let blink=0;
+  const rtx=bTex(320,560,(x,W,H)=>{x.fillStyle="#fbf8f1";x.fillRect(0,0,W,H);x.fillStyle="#2b2722";x.textAlign="center";x.font=KF(700,30,"'Noto Sans KR'");x.fillText("이사 영수증",W/2,52);
+    x.strokeStyle="#2b2722";x.setLineDash([6,6]);x.lineWidth=2;x.beginPath();x.moveTo(20,74);x.lineTo(W-20,74);x.stroke();x.setLineDash([]);
+    x.textAlign="left";x.font=KF(500,22,"'IBM Plex Mono'");const L=[["기본 운임","420,000"],["사다리차","120,000"],["포장재","30,000"]];L.forEach(([a,b],k)=>{x.fillText(a,24,120+k*44);x.textAlign="right";x.fillText(b,W-24,120+k*44);x.textAlign="left";});
+    const red=blink%2===0;x.fillStyle=red?"#e0301e":"#f6c9c2";x.fillRect(14,270,W-28,52);x.fillStyle=red?"#fff":"#b4261a";x.font=KF(900,26,"'Noto Sans KR'");x.fillText("추가요금",26,305);x.textAlign="right";x.font=KF(600,24,"'IBM Plex Mono'");x.fillText("+300,000",W-26,305);
+    x.textAlign="left";x.fillStyle="#2b2722";x.font=KF(700,24,"'Noto Sans KR'");x.fillText("합계",24,390);x.textAlign="right";x.font=KF(600,26,"'IBM Plex Mono'");x.fillText("870,000",W-24,390);
+    x.textAlign="center";x.font=KF(500,16,"'IBM Plex Mono'");x.fillStyle="#8a8478";x.fillText("현장에서 추가됨",W/2,450);for(let k=0;k<W;k+=16){x.fillStyle="#e7e0d0";x.beginPath();x.moveTo(k,H);x.lineTo(k+8,H-10);x.lineTo(k+16,H);x.fill();}});
+  const halves=[];for(const sd of[0,1]){const t=rtx.clone();t.needsUpdate=true;t.repeat.set(.5,1);t.offset.set(sd*.5,0);const m=new T.Mesh(new T.PlaneGeometry(RW/2,RH),new T.MeshToonMaterial({map:t,gradientMap:GRAD,side:T.DoubleSide,transparent:true}));
+    const piv=new T.Group();piv.position.set(0,1.206,0);G.add(piv);m.rotation.x=-Math.PI/2;m.position.set((sd-.5)*RW/2,0,0);piv.add(m);halves.push({piv,m,t});}
+  rtx.onUpdate=null;const relink=()=>{for(const h of halves){h.t.image=rtx.image;h.t.needsUpdate=true;}};
+  SET.receipt={halves,blink(n){if(n!==blink){blink=n;rtx.redraw();relink();}},rot:.14};
+  for(const h of halves){h.piv.rotation.y=.14;}
+  // 흩어지는 '추가요금' 글자
+  const LET=[..."추가요금"].map((ch,k)=>{const t=bTex(96,96,x=>{x.fillStyle="#e0301e";x.font=KF(900,78,"'Noto Sans KR'");x.textAlign="center";x.textBaseline="middle";x.fillText(ch,48,52);});const m=bPlane(G,.1,.1,t,0,1.21,0,true);m.material.side=T.DoubleSide;m.visible=false;return m;});SET.letters=LET;
+  // 도장 자국 (상자 윗면): 견적 = 최종가
+  const itx=bTex(512,256,x=>{x.save();x.translate(256,128);x.rotate(-.06);x.fillStyle="rgba(220,255,30,.95)";rr(x,-236,-100,472,200,26);x.fill();x.lineWidth=12;x.strokeStyle="#1d1a14";x.stroke();x.lineWidth=4;rr(x,-218,-82,436,164,18);x.stroke();
+    x.fillStyle="#1d1a14";x.textAlign="center";x.textBaseline="middle";x.font=KF(400,74,"'Black Han Sans'");x.fillText("견적 = 최종가",0,-8);x.font=KF(600,24,"'IBM Plex Mono'");x.fillText("1mm24 · NO EXTRA",0,58);x.restore();});
+  const imp=bPlane(G,.62,.31,itx,0,1.208,0,true);imp.rotation.x=-Math.PI/2;imp.rotation.z=.1;imp.material.opacity=0;SET.imp=imp;
+  // 도장: 형광 노랑 몸통 + 나무 손잡이
+  const st=new T.Group();G.add(st);box(st,.34,.1,.2,C.neon,0,.08,0);box(st,.32,.04,.18,"#1d1a14",0,.01,0);cyl(st,.045,.06,.22,14,"#8a5a32",0,.24,0);sph(st,.085,"#a86c3a",0,.4,0);
+  const stx=bTex(256,80,x=>{x.fillStyle=C.neon;x.fillRect(0,0,256,80);x.fillStyle="#1d1a14";x.font=KF(400,54,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("1mm24",128,44);});
+  const sl=bPlane(st,.3,.09,stx,0,.08,.101);ink(st,.01);st.visible=false;SET.stamp=st;
+  // 키퍼 자리 · 열쇠 · 가격표
+  const key=new T.Group();G.add(key);const km=mat("#f2c94c");const ring=new T.Mesh(new T.TorusGeometry(.045,.012,8,20),km);key.add(ring);box(key,.022,.13,.01,"#f2c94c",0,-.1,0);box(key,.03,.015,.01,"#f2c94c",.02,-.15,0);box(key,.025,.015,.01,"#f2c94c",.018,-.12,0);
+  const tag=new T.Group();tag.position.set(-.06,-.05,0);key.add(tag);box(tag,.07,.09,.012,C.neon,0,0,0);const ttx=bTex(64,80,x=>{x.fillStyle="#1d1a14";x.font=KF(400,40,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("24",32,44);});bPlane(tag,.06,.075,ttx,0,0,.007);
+  ink(key,.006);key.scale.setScalar(1.6);key.visible=false;SET.key=key;
+  let price=820000;const ptx=bTex(400,250,(x,W,H)=>{x.fillStyle="#fbf8f1";rr(x,8,8,W-16,H-16,24);x.fill();x.lineWidth=8;x.strokeStyle="#1d1a14";x.stroke();x.fillStyle="#1d1a14";x.textAlign="center";
+    x.font=KF(700,30,"'Noto Sans KR'");x.fillText("내 이사 견적",W/2,62);const old=SET.priceOld;if(old){x.font=KF(500,30,"'IBM Plex Mono'");x.fillStyle="#9a9387";x.fillText("₩"+old.toLocaleString("ko-KR"),W/2,110);x.strokeStyle="#e0301e";x.lineWidth=5;x.beginPath();x.moveTo(W/2-110,100);x.lineTo(W/2+110,100);x.stroke();}
+    x.fillStyle="#1d1a14";x.font=KF(400,66,"'Black Han Sans'");x.fillText("₩"+price.toLocaleString("ko-KR"),W/2,old?190:160);});
+  const pt=bPlane(G,.56,.35,ptx,-1.38,1.4,1.75);pt.rotation.y=.25;pt.visible=false;SET.price={pt,set(v,old){if(v===price&&old===SET.priceOld)return;price=v;SET.priceOld=old;ptx.redraw();}};
+  // 24호 트럭 (윙바디): 옆판+지붕 반쪽이 날개처럼 위로 열림
+  const tk=new T.Group();tk.position.set(4.6,0,-1.4);G.add(tk);SET.truck=tk;
+  box(tk,1.9,2.2,2.2,C.neon,2.95,1.55,0);box(tk,1.92,.35,2.22,"#1d1a14",2.95,.6,0);   // 캡
+  const ws=bTex(256,160,x=>{x.fillStyle="#22303d";x.fillRect(0,0,256,160);x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.moveTo(0,40);x.lineTo(120,0);x.lineTo(170,0);x.lineTo(30,160);x.lineTo(0,160);x.fill();x.font=KF(400,92,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.shadowColor=C.neon;x.shadowBlur=18;x.fillStyle=C.neon;x.fillText("24",150,86);});
+  const wsm=bPlane(tk,1.0,1.9,ws,3.906,2.05,0);wsm.rotation.y=Math.PI/2;
+  const sw=bTex(256,160,x=>{x.fillStyle="#22303d";x.fillRect(0,0,256,160);x.fillStyle="rgba(255,255,255,.18)";x.fillRect(30,0,40,160);});
+  for(const sz of[-1,1]){const p=bPlane(tk,.9,.8,sw,3.25,2.15,sz*1.111);p.rotation.y=sz>0?0:Math.PI;}
+  box(tk,5.6,.3,2.1,"#2b2d31",.4,.75,0);
+  for(const xx of[3.1,-.6,-1.8])for(const sz of[-1,1]){const w=cyl(tk,.5,.5,.34,18,"#1b1c1f",xx,.5,sz*1.0);w.rotation.x=Math.PI/2;const h=cyl(tk,.24,.24,.36,12,"#c9ccd1",xx,.5,sz*1.0);h.rotation.x=Math.PI/2;}
+  // 짐칸 바닥 · 앞벽 · 뒷문 + 안의 상자
+  const CL=5.0,CW=2.3,CH=2.5,cx0=-.25;box(tk,CL,.12,CW,"#d9d2c2",cx0,.96,0);box(tk,.1,CH,CW,"#e9e4d8",cx0+CL/2,.96+CH/2,0);box(tk,.1,CH,CW,"#e9e4d8",cx0-CL/2,.96+CH/2,0);
+  const inner=[];for(let k=0;k<10;k++){const b=kbox(tk,.62,.48,.55,cx0-1.9+(k%5)*.85,1.26+Math.floor(k/5)*.5,(k%2?.35:-.35));inner.push(b);}SET.inner=inner;
+  const wtx=bTex(1024,512,(x,W,H)=>{x.fillStyle="#f4f1e8";x.fillRect(0,0,W,H);x.fillStyle=C.neon;x.fillRect(0,H-90,W,90);x.fillStyle="#1d1a14";x.fillRect(0,H-100,W,12);
+    x.font=KF(400,230,"'Black Han Sans'");x.textAlign="left";x.textBaseline="middle";x.fillText("1mm",60,H*.4);x.fillStyle="#1d1a14";x.save();x.shadowColor="rgba(0,0,0,.0)";x.fillStyle=C.neon;x.strokeStyle="#1d1a14";x.lineWidth=14;x.strokeText("24",520,H*.4);x.fillText("24",520,H*.4);x.restore();
+    x.fillStyle="#1d1a14";x.font=KF(700,40,"'Noto Sans KR'");x.fillText("견적 = 최종가 · 오면, 끝나 있어요",60,H-45);});
+  const wings=[];for(const sz of[1,-1]){const piv=new T.Group();piv.position.set(cx0,.96+CH,0);tk.add(piv);
+    box(piv,CL,.08,CW/2,"#eceae3",0,0,sz*CW/4);const side=box(piv,CL,CH,.07,"#f4f1e8",0,-CH/2,sz*CW/2);
+    const lp=bPlane(piv,CL-.1,CH-.1,wtx,0,-CH/2,sz*(CW/2+.04));if(sz<0)lp.rotation.y=Math.PI;ink(piv,.02);wings.push([piv,sz]);}
+  SET.wings=wings;ink(tk,.02);
+}
+
+// ===== 2) 도시 (날개 단 상자 떼) =====
+{const G=new T.Group();G.position.set(0,0,-400);scene.add(G);SET.city=G;
+  const gnd=new T.Mesh(new T.PlaneGeometry(260,260),mat("#8fae78"));gnd.rotation.x=-Math.PI/2;G.add(gnd);
+  const road=(x,z,w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),mat("#5d6168"));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);G.add(m);};
+  for(let k=-3;k<=3;k++){road(k*22,0,4,260);road(0,k*22,260,4);}
+  const winTex=(base,lit)=>bTex(128,256,(x,W,H)=>{x.fillStyle=base;x.fillRect(0,0,W,H);for(let r=0;r<8;r++)for(let c=0;c<3;c++){x.fillStyle=(r*3+c)%5===lit?"#ffe9a8":"#3b4b5c";x.fillRect(14+c*38,14+r*30,26,18);}});
+  const pal=["#efe3c8","#d9a37a","#b9c4cf","#e8d29a","#cfb79a","#a9b7a0"].map((c,i)=>winTex(c,i%5));let s=11;const rnd=()=>((s=(s*16807)%2147483647)/2147483647);
+  const bgeo=new T.BoxGeometry(1,1,1);
+  for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){for(let k=0;k<4;k++){const x=i*22+11+((k%2)-.5)*9,z=j*22+11+((k>>1)-.5)*9;if(Math.hypot(x-16,z+6)<10)continue;const h=5+rnd()*11,t=pal[Math.floor(rnd()*pal.length)];
+    const m=new T.Mesh(bgeo,new T.MeshToonMaterial({map:t,gradientMap:GRAD}));m.scale.set(7,h,7);m.position.set(x,h/2,z);G.add(m);}}
+  // 새 집: 열린 창문 하나에 불이 켜짐
+  const home=new T.Group();home.position.set(16,0,-6);G.add(home);box(home,9,16,8,"#f2e6cf",0,8,0);box(home,9.6,.6,8.6,"#a0683a",0,16.3,0);
+  const hw=bTex(128,128,x=>{x.fillStyle="#fff1b8";x.fillRect(0,0,128,128);x.strokeStyle="#7a4f2a";x.lineWidth=10;x.strokeRect(5,5,118,118);x.beginPath();x.moveTo(64,0);x.lineTo(64,128);x.stroke();});
+  const win=bPlane(home,3,3,hw,-1.2,12,4.02);SET.cityWin=new T.Vector3(16-1.2,12,-6+4.2);ink(home,.08);
+  const swarm=[];for(let k=0;k<22;k++){const b=flyBox(G,2.3);b.userData.o=[(rnd()-.5)*7,(rnd()-.5)*4,(rnd()-.5)*7,rnd()*6.28];swarm.push(b);}SET.swarm=swarm;}
+
+// ===== 3) 새 집 평면도 (가이드선 · ±1mm) =====
+{const G=new T.Group();G.position.set(400,0,0);scene.add(G);SET.plan=G;
+  const ft=bTex(1024,768,(x,W,H)=>{x.fillStyle="#efe4cc";x.fillRect(0,0,W,H);x.strokeStyle="rgba(150,120,80,.25)";x.lineWidth=2;for(let k=0;k<W;k+=48){x.beginPath();x.moveTo(k,0);x.lineTo(k,H);x.stroke();}
+    const G0=[[180,150,170,140],[380,150,170,140],[580,150,170,140],[180,420,170,140],[380,420,170,140],[580,420,240,140]];x.setLineDash([20,12]);x.lineWidth=12;x.strokeStyle="#1d1a14";G0.forEach(([a,b,c,d])=>x.strokeRect(a,b,c,d));x.lineWidth=7;x.strokeStyle="#dcff1e";G0.forEach(([a,b,c,d])=>x.strokeRect(a,b,c,d));
+    x.setLineDash([]);x.fillStyle="#6f8400";x.font=KF(600,22,"'IBM Plex Mono'");x.fillText("거실",190,140);x.fillText("방 1",190,410);});
+  const fl=new T.Mesh(new T.PlaneGeometry(12,9),new T.MeshToonMaterial({map:ft,gradientMap:GRAD}));fl.rotation.x=-Math.PI/2;G.add(fl);
+  const wl=(x,z,w,d)=>box(G,w,.5,d,"#3b3530",x,.25,z);wl(0,-4.6,12.4,.25);wl(0,4.6,12.4,.25);wl(-6.1,0,.25,9.4);wl(6.1,0,.25,9.4);ink(G,.02);
+  // 상자 착지 자리 (텍스처 좌표 → 바닥 좌표)
+  const P=[[180,150,170,140],[380,150,170,140],[580,150,170,140],[180,420,170,140],[380,420,170,140],[580,420,240,140]].map(([a,b,c,d])=>[(a+c/2)/1024*12-6,(b+d/2)/768*9-4.5,c/1024*12,d/768*9]);
+  const bx=P.map(([x,z,w,d])=>{const b=flyBox(G,1,w*.98);b.userData.body.scale.set(w*.98,.9,d*.98/.8);b.userData.t=[x,z];return b;});SET.planBoxes=bx;
+  const rings=P.map(([x,z])=>{const r=new T.Mesh(new T.RingGeometry(.6,.8,32),new T.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:0,depthWrite:false,toneMapped:false}));r.rotation.x=-Math.PI/2;r.position.set(x,.03,z);G.add(r);return r;});SET.rings=rings;
+  // ±1mm 치수선 (마지막 상자 오른쪽 끝)
+  const last=P[5],mt=bTex(512,160,(x,W,H)=>{x.fillStyle="#1d1a14";rr(x,4,4,W-8,H-8,30);x.fill();x.fillStyle=C.neon;x.font=KF(400,104,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("±1mm",W/2,H/2+4);});
+  const lab=bPlane(G,2.2,.69,mt,last[0]+last[2]/2+.2,.6,last[1]-1.5,true);lab.material.opacity=0;SET.mmLab=lab;
+  const dl=new T.Group();dl.position.set(last[0]+last[2]/2,.05,last[1]);G.add(dl);box(dl,.06,.06,1.9,C.neon,.3,0,0).userData.noink=1;box(dl,.5,.06,.06,C.neon,.15,0,-.95);box(dl,.5,.06,.06,C.neon,.15,0,.95);dl.visible=false;SET.mmLine=dl;}
+
+// ===== 4) 저녁, 현관문 너머 정리된 거실 =====
+{const G=new T.Group();G.position.set(0,0,400);scene.add(G);SET.home=G;
+  const wd=bTex(256,256,(x,W,H)=>{x.fillStyle="#c58d55";x.fillRect(0,0,W,H);x.strokeStyle="#a8743f";x.lineWidth=4;for(let k=0;k<W;k+=32){x.beginPath();x.moveTo(k,0);x.lineTo(k,H);x.stroke();}});wd.wrapS=wd.wrapT=T.RepeatWrapping;wd.repeat.set(4,4);
+  const fl=new T.Mesh(new T.PlaneGeometry(14,14),new T.MeshToonMaterial({map:wd,gradientMap:GRAD}));fl.rotation.x=-Math.PI/2;G.add(fl);
+  box(G,10,4,.3,"#efe2c6",0,2,-3.5);box(G,.3,4,8,"#e7d8b8",-4.8,2,0);box(G,.3,4,8,"#e7d8b8",4.8,2,0);
+  const sky=bTex(256,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#5b4b8a");g.addColorStop(.55,"#f08a5d");g.addColorStop(1,"#ffd08a");x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle="#3a3350";for(let k=0;k<8;k++)x.fillRect(k*34,H-30-(k*37)%60,28,90);});
+  bPlane(G,3.2,2,sky,1.6,2.3,-3.33);box(G,3.4,.15,.2,"#7a5232",1.6,1.25,-3.3);
+  // 소파 · 러그 · 탁자 · 선반 · 화분 · 스탠드 · 접어서 묶은 상자
+  const rug=new T.Mesh(new T.CircleGeometry(1.6,32),mat("#e8d36a"));rug.rotation.x=-Math.PI/2;rug.position.set(0,.02,-1.2);G.add(rug);
+  box(G,2.8,.45,.9,"#4f6b8a",-.2,.42,-2.7);box(G,2.8,.6,.25,"#45607d",-.2,.85,-3.05);box(G,.3,.6,.9,"#45607d",-1.55,.6,-2.7);box(G,.3,.6,.9,"#45607d",1.15,.6,-2.7);
+  box(G,1.1,.08,.6,"#8a5a32",0,.45,-1.2);for(const [a,b] of[[-.45,-.22],[.45,-.22],[-.45,.22],[.45,.22]])box(G,.06,.42,.06,"#6e4526",a,.21,-1.2+b);
+  box(G,.5,2,1.4,"#a8743f",-4.35,1,-1.2);for(let k=0;k<4;k++)box(G,.42,.05,1.3,"#8a5a32",-4.3,.4+k*.5,-1.2);
+  ["#d14b4b","#3d7fd6","#e0a43a","#5aa53a","#7a5aa8"].forEach((c,k)=>box(G,.3,.36,.08,c,-4.3,.6+Math.floor(k/3)*.5,-1.7+(k%3)*.22+Math.floor(k/3)*.4));
+  cyl(G,.22,.17,.4,12,"#f4f0e6",3.6,.2,-2.8);sph(G,.45,"#5aa53a",3.6,.75,-2.8);sph(G,.3,"#6cbf45",3.45,1.05,-2.7);
+  cyl(G,.04,.04,1.6,8,"#2b2d31",-2.2,.8,-2.9);const lamp=cyl(G,.25,.35,.35,14,"#fff1c4",-2.2,1.7,-2.9,{emissive:"#ffd27a",emissiveIntensity:.8});
+  for(let k=0;k<4;k++){const b=box(G,1.0,.05,.8,C.kraft,3.7,.03+k*.055,-.4);b.rotation.y=.04*k;}box(G,.03,.25,.82,"#c9b07a",3.7,.12,-.4);
+  // 현관: 문틀 + 경첩이 왼쪽인 문
+  box(G,.25,2.6,.3,"#5a3c26",-.75,1.3,3.2);box(G,.25,2.6,.3,"#5a3c26",.75,1.3,3.2);box(G,1.75,.25,.3,"#5a3c26",0,2.72,3.2);
+  box(G,6,4,.3,"#6f5f7a",-3.9,2,3.2);box(G,6,4,.3,"#6f5f7a",3.9,2,3.2);box(G,1.5,1.2,.3,"#6f5f7a",0,3.45,3.2);
+  const door=new T.Group();door.position.set(-.62,0,3.2);G.add(door);box(door,1.24,2.5,.08,"#2f3a4a",.62,1.25,0);sph(door,.05,"#d9c27a",1.1,1.1,-.06);SET.door=door;
+  ink(G,.015);
+  const pl=new T.PointLight("#ffcf8a",1.2,12);pl.position.set(-1,2.6,-1);G.add(pl);SET.homeLight=pl;}
+
+// ---------- 캐릭터 (폰파리 광장 캐릭터 파일을 복사해 와서 옷 색만 1mm24에 맞춤) ----------
+const CH={};
+function loadChar(id,file,setup){const parse=()=>{try{const s64=window.__GLB&&window.__GLB[id];if(!s64)return;const bin=atob(s64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);delete window.__GLB[id];
+    new T.GLTFLoader().parse(u.buffer,"",g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});const root=new T.Group();root.add(m);const B=RIG.prep(m);CH[id]={root,m,B};setup(CH[id]);if(R&&!running)draw(lastT);},e=>console.warn("캐릭터를 읽지 못했어요",id,e));}catch(e){console.warn(e);}};
+  const sc=document.createElement("script");sc.src=file;sc.async=true;sc.onload=parse;sc.onerror=()=>console.warn("캐릭터 파일을 받지 못했어요",file);document.head.appendChild(sc);}
+// 키퍼: 형광 노랑 작업복 상의 + 상자 갈색 바지, 열쇠를 받는 손
+loadChar("quick","chars/quick.js",c=>{recolor(c.m,isOrange,[226,255,58],[150,100,56]);c.root.position.set(-2.1,0,1.05);c.root.rotation.y=.25;SET.gar.add(c.root);});
+// 손님: 짙은 남색 정장으로 (뒷모습으로 문을 엶)
+loadChar("used","chars/used.js",c=>{recolor(c.m,isMaroon,[64,78,108],[52,60,82]);c.root.position.set(.15,0,4.6);c.root.rotation.y=Math.PI;SET.home.add(c.root);});
+
+// ---------- 소리 (폰파리 인트로와 같은 도장 쾅 · 타자 소리) ----------
+let AC=null;
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();}catch(e){}}
+const live=()=>AC&&AC.state==="running";
+function noise(len,dec,freq,q,gain){const t=AC.currentTime,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/AC.sampleRate*dec);
+  const src=AC.createBufferSource();src.buffer=buf;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=q;const g=AC.createGain();g.gain.value=gain;src.connect(f).connect(g).connect(AC.destination);src.start(t);}
+function boom(f0,f1,dur,gain){const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.8);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02);}
+function ping(f,dur,gain,type){const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02);}
+const SND={
+  slam(){if(!live())return;noise(.25,38,1400,.6,1.1);boom(180,60,.16,.6);noise(.35,14,3200,.4,.35);noise(.4,9,2600,.5,.3);},   // 도장 쾅 + 종이 찢기
+  stamp(i){if(!live())return;boom(120-i*12,38,.32,.9);noise(.18,30,500+i*150,.8,.7);},
+  tick(){if(!live())return;ping(1700+Math.random()*400,.03,.05,"square");},
+  jingle(){if(!live())return;[2600,3150,2850,3500].forEach((f,k)=>setTimeout(()=>live()&&ping(f,.18,.06,"triangle"),k*45));},
+  wind(){if(!live())return;noise(.8,3,700,.5,.35);},
+  click(){if(!live())return;noise(.05,90,4000,.8,.5);ping(2200,.04,.05,"square");},
+  door(){if(!live())return;noise(.5,6,300,.6,.3);},
+  neon(){if(!live())return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="sawtooth";o.frequency.value=120;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.65);}
+};
+
+// ---------- 화면 효과 (폰파리 인트로의 쾅: 별 폭발 · 집중선 · 흰 번쩍임 · 흔들림) ----------
+const el=$("intro"),fx=$("fx"),fc=fx.getContext("2d");let sw=0,sh=0,dpr=1,flash=0;
+function burst(X,Y,k,sc){if(k<=0||k>=1)return;const a=k<.25?1:1-(k-.25)/.75,s=(.4+.8*Math.min(1,k/.18))*sc;fc.save();fc.translate(X,Y);fc.globalAlpha=a;
+  const star=(R1,R2,n,c)=>{fc.fillStyle=c;fc.beginPath();for(let i=0;i<n*2;i++){const r=(i%2?R2:R1)*(1+((i*37)%7)/14),an=i/(n*2)*Math.PI*2;fc.lineTo(Math.cos(an)*r*s,Math.sin(an)*r*s);}fc.closePath();fc.fill();};
+  star(250,120,13,C.kraft);star(175,80,11,C.neon);
+  fc.fillStyle="#fff6dc";for(const [px,py,r] of[[-230,-150,16],[220,-120,13],[-190,170,12],[250,150,15],[0,-260,11]]){fc.save();fc.translate(px*s,py*s);fc.beginPath();for(let i=0;i<8;i++){const r2=i%2?r*.35:r,an=i/8*Math.PI*2;fc.lineTo(Math.cos(an)*r2,Math.sin(an)*r2);}fc.closePath();fc.fill();fc.restore();}fc.restore();}
+function speed(X,Y,k){fc.strokeStyle=`rgba(42,36,32,${.55*(1-k)})`;fc.lineCap="round";for(let i=0;i<26;i++){const an=i/26*Math.PI*2+(i%3)*.05,r0=Math.max(sw,sh)*(.36+(i%4)*.05)+k*40,r1=r0+Math.max(sw,sh)*(.12+(i%5)*.04);fc.lineWidth=1.5+(i%3);fc.beginPath();fc.moveTo(X+Math.cos(an)*r0,Y+Math.sin(an)*r0);fc.lineTo(X+Math.cos(an)*r1,Y+Math.sin(an)*r1);fc.stroke();}}
+function shake(){el.classList.remove("shk");void el.offsetWidth;el.classList.add("shk");}
+const scr=v=>{const p=v.clone().project(cam);return [(p.x+1)/2*sw,(1-p.y)/2*sh];};
+
+// ---------- 글자: 폰파리와 같은 타이핑 (한 줄씩 '퉁' + 마지막 줄은 글자마다 도장) ----------
+const t1=$("it1"),t2=$("it2"),tp=$("itype"),cap=$("cap"),capT=$("capT"),capS=$("capS"),blk=$("blk"),logoOv=$("logoOv"),logoB=$("logoB");
+const L1="제일 싸게 부르고.",L2=[..."그 값 그대로."];let typed=-1;
+function setTyped(n){if(n===typed)return;const was=typed;typed=n;t1.textContent=n>=1?L1:"";
+  while(t2.children.length<(n>=2?L2.length:0)){const s=document.createElement("span");s.textContent=L2[t2.children.length]===" "?" ":L2[t2.children.length];t2.appendChild(s);}
+  if(n<2)t2.textContent="";if(was<0||n<=was)return;if(n===1){t1.classList.remove("ipop");void t1.offsetWidth;t1.classList.add("ipop");}SND.stamp(n-1);shake();}
+let capK="";function caption(k,txt,small){if(k===capK)return;capK=k;if(!k){cap.classList.remove("on");return;}capT.innerHTML=txt;capS.hidden=!small;capS.textContent=small||"";cap.classList.add("on");capT.classList.remove("ipop");void capT.offsetWidth;capT.classList.add("ipop");SND.stamp(0);}
+
+// ---------- 카메라 · 장면 ----------
+const V3=(x,y,z)=>new T.Vector3(x,y,z),camSet=(p,l)=>{const f=cam.aspect<.8?1.5:1;cam.position.copy(l).addScaledVector(p.clone().sub(l),f);cam.lookAt(l);};   // 세로 화면은 한 걸음 물러서서
+const once={};const fire=(k,f)=>{if(!once[k]){once[k]=1;f();}};
+function lightMode(m){if(m==="dawn"){hemi.color.set("#dfe6ff");hemi.groundColor.set("#6b5a44");hemi.intensity=.95;sun.color.set("#ffe9c9");sun.intensity=.7;scene.background=new T.Color("#2a2d33");}
+  else if(m==="day"){hemi.color.set("#f4f1e6");hemi.groundColor.set("#7d8a62");hemi.intensity=1;sun.color.set("#fff1dc");sun.intensity=.8;scene.background=new T.Color("#9fd0ea");}
+  else if(m==="dusk"){hemi.color.set("#ffd3a8");hemi.groundColor.set("#5a3e5e");hemi.intensity=.85;sun.color.set("#ff9a5c");sun.intensity=.6;scene.background=new T.Color("#2b2440");}
+  else if(m==="night"){hemi.color.set("#7f8bb0");hemi.groundColor.set("#2a2620");hemi.intensity=.55;sun.color.set("#c9d2ff");sun.intensity=.25;scene.background=new T.Color("#121317");}}
+function show(k){for(const n of["gar","city","plan","home"])SET[n].visible=n===k;}
+const keeperPose=(c,k,t)=>{if(!c)return;const P={};const s=Math.sin(t*1.6);P.Hips=[0,0,s*.02];P.Spine02=[Math.sin(t*1.8)*.012,0,0];
+  const A=window.KA||[0,0,0,-.45,0,0];P.RightArm=[A[0]*k,A[1]*k,A[2]*k];P.RightForeArm=[A[3]*k,A[4]*k,A[5]*k];P.neck=[.12*k,0,0];P.Head=[.25*k-.05,.12*(1-k),0];RIG.pose(c.B,P);};
+const handPos=new T.Vector3();
+function draw(t){lastT=t;if(!R)return;
+  fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,fx.width,fx.height);fc.setTransform(dpr,0,0,dpr,0,0);
+  const kp=CH.quick,cu=CH.used;
+  // 텍스트 상태
+  const blackOn=t>=1.9&&t<3.4;blk.classList.toggle("on",blackOn);tp.classList.toggle("on",blackOn);
+  if(blackOn)setTyped(t>=2.55?2:t>=1.98?1:0);else if(t<1.9)setTyped(0);
+  if(t>=3.55&&t<4.6)caption("a","안 오면, <em>더 싸져요.</em>","날짜와 시간을 맡기면");else if(t>=8.75&&t<9.4)caption("b","오면, <em>끝나 있어요.</em>");else caption("");
+  const logoOn=t>=9.55;if(logoOn&&!logoOv.classList.contains("on")){logoOv.classList.add("on");logoB.classList.add("ipop");}if(!logoOn){logoOv.classList.remove("on");logoB.classList.remove("ipop");}
+  // ---- 장면 ----
+  if(t<4.6||t>=9.4){show("gar");}
+  if(t<1.9){lightMode("dawn");SET.neon.redraw(false);
+    const k=t/1.9;camSet(V3(lerp(.72,.5,k),lerp(2.05,1.85,k),lerp(1.45,1.1,k)),V3(0,1.18,0));
+    SET.receipt.blink(t<1.6?Math.floor(t*4):0);
+    // 도장: 폰파리 '쾅'과 같은 4단계 — ①들어 올림 ②가속하며 내려침 ③쾅·눌러 붙임 ④손목부터 들며 거둠
+    const st=SET.stamp,H=1.2,TH=1.6;st.visible=t>1.15;let p;
+    if(t<1.45){const k=sm((t-1.15)/.3);p={x:lerp(.5,.16,k),y:lerp(2.3,1.72,k),r:lerp(-.5,-.4,k),s:1};}
+    else if(t<TH){const u=(t-1.45)/.15,k=u*u*u;p={x:lerp(.16,0,k),y:lerp(1.72,H,k),r:lerp(-.4,0,k),s:1};}
+    else if(t<1.75){const k=t-TH,sq=k<.06?1-.12*Math.sin(k/.06*Math.PI):1;p={x:0,y:H,r:0,s:sq};}
+    else{const u=sm((t-1.75)/.15);p={x:lerp(0,.35,u),y:lerp(H,2.2,u),r:lerp(0,-.5,u),s:1};}
+    st.position.set(p.x,p.y,0);st.rotation.set(0,.1,p.r);st.scale.set(1+(1-p.s)*.6,p.s,1+(1-p.s)*.6);
+    const hit=t>=TH;SET.imp.material.opacity=hit?1:0;
+    // 영수증 반으로 찢어짐 · 글자 흩어짐
+    const tk=hit?t-TH:0;SET.receipt.halves.forEach((h,i)=>{const sd=i?1:-1,k=eo(tk/.3);h.piv.position.set(sd*k*.32,1.206+(tk>0?Math.sin(clamp(tk/.3,0,1)*Math.PI)*.1:0),k*.12);h.piv.rotation.set(0,.14+sd*k*.5,sd*k*.35);h.m.material.opacity=1-clamp((tk-.15)/.15,0,1);});
+    SET.letters.forEach((m,i)=>{m.visible=hit&&tk<.3;const a=(i/4)*Math.PI*.9+.6,k=eo(tk/.3);m.position.set(-.12+i*.06+Math.cos(a)*k*.5,1.22+Math.sin(k*Math.PI)*.35+k*.1,.05+Math.sin(a)*k*.3);m.material.opacity=1-k*.6;m.lookAt(cam.position);m.rotateZ(k*5*(i%2?1:-1));});
+    if(hit){fire("slam",()=>{flash=1;shake();SND.slam();});const [X,Y]=scr(V3(0,H,0));burst(X,Y,(t-TH)/.3,Math.min(sw,sh)/900);if(t-TH<.3)speed(X,Y,(t-TH)/.3);}
+  }else if(t<3.4){lightMode("dawn");}
+  if(t>=3.4&&t<4.6){lightMode("dawn");SET.stamp.visible=false;
+    const k=(t-3.4)/1.2;camSet(V3(lerp(-.85,-1.05,k),1.25,lerp(3.1,2.8,k)),V3(-1.85,1.12,1.05));
+    // 열쇠가 위에서 떨어져 키퍼 손에 쏙
+    const catchT=3.95,hk=sm((t-3.55)/.25);keeperPose(kp,hk,t);
+    if(kp){kp.root.updateMatrixWorld(true);const hb=kp.B.RightHand&&kp.B.RightHand.b;if(hb){hb.getWorldPosition(handPos);}}else handPos.set(-1.9,1.05,1.4);
+    const ky=SET.key;ky.visible=t>3.45;if(t<catchT){const u=clamp((t-3.45)/(catchT-3.45),0,1);ky.position.set(handPos.x+.02,lerp(handPos.y+1.6,handPos.y+.08,u*u),handPos.z+.03);ky.rotation.set(0,u*4,Math.sin(u*9)*.4);}
+    else{const b=t-catchT,bo=Math.abs(Math.sin(b*14))*Math.exp(-b*9)*.06;ky.position.set(handPos.x+.02,handPos.y+.08+bo,handPos.z+.03);ky.rotation.set(0,.4,Math.sin(b*20)*Math.exp(-b*6)*.5);}
+    if(t>=catchT)fire("jingle",()=>{SND.jingle();});
+    const pr=SET.price;pr.pt.visible=true;if(cam.aspect<.8)pr.pt.position.set(-1.8,2.12,1.25);else pr.pt.position.set(-1.08,1.34,1.5);pr.pt.lookAt(cam.position);
+    if(t<catchT)pr.set(820000,0);else{const u=clamp((t-catchT)/.35,0,1),v=Math.round(lerp(820000,738000,eo(u))/1000)*1000;if(v!==pr._v){pr._v=v;SND.tick();}pr.set(v,820000);}
+  }else SET.key.visible=false,SET.price.pt.visible=false;
+  // 24호 트럭: 날개처럼 열림 → 상자가 튀어나옴
+  if(t>=4.6&&t<5.2){show("gar");lightMode("dawn");const k=(t-4.6)/.6;camSet(V3(lerp(2.4,2.1,k),lerp(2.4,2.8,k),lerp(6.2,5.6,k)),V3(4.4,2.0,-1.4));
+    const a=eo((t-4.62)/.35)*1.35;SET.wings.forEach(([p,sz])=>p.rotation.x=-sz*a);fire("wind",()=>SND.wind());
+    SET.inner.forEach((b,i)=>{const s=clamp((t-4.85-i*.025)/.35,0,1);b.position.y=1.26+Math.floor(i/5)*.5+eo(s)*(2.2+i%3*.4);b.rotation.y=s*(i%2?1:-1)*.6;});}
+  else{SET.wings.forEach(([p])=>p.rotation.x=0);SET.inner.forEach((b,i)=>{b.position.y=1.26+Math.floor(i/5)*.5;b.rotation.y=0;});}
+  // 도시 위를 한 바퀴 → 새 집 창문으로
+  if(t>=5.2&&t<7.0){show("city");lightMode("day");const k=(t-5.2)/1.8,an=lerp(-.4,.35,k);const c0=SET.city.position;
+    camSet(V3(c0.x+Math.sin(an)*44,c0.y+lerp(34,27,k),c0.z+Math.cos(an)*44),V3(c0.x+3,c0.y+14,c0.z-2));
+    const W=SET.cityWin;SET.swarm.forEach((b,i)=>{const o=b.userData.o,ph=k*1.12-i*.012;let p;
+      if(ph<.72){const a=-1.2+ph/.72*Math.PI*1.7+o[3]*.08,r=16+Math.sin(o[3])*3;p=V3(Math.cos(a)*r+o[0],21+Math.sin(ph*6+o[3])*1.5+o[1],Math.sin(a)*r+o[2]);
+        if(ph<.12){const u=ph/.12;p.y=lerp(-4,p.y,eo(u));}}
+      else{const a=-1.2+Math.PI*1.7+o[3]*.08,r=16+Math.sin(o[3])*3,A=V3(Math.cos(a)*r+o[0],21+o[1],Math.sin(a)*r+o[2]),u=eo((ph-.72)/.28);p=A.lerp(W.clone().add(V3(o[0]*.08,o[1]*.08,0)),u);b.scale.setScalar(lerp(1,.25,u));}
+      if(ph<.72)b.scale.setScalar(1);b.visible=ph<.995;const prev=b.position.clone();b.position.copy(p);const d=p.clone().sub(prev);if(d.lengthSq()>1e-6)b.rotation.set(0,Math.atan2(d.x,d.z),clamp(-d.x*.05,-.25,.25));
+      b.userData.flap(Math.sin(t*26+i)*.55+.2);});
+    fire("wind2",()=>SND.wind());}
+  // 평면도: 가이드선에 착착 + 찰칵 플래시 + ±1mm
+  if(t>=7.0&&t<8.6){show("plan");lightMode("day");scene.background=new T.Color("#2b2a26");const k=(t-7)/1.6,c0=SET.plan.position;camSet(V3(c0.x+lerp(1.2,.6,k),lerp(11.5,10.5,k),c0.z+lerp(6.5,5.6,k)),V3(c0.x+.3,0,c0.z+.2));
+    SET.planBoxes.forEach((b,i)=>{const s0=7.05+i*.17,u=clamp((t-s0)/.36,0,1),[x,z]=b.userData.t;b.visible=t>=s0-.02;const y=lerp(5,.36,eo(u));b.position.set(x+(1-eo(u))*(i%2?1.2:-1.2),y,z+(1-eo(u))*-1);
+      const land=t-(s0+.36);b.userData.flap(land>0?lerp(.25,1.2,clamp(land/.14,0,1)):Math.sin(t*26+i)*.5+.2,land>0?1-clamp(land/.14,0,1):1);
+      const sq=land>0&&land<.12?1-.12*Math.sin(land/.12*Math.PI):1;b.userData.body.scale.y=.9*sq;
+      const r=SET.rings[i];if(land>0&&land<.35){r.material.opacity=.9*(1-land/.35);r.scale.setScalar(1+land*3);}else r.material.opacity=0;
+      if(land>0)fire("click"+i,()=>{SND.click();flash=Math.max(flash,.35);});});
+    const lk=clamp((t-8.0)/.2,0,1);SET.mmLab.material.opacity=lk;SET.mmLine.visible=t>7.95;if(lk>0)SET.mmLab.lookAt(cam.position);fire("mm",()=>{});}
+  // 저녁 현관: 문을 열면 다 정리돼 있음
+  if(t>=8.6&&t<9.4){show("home");lightMode("dusk");const k=(t-8.6)/.8,c0=SET.home.position;camSet(V3(c0.x+.5,1.75,c0.z+lerp(7.2,6.0,k)),V3(c0.x-.1,1.25,c0.z));
+    SET.door.rotation.y=eo((t-8.62)/.4)*1.7;fire("door",()=>SND.door());
+    if(cu){const P={RightArm:[-.75,0,-.1],RightForeArm:[-.3,0,0],Spine02:[Math.sin(t*1.8)*.012,0,0],Head:[.05,0,0]};RIG.pose(cu.B,P);cu.root.position.z=lerp(4.7,4.3,eo(k));}}
+  // 차고지 밤: 네온 24가 켜지고 로고
+  if(t>=9.4){show("gar");lightMode("night");const k=clamp((t-9.4)/.6,0,1);camSet(V3(-1.2,lerp(2.2,2.6,k),lerp(9,8.2,k)),V3(-1.2,lerp(3.4,4.4,k),-5.8));
+    const fl=t<9.7?(Math.floor(t*30)%3!==0&&t>9.45):true;SET.neon.redraw(fl);fire("neon",()=>SND.neon());}
+  if(flash>0){fc.fillStyle=`rgba(255,250,240,${flash*.55})`;fc.fillRect(0,0,sw,sh);flash*=.82;if(flash<.03)flash=0;}
+  R.render(scene,cam);}
+
+// ---------- 재생 · 첫 방문 10초 · 다시 오면 3초 요약 · 건너뛰기 ----------
+const KEY="mm24_seen";let seen=false;try{seen=localStorage.getItem(KEY)==="1";}catch(e){}
+// [실제 시작, 실제 끝, 장면 시작, 장면 끝]
+const FULL=[[0,10,0,10]],SHORT=[[0,.9,1.05,1.95],[.9,2.2,7.05,8.35],[2.2,3,9.4,10]];
+let SEG=seen?SHORT:FULL,t0=0,raf=0,running=false,lastT=0;
+const dur=()=>SEG[SEG.length-1][1];
+function sceneT(r){for(const [a,b,A,B] of SEG)if(r<b)return A+(Math.max(r,a)-a)*(B-A)/(b-a);return 10;}
+function resize(){sw=innerWidth;sh=innerHeight;dpr=Math.min(2,devicePixelRatio||1);fx.width=Math.round(sw*dpr);fx.height=Math.round(sh*dpr);if(R){R.setSize(sw,sh,false);cam.aspect=sw/sh;cam.fov=cam.aspect<.8?58:42;cam.updateProjectionMatrix();}if(!running)draw(lastT);}
+addEventListener("resize",resize);
+function loop(now){raf=requestAnimationFrame(loop);const r=(now-t0)/1000;if(r>=dur()){draw(10);return finish();}draw(sceneT(r));}
+function reset(){for(const k in once)delete once[k];typed=-1;capK="";flash=0;t1.textContent="";t2.textContent="";blk.classList.remove("on");tp.classList.remove("on");cap.classList.remove("on");}
+function start(full){reset();SEG=full||!seen?FULL:SHORT;document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+function finish(){cancelAnimationFrame(raf);raf=0;running=false;try{localStorage.setItem(KEY,"1");}catch(e){}seen=true;
+  // 인트로가 끝나면 바로 견적 입력 (마지막 장면 = 밤 차고지가 배경으로 남음)
+  draw(10);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=$("from");if(f&&matchMedia("(min-width:821px)").matches)f.focus({preventScroll:true});},650);}
+$("iskip").onclick=e=>{e.stopPropagation();finish();};
+$("isnd").onclick=e=>{e.stopPropagation();audio();const b=$("isnd");b.classList.add("on");b.textContent="🔊 소리 켜짐";};
+el.addEventListener("pointerdown",()=>audio(),{passive:true});
+addEventListener("keydown",e=>{if(running&&e.key==="Escape")finish();});
+$("again").onclick=()=>{audio();start(true);};
+resize();
+if(FREEZE!=null){draw(FREEZE);setInterval(()=>draw(FREEZE),300);}
+else if(!R||REDUCE){draw(10);finish();}
+else start(false);
+
+// ---------- 견적 입력 (시연) ----------
+const trust=$("trust"),d1L=$("d1L"),d2=$("d2"),d2w=d2.parentElement;
+function syncTrust(){if(trust.checked){d1L.textContent="이때부터";d2w.hidden=false;}else{d1L.textContent="이사 날짜";d2w.hidden=true;}}
+trust.onchange=syncTrust;syncTrust();
+const today=new Date(),ds=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const a=new Date(today);a.setDate(a.getDate()+14);const b2=new Date(today);b2.setDate(b2.getDate()+21);$("d1").value=ds(a);d2.value=ds(b2);
+$("q").addEventListener("submit",e=>{e.preventDefault();const f=$("from").value.trim(),t=$("to").value.trim(),res=$("res");
+  if(!f||!t){res.hidden=false;res.textContent="출발과 도착 동네를 적어 주세요.";(f?$("to"):$("from")).focus();return;}
+  res.hidden=false;res.textContent="";const p=document.createElement("p");p.style.margin="0";
+  p.append(`${f} → ${t} · ${$("size").value}`,document.createElement("br"));const b=document.createElement("b");b.textContent=trust.checked?"날짜·시간 맡김: 검증된 업체 견적이 모이면 최저가와 맡김 할인을 함께 보여 드려요.":"날짜 지정: 검증된 업체 견적 중 최저가를 보여 드려요.";p.append(b,document.createElement("br"),"시연 화면이라 실제로 접수되지는 않았어요.");res.append(p);});
+}
+</script>
+</body>
+</html>
