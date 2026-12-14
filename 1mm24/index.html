@@ -228,6 +228,46 @@ function flyBox(p,s,bw){const g=new T.Group();p.add(g);const b=kbox(g,1*s,.72*s,
   for(const sd of[-1,1]){const h=new T.Group();h.position.set(sd*((bw||1)*.5-.06)*s,.3*s,0);g.add(h);const w=new T.Mesh(WING_G,WING_M);w.scale.set(sd*.95*s,.95*s,1);w.rotation.x=-Math.PI/2;h.add(w);const l=new T.Line(WING_L,WING_LM);l.scale.copy(w.scale);l.rotation.copy(w.rotation);h.add(l);W.push([h,sd]);}
   g.userData.body=b;g.userData.W=W;g.userData.flap=(a,k)=>{for(const [h,sd] of W){h.rotation.z=sd*a;h.scale.setScalar(k==null?1:k);h.visible=k!==0;}};return g;}
 
+// 두껍이: '두껍아 두껍아 헌 집 줄게 새 집 다오'에서 온 1mm24 일꾼. 초록 피부 + 형광 작업 조끼 + 상자 갈색 허리띠 + 줄자 (파란 두꺼비와 다르게)
+function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8";
+  const sp=(p,r,c,x,y,z,sx,sy,sz)=>{const m=new T.Mesh(new T.SphereGeometry(r,24,16),mat(c));m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);p.add(m);return m;};
+  const bod=new T.Group();g.add(bod);
+  // 발 (넓적한 물갈퀴 발)
+  for(const sd of[-1,1]){sp(g,.16,SK,sd*.2,.05,.1,1.2,.42,1.5);}
+  // 몸통 · 배
+  sp(bod,.4,SK,0,.42,0,1.08,.95,.95);sp(bod,.3,BL,0,.4,.17,1.05,1,.62);
+  // 작업 조끼 (앞이 트인 형광 노랑 + 반사띠)
+  const vm=new T.MeshToonMaterial({color:C.neon,gradientMap:GRAD,side:T.DoubleSide});
+  const vest=new T.Mesh(new T.CylinderGeometry(.42,.46,.34,28,1,true,Math.PI*.62,Math.PI*1.76),vm);vest.position.set(0,.47,0);bod.add(vest);
+  const vs=new T.Mesh(new T.CylinderGeometry(.465,.47,.05,28,1,true,Math.PI*.62,Math.PI*1.76),new T.MeshToonMaterial({color:"#c9ccd1",gradientMap:GRAD,side:T.DoubleSide}));vs.position.set(0,.43,0);bod.add(vs);vs.userData.noink=1;
+  // 가슴 '24' 명찰
+  const bt=bTex(96,64,x=>{x.fillStyle="#1d1a14";rr(x,2,2,92,60,12);x.fill();x.fillStyle=C.neon;x.font=KF(400,44,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("24",48,36);});
+  const badge=bPlane(bod,.13,.087,bt,.24,.55,.36);badge.rotation.y=.62;
+  // 상자 갈색 허리띠 + 줄자
+  const belt=cyl(bod,.445,.445,.07,28,C.kraft2,0,.28,0);
+  const tm=new T.Group();tm.position.set(-.4,.28,.14);tm.rotation.y=-.9;bod.add(tm);const tmc=cyl(tm,.1,.1,.07,20,"#1d1a14",0,0,0);tmc.rotation.x=Math.PI/2;
+  const tmf=cyl(tm,.06,.06,.075,20,C.neon,0,0,0);tmf.rotation.x=Math.PI/2;box(tm,.12,.025,.008,"#f2c94c",.05,-.1,.04).userData.noink=1;
+  // 머리: 넓고 납작, 웃는 입, 볼 홍조, 머리 위로 솟은 큰 눈
+  const hd=new T.Group();hd.position.set(0,.86,0);bod.add(hd);
+  sp(hd,.4,SK,0,0,0,1.25,.78,1);
+  for(const [x,y,z] of[[-.22,.2,-.12],[.26,.18,-.08],[.05,.26,-.2],[-.34,.05,.05],[.36,0,.02]])sp(hd,.035,SK2,x,y,z);
+  const smile=new T.Mesh(new T.TorusGeometry(.2,.018,8,24,Math.PI*.8),mat("#3a2418"));smile.position.set(0,-.06,.37);smile.rotation.z=Math.PI*1.1;smile.scale.set(1.1,.7,1);hd.add(smile);smile.userData.noink=1;
+  for(const sd of[-1,1]){const c=sp(hd,.06,"#f39a8a",sd*.32,-.06,.3,1,.6,.4);c.userData.noink=1;}
+  const eyes=[];for(const sd of[-1,1]){const e=new T.Group();e.position.set(sd*.2,.22,.12);hd.add(e);sp(e,.13,SK,0,0,-.02);sp(e,.11,"#ffffff",0,.02,.04);
+    const pu=new T.Group();pu.position.set(0,.02,.14);e.add(pu);sp(pu,.06,"#1d1a14",0,0,0,1,1,.6);const hl=sp(pu,.02,"#ffffff",.022,.025,.03);hl.userData.noink=1;eyes.push(pu);}
+  // 팔 (어깨 축에서 회전), 손은 동그란 네 손가락
+  const arms=[];for(const sd of[-1,1]){const a=new T.Group();a.position.set(sd*.4,.55,.02);bod.add(a);const u=cyl(a,.07,.06,.3,12,SK,0,-.15,0);
+    const h=new T.Group();h.position.set(0,-.32,0);a.add(h);sp(h,.085,SK,0,0,0);for(let k=0;k<3;k++)sp(h,.035,SK,(k-1)*.045,-.07,.03);a.rotation.z=sd*.35;arms.push(a);}
+  ink(g,.014);
+  g.userData={bod,hd,eyes,arms,anim(t,mode){const b=Math.abs(Math.sin(t*5)),sq=1-.04*b;bod.scale.set(1+(1-sq)*.6,sq,1+(1-sq)*.6);bod.position.y=b*.03;
+    const blink=(t%2.6)<.12?.15:1;eyes.forEach(e=>e.scale.y=blink);hd.rotation.z=Math.sin(t*2)*.05;
+    const [L,R]=arms;L.rotation.set(0,0,-.35);R.rotation.set(0,0,.35);hd.rotation.x=0;
+    if(mode==="look"){hd.rotation.x=-.35;eyes.forEach(e=>e.position.y=.06);}else eyes.forEach(e=>e.position.y=.02);
+    if(mode==="wave"){R.rotation.set(0,0,2.5+Math.sin(t*14)*.35);}
+    if(mode==="ok"){R.rotation.set(-.4,0,2.2);L.rotation.set(-.4,0,-2.2);bod.position.y=Math.abs(Math.sin(t*9))*.08;}
+    if(mode==="tape"){L.rotation.set(-1.1,0,-.5);}}};
+  return g;}
+
 // ===== 1) 차고지 (영수증 · 도장 · 열쇠 맡김함 · 24호 트럭 · 마지막 네온) =====
 {const G=new T.Group();scene.add(G);SET.gar=G;
   const fl=bTex(512,512,(x,W,H)=>{x.fillStyle="#86888a";x.fillRect(0,0,W,H);x.strokeStyle="rgba(40,40,40,.25)";x.lineWidth=3;for(let k=0;k<=W;k+=128){x.beginPath();x.moveTo(k,0);x.lineTo(k,H);x.moveTo(0,k);x.lineTo(W,k);x.stroke();}
@@ -281,7 +321,8 @@ function flyBox(p,s,bw){const g=new T.Group();p.add(g);const b=kbox(g,1*s,.72*s,
   kbox(G,.62,.9,.6,-1.85,.45,1.05);const kb=new T.Group();kb.position.set(-1.85,.9,1.05);kb.rotation.y=.25;G.add(kb);
   box(kb,.42,.28,.32,"#2b2d31",0,.14,0);box(kb,.2,.012,.035,"#0d0d0f",0,.283,0).userData.noink=1;
   const kbt=bTex(256,128,(x,W,H,on)=>{x.fillStyle=on?C.neon:"#3a3d42";x.fillRect(0,0,W,H);x.fillStyle=on?"#1d1a14":"#9aa0a6";x.textAlign="center";x.textBaseline="middle";x.font=KF(400,46,"'Black Han Sans'");x.fillText(on?"맡김 완료":"열쇠 맡김",W/2,H*.38);x.font=KF(600,26,"'IBM Plex Mono'");x.fillText("KEY · 24",W/2,H*.78);});
-  bPlane(kb,.36,.18,kbt,0,.14,.162);ink(kb,.01);SET.kbox={g:kb,t:kbt,on:false,set(v){if(v!==this.on){this.on=v;kbt.redraw(v);}}};
+  bPlane(kb,.36,.18,kbt,0,.14,.162);ink(kb,.01);
+  const td=makeToad();td.position.set(-2.55,0,1.25);td.rotation.y=.55;G.add(td);SET.toad=td;SET.kbox={g:kb,t:kbt,on:false,set(v){if(v!==this.on){this.on=v;kbt.redraw(v);}}};
   let price=820000;const ptx=bTex(400,250,(x,W,H)=>{x.fillStyle="#fbf8f1";rr(x,8,8,W-16,H-16,24);x.fill();x.lineWidth=8;x.strokeStyle="#1d1a14";x.stroke();x.fillStyle="#1d1a14";x.textAlign="center";
     x.font=KF(700,30,"'Noto Sans KR'");x.fillText("내 이사 견적",W/2,62);const old=SET.priceOld;if(old){x.font=KF(500,30,"'IBM Plex Mono'");x.fillStyle="#9a9387";x.fillText("₩"+old.toLocaleString("ko-KR"),W/2,110);x.strokeStyle="#e0301e";x.lineWidth=5;x.beginPath();x.moveTo(W/2-110,100);x.lineTo(W/2+110,100);x.stroke();}
     x.fillStyle="#1d1a14";x.font=KF(400,66,"'Black Han Sans'");x.fillText("₩"+price.toLocaleString("ko-KR"),W/2,old?190:160);});
@@ -337,7 +378,8 @@ function flyBox(p,s,bw){const g=new T.Group();p.add(g);const b=kbox(g,1*s,.72*s,
   // ±1mm 치수선 (마지막 상자 오른쪽 끝)
   const last=P[5],mt=bTex(512,160,(x,W,H)=>{x.fillStyle="#1d1a14";rr(x,4,4,W-8,H-8,30);x.fill();x.fillStyle=C.neon;x.font=KF(400,104,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("±1mm",W/2,H/2+4);});
   const lab=bPlane(G,2.2,.69,mt,last[0]+last[2]/2+.2,.6,last[1]-1.5,true);lab.material.opacity=0;SET.mmLab=lab;
-  const dl=new T.Group();dl.position.set(last[0]+last[2]/2,.05,last[1]);G.add(dl);box(dl,.06,.06,1.9,C.neon,.3,0,0).userData.noink=1;box(dl,.5,.06,.06,C.neon,.15,0,-.95);box(dl,.5,.06,.06,C.neon,.15,0,.95);dl.visible=false;SET.mmLine=dl;}
+  const dl=new T.Group();dl.position.set(last[0]+last[2]/2,.05,last[1]);G.add(dl);box(dl,.06,.06,1.9,C.neon,.3,0,0).userData.noink=1;box(dl,.5,.06,.06,C.neon,.15,0,-.95);box(dl,.5,.06,.06,C.neon,.15,0,.95);dl.visible=false;SET.mmLine=dl;
+  const tp=makeToad();tp.scale.setScalar(1.6);tp.position.set(-4.5,0,3.5);tp.rotation.y=.5;G.add(tp);SET.toadP=tp;}
 
 // ===== 4) 저녁, 현관문 너머 정리된 거실 =====
 {const G=new T.Group();G.position.set(0,0,400);scene.add(G);SET.home=G;
@@ -425,7 +467,8 @@ function draw(t){lastT=t;if(!R)return;
   else if(t>=4.85&&t<5.8)caption("a","안 오면, <em>더 싸져요.</em>","날짜·시간을 미리 맡기면");
   else if(t>=9.0&&t<9.9)caption("m","<em>±1mm</em>","1mm도 안 틀리게 · 일미리 이사",true);
   else if(t>=10.25&&t<11.1)caption("b","오면, <em>끝나 있어요.</em>");else caption("");
-  chip.classList.toggle("on",t>=7.95&&t<9.9);if(t>=7.95&&t<9.9&&!chip.innerHTML)chip.innerHTML="<em>●</em> 집 비어 있음 · 손님은 지금 회사";
+  const chipK=t>=4.25&&t<5.8?"s":t>=7.95&&t<9.9?"e":"";chip.classList.toggle("on",!!chipK);
+  if(chipK&&chip.dataset.k!==chipK){chip.dataset.k=chipK;chip.innerHTML=chipK==="s"?"<em>♪</em> 두껍아 두껍아, 헌 집 줄게 새 집 다오":"<em>●</em> 집 비어 있음 · 손님은 지금 회사 · 두껍이가 정리 중";}
   ntf.classList.toggle("on",t>=9.5&&t<10.9);if(t>=9.5&&t<10.9)fire("ntf",()=>SND.jingle());
   const logoOn=t>=11.25;if(logoOn&&!logoOv.classList.contains("on")){logoOv.classList.add("on");logoB.classList.add("ipop");}if(!logoOn){logoOv.classList.remove("on");logoB.classList.remove("ipop");}
   // ---- 장면 ----
@@ -447,13 +490,13 @@ function draw(t){lastT=t;if(!R)return;
     if(hit){fire("slam",()=>{flash=1;shake();SND.slam();});const [X,Y]=scr(V3(0,H,0));burst(X,Y,(t-TH)/.3,Math.min(sw,sh)/900);if(t-TH<.3)speed(X,Y,(t-TH)/.3);}
   }else if(t<4.2){lightMode("dawn");}
   if(t>=4.2&&t<5.8){lightMode("dawn");SET.stamp.visible=false;
-    const k=(t-4.2)/1.6;camSet(V3(lerp(-.9,-1.1,k),1.55,lerp(3.0,2.75,k)),V3(-1.75,1.12,1.05));
+    const k=(t-4.2)/1.6;camSet(V3(lerp(-.55,-.8,k),1.7,lerp(4.1,3.8,k)),V3(-2.0,1.0,1.1));SET.toad.position.set(-2.55,0,1.25);SET.toad.rotation.y=.55;SET.toad.scale.setScalar(1);
     // 사람 손 대신 '열쇠 맡김함'에 쏙 → 앞판이 '맡김 완료'로 켜짐 → 값이 내려감
     const inT=4.72,top=1.2,kx=-1.85,kz=1.05,ky=SET.key;
     if(t<inT){const u=clamp((t-4.3)/(inT-4.3),0,1);ky.visible=t>4.3;ky.position.set(kx,lerp(top+1.5,top+.02,u*u),kz);ky.rotation.set(0,.25+u*4,Math.sin(u*9)*.3*(1-u));ky.scale.setScalar(1.6);}
     else{const b=t-inT;ky.visible=b<.12;ky.position.set(kx,top+.02-b*1.2,kz);ky.rotation.set(0,.25,0);}
-    SET.kbox.set(t>=inT);if(t>=inT)fire("jingle",()=>{SND.jingle();flash=Math.max(flash,.3);});
-    const pr=SET.price;pr.pt.visible=true;if(cam.aspect<.8)pr.pt.position.set(-1.75,2.05,1.05);else pr.pt.position.set(-1.12,1.62,1.2);pr.pt.lookAt(cam.position);
+    SET.kbox.set(t>=inT);SET.toad.userData.anim(t,t<inT?"look":"ok");if(t>=inT)fire("jingle",()=>{SND.jingle();flash=Math.max(flash,.3);});
+    const pr=SET.price;pr.pt.visible=true;if(cam.aspect<.8)pr.pt.position.set(-1.85,2.15,1.05);else pr.pt.position.set(-1.2,1.75,1.2);pr.pt.lookAt(cam.position);
     if(t<inT)pr.set(820000,0);else{const u=clamp((t-inT)/.35,0,1),v=Math.round(lerp(820000,738000,eo(u))/1000)*1000;if(v!==pr._v){pr._v=v;SND.tick();}pr.set(v,820000);}
   }else SET.key.visible=false,SET.price.pt.visible=false;
   // 24호 트럭: 날개처럼 열림 → 상자가 튀어나옴
@@ -478,14 +521,14 @@ function draw(t){lastT=t;if(!R)return;
       const sq=land>0&&land<.12?1-.12*Math.sin(land/.12*Math.PI):1;b.userData.body.scale.y=.9*sq;
       const r=SET.rings[i];if(land>0&&land<.35){r.material.opacity=.9*(1-land/.35);r.scale.setScalar(1+land*3);}else r.material.opacity=0;
       if(land>0)fire("click"+i,()=>{SND.click();flash=Math.max(flash,.35);});});
-    const lk=clamp((t-8.95)/.2,0,1);SET.mmLab.material.opacity=lk;SET.mmLine.visible=t>8.9;if(lk>0)SET.mmLab.lookAt(cam.position);}
+    SET.toadP.position.set(cam.aspect<.8?-2.5:-4.5,0,3.5);SET.toadP.userData.anim(t,"tape");const lk=clamp((t-8.95)/.2,0,1);SET.mmLab.material.opacity=lk;SET.mmLine.visible=t>8.9;if(lk>0)SET.mmLab.lookAt(cam.position);}
   // 저녁 현관: 손님이 처음 문을 열면 다 정리돼 있음
   if(t>=9.9&&t<11.1){show("home");lightMode("dusk");const k=(t-9.9)/1.2,c0=SET.home.position;camSet(V3(c0.x+.5,1.75,c0.z+lerp(7.2,6.0,k)),V3(c0.x-.1,1.25,c0.z));
     SET.door.rotation.y=eo((t-9.95)/.4)*1.7;fire("door",()=>SND.door());
     if(cu){const P={RightArm:[-.75,0,-.1],RightForeArm:[-.3,0,0],Spine02:[Math.sin(t*1.8)*.012,0,0],Head:[.05,0,0]};RIG.pose(cu.B,P);cu.root.position.z=lerp(4.7,4.3,eo(k));}}
   // 차고지 밤: 네온 24가 켜지고 로고 + 일미리 이사
   if(t>=11.1){show("gar");lightMode("night");const k=clamp((t-11.1)/.6,0,1);camSet(V3(-1.2,lerp(2.2,2.6,k),lerp(9,8.2,k)),V3(-1.2,lerp(3.4,4.4,k),-5.8));
-    const fl=t<11.4?(Math.floor(t*30)%3!==0&&t>11.15):true;SET.neon.redraw(fl);fire("neon",()=>SND.neon());}
+    const fl=t<11.4?(Math.floor(t*30)%3!==0&&t>11.15):true;SET.neon.redraw(fl);fire("neon",()=>SND.neon());if(cam.aspect<.8){SET.toad.position.set(-3.3,0,4.6);SET.toad.scale.setScalar(1.25);}else{SET.toad.position.set(-4.5,0,-.6);SET.toad.scale.setScalar(2);}SET.toad.rotation.y=.35;SET.toad.userData.anim(t,"wave");}
   if(flash>0){fc.fillStyle=`rgba(255,250,240,${flash*.55})`;fc.fillRect(0,0,sw,sh);flash*=.82;if(flash<.03)flash=0;}
   R.render(scene,cam);}
 
