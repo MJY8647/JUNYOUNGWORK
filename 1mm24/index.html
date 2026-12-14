@@ -34,18 +34,21 @@ button,input,select{font:inherit}
 @keyframes istamp{0%{transform:scale(3.2) rotate(-12deg);opacity:0;filter:blur(6px)}55%{opacity:1;filter:none}100%{transform:none;opacity:1}}
 .cap{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .18s;padding:.5em 3vw .6em;background:rgba(14,13,11,.84);border-top:4px solid var(--neon);border-bottom:4px solid var(--neon)}
 .cap.on{opacity:1}
-.cap h2{margin:0;font-family:var(--disp);font-weight:400;line-height:1.05;color:#fff;white-space:nowrap;font-size:clamp(40px,9.4vw,110px)}
+.cap h2{margin:0;font-family:var(--disp);font-weight:400;line-height:1.05;color:#fff;white-space:nowrap;font-size:clamp(30px,min(9.4vw,13vh),110px)}
 .cap h2 em{font-style:normal;color:var(--neon)}
-.cap h2.big{font-size:clamp(72px,20vw,200px);letter-spacing:-.01em}
-.cap p{margin:.45em auto 0;display:inline-block;font:700 clamp(15px,4vw,24px) var(--body);color:var(--ink);background:var(--neon);padding:.28em .9em;border-radius:999px}
+.cap h2.big{font-size:clamp(48px,min(20vw,22vh),200px);letter-spacing:-.01em}
+.cap p{margin:.45em auto 0;display:inline-block;font:700 clamp(13px,min(4vw,4.4vh),24px) var(--body);color:var(--ink);background:var(--neon);padding:.28em .9em;border-radius:999px}
 .ntf{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-140%);width:min(92vw,440px);display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:rgba(255,252,244,.97);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .25s;opacity:0;pointer-events:none}
 .ntf.on{transform:translate(-50%,0);opacity:1}
+@media (max-height:500px){.ntf{top:calc(env(safe-area-inset-top,0px) + 8px);padding:8px 12px;width:min(60vw,440px)}.ntf i{width:34px;height:34px;line-height:34px;font-size:15px}.ntf b{font-size:13.5px}.ntf span{font-size:12px}.cap{padding:.3em 3vw .35em}}
 .ntf i{flex:none;width:44px;height:44px;border-radius:12px;background:var(--ink);color:var(--neon);font:400 18px/44px var(--disp);text-align:center;font-style:normal}
 .ntf b{display:block;font:700 15.5px/1.3 var(--body)}.ntf span{display:block;font-size:13.5px;color:#4a4335;margin-top:2px}
-.chip{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 9%);transform:translateX(-50%);padding:.45em 1.1em;border-radius:999px;background:#141310;color:#f7f0e3;border:2px solid var(--neon);font:700 clamp(15px,3.8vw,22px) var(--body);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+.chip{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 9%);transform:translateX(-50%);padding:.45em 1.1em;border-radius:999px;background:#141310;color:#f7f0e3;border:2px solid var(--neon);font:700 clamp(13px,min(3.6vw,4vh),22px) var(--body);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s;pointer-events:none}
 .chip.on{opacity:1}.chip em{font-style:normal;color:var(--neon)}
 .logo-ov{position:absolute;inset:auto 0 calc(env(safe-area-inset-bottom,0px) + 16%) 0;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
 .logo-ov.on{opacity:1}
+@media (max-aspect-ratio:4/5){.logo-ov{bottom:calc(env(safe-area-inset-bottom,0px) + 34%)}}
+@media (max-aspect-ratio:3/5){.logo-ov{bottom:calc(env(safe-area-inset-bottom,0px) + 42%)}}
 .logo-ov b{display:inline-block;font:400 clamp(64px,19vw,168px)/1 var(--disp);color:#f7f0e3;letter-spacing:-.01em;text-shadow:.05em .05em 0 var(--kraft2)}
 .logo-ov b.ipop{animation:ipop .38s cubic-bezier(.2,1.6,.4,1) both}
 .logo-ov b{display:inline-grid!important;font-size:clamp(56px,13.5vw,150px)!important;perspective:700px}
@@ -99,7 +102,7 @@ button,input,select{font:inherit}
 .ft{background:#141310;color:#bdb4a2;font-size:13px}
 .ft div{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .ft a{color:#f7f0e3}
-@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr);align-items:start}.pr ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);align-items:start}.pr ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.hdr{flex-wrap:wrap;row-gap:8px}.brand{font-size:26px}.again{margin-left:auto}.door{order:3;margin-left:0;font-size:12.5px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){.itype .ipop,.itype h3 span,.logo-ov b.ipop{animation:none}.intro.shk{animation:none}}
@@ -464,7 +467,7 @@ function setTyped(n){if(n===typed)return;const was=typed;typed=n;t1.textContent=
 let capK="";function caption(k,txt,small,big){if(k===capK)return;capK=k;if(!k){cap.classList.remove("on");return;}capT.innerHTML=txt;capT.classList.toggle("big",!!big);capS.hidden=!small;capS.textContent=small||"";cap.classList.add("on");capT.classList.remove("ipop");void capT.offsetWidth;capT.classList.add("ipop");SND.stamp(0);}
 
 // ---------- 카메라 · 장면 ----------
-const V3=(x,y,z)=>new T.Vector3(x,y,z),camSet=(p,l)=>{const f=cam.aspect>=.8?1:lerp(1.5,1.05,clamp((cam.aspect-.46)/(.8-.46),0,1));cam.position.copy(l).addScaledVector(p.clone().sub(l),f);cam.lookAt(l);};   // 세로 화면은 한 걸음 물러서서
+const V3=(x,y,z)=>new T.Vector3(x,y,z),camSet=(p,l,ex)=>{const f=cam.aspect>=.8?1:lerp(1.5,1.05,clamp((cam.aspect-.46)/(.8-.46),0,1))*(cam.aspect<.65&&ex?ex:1);cam.position.copy(l).addScaledVector(p.clone().sub(l),f);cam.lookAt(l);};   // 세로 화면은 한 걸음 물러서서
 const once={};const fire=(k,f)=>{if(!once[k]){once[k]=1;f();}};
 function lightMode(m){if(m==="dawn"){hemi.color.set("#dfe6ff");hemi.groundColor.set("#6b5a44");hemi.intensity=.95;sun.color.set("#ffe9c9");sun.intensity=.7;scene.background=new T.Color("#2a2d33");}
   else if(m==="day"){hemi.color.set("#f4f1e6");hemi.groundColor.set("#7d8a62");hemi.intensity=1;sun.color.set("#fff1dc");sun.intensity=.8;scene.background=new T.Color("#9fd0ea");}
@@ -482,7 +485,7 @@ function draw(t){lastT=t;if(!R)return;
   else if(t>=9.0&&t<9.9)caption("m","<em>±1mm</em>","놓을 자리 그대로, 1mm도 안 틀리게",true);
   else if(t>=10.25&&t<11.1)caption("b","오면, <em>끝나 있어요.</em>");else caption("");
   const chipK=t>=4.25&&t<5.8?"s":t>=7.95&&t<9.9?"e":"";chip.classList.toggle("on",!!chipK);
-  if(chipK&&chip.dataset.k!==chipK){chip.dataset.k=chipK;chip.innerHTML=chipK==="s"?"<em>♪</em> 두껍아 두껍아, 헌 집 줄게 새 집 다오":"<em>●</em> 집 비어 있음 · 손님은 지금 회사 · 두껍이가 배치 중";}
+  if(chipK&&chip.dataset.k!==chipK){chip.dataset.k=chipK;chip.innerHTML=chipK==="s"?"<em>♪</em> 두껍아 두껍아, 헌 집 줄게 새 집 다오":"<em>●</em> 빈 집 · 손님은 회사에 · 두껍이가 배치 중";}
   ntf.classList.toggle("on",t>=9.5&&t<10.9);if(t>=9.5&&t<10.9)fire("ntf",()=>SND.jingle());
   const logoOn=t>=11.25;if(logoOn&&!logoOv.classList.contains("on")){logoOv.classList.add("on");logoB.classList.add("ipop");}if(!logoOn){logoOv.classList.remove("on");logoB.classList.remove("ipop");}logoB.classList.toggle("flip",t>=11.85);
   // ---- 장면 ----
@@ -511,7 +514,7 @@ function draw(t){lastT=t;if(!R)return;
     if(t<inT)pr.set(820000,0);else{const u=clamp((t-inT)/.35,0,1),v=Math.round(lerp(820000,738000,eo(u))/1000)*1000;if(v!==pr._v){pr._v=v;SND.tick();}pr.set(v,820000);}
   }else SET.price.pt.visible=false;
   // 24호 트럭: 날개처럼 열림 → 상자가 튀어나옴
-  if(t>=5.8&&t<6.4){show("gar");lightMode("dawn");const k=(t-5.8)/.6;camSet(V3(lerp(2.4,2.1,k),lerp(2.4,2.8,k),lerp(6.2,5.6,k)),V3(4.4,2.0,-1.4));
+  if(t>=5.8&&t<6.4){show("gar");lightMode("dawn");const k=(t-5.8)/.6;camSet(V3(lerp(2.4,2.1,k),lerp(2.4,2.8,k),lerp(6.2,5.6,k)),V3(4.4,2.0,-1.4),1.4);
     const a=eo((t-5.82)/.35)*1.35;SET.wings.forEach(([p,sz])=>p.rotation.x=-sz*a);fire("wind",()=>SND.wind());
     SET.inner.forEach((b,i)=>{const s=clamp((t-6.05-i*.025)/.35,0,1);b.position.y=1.26+Math.floor(i/5)*.5+eo(s)*(2.2+i%3*.4);b.rotation.y=s*(i%2?1:-1)*.6;});}
   else{SET.wings.forEach(([p])=>p.rotation.x=0);SET.inner.forEach((b,i)=>{b.position.y=1.26+Math.floor(i/5)*.5;b.rotation.y=0;});}
@@ -541,7 +544,7 @@ function draw(t){lastT=t;if(!R)return;
   // 차고지 밤: 네온 24가 켜지고 로고 + 일미리 이사
   SET.truck.visible=t<11.1;
   if(t>=11.1){show("gar");lightMode("night");const k=clamp((t-11.1)/.6,0,1);camSet(V3(-1.2,lerp(2.2,2.6,k),lerp(9,8.2,k)),V3(-1.2,lerp(3.4,4.4,k),-5.8));
-    const fl=t<11.4?(Math.floor(t*30)%3!==0&&t>11.15):true;SET.neon.redraw(fl);fire("neon",()=>SND.neon());if(cam.aspect<.8){SET.toad.position.set(-3.3,0,4.6);SET.toad.scale.setScalar(1.25);}else{SET.toad.position.set(-4.5,0,-.6);SET.toad.scale.setScalar(2);}SET.toad.rotation.y=.35;SET.toad.userData.anim(t,"wave");}
+    const fl=t<11.4?(Math.floor(t*30)%3!==0&&t>11.15):true;SET.neon.redraw(fl);fire("neon",()=>SND.neon());if(cam.aspect<.8){SET.toad.position.set(cam.aspect>.65?-3.6:-2.7,0,cam.aspect>.65?-1.6:2.6);SET.toad.scale.setScalar(cam.aspect>.65?1.6:1.2);}else{SET.toad.position.set(-4.5,0,-.6);SET.toad.scale.setScalar(2);}SET.toad.rotation.y=.35;SET.toad.userData.anim(t,"wave");}
   if(flash>0){fc.fillStyle=`rgba(255,250,240,${flash*.55})`;fc.fillRect(0,0,sw,sh);flash*=.82;if(flash<.03)flash=0;}
   R.render(scene,cam);}
 
@@ -559,7 +562,7 @@ function reset(){for(const k in once)delete once[k];typed=-1;capK="";flash=0;t1.
 function start(full){reset();SEG=full||!seen?FULL:SHORT;document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function finish(){cancelAnimationFrame(raf);raf=0;running=false;try{localStorage.setItem(KEY,"1");}catch(e){}seen=true;
   // 인트로가 끝나면 바로 견적 입력 (마지막 장면 = 밤 차고지가 배경으로 남음)
-  draw(END);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=$("from");if(f&&matchMedia("(min-width:821px)").matches)f.focus({preventScroll:true});},650);}
+  draw(END);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=$("from");if(f&&matchMedia("(min-width:1001px)").matches)f.focus({preventScroll:true});},650);}
 $("iskip").onclick=e=>{e.stopPropagation();finish();};
 $("isnd").onclick=e=>{e.stopPropagation();audio();const b=$("isnd");b.classList.add("on");b.textContent="🔊 소리 켜짐";};
 el.addEventListener("pointerdown",()=>audio(),{passive:true});
