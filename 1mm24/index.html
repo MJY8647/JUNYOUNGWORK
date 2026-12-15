@@ -20,18 +20,9 @@ button,input,select{font:inherit}
 .intro{position:fixed;inset:0;z-index:60;overflow:hidden;transition:opacity .6s ease;touch-action:manipulation}
 .intro.out{opacity:0;pointer-events:none}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.blk{position:absolute;inset:0;background:var(--neon);opacity:0;transition:opacity .12s}
-.blk.on{opacity:1}
 .intro.shk{animation:ishk .32s linear}
 @keyframes ishk{20%{transform:translate(-5px,3px)}40%{transform:translate(4px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
-.itype{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;width:min(92vw,760px)}
-.itype.on{opacity:1}
-.itype h2{margin:0;font-family:var(--disp);font-weight:400;line-height:1.05;color:var(--ink);white-space:nowrap;min-height:1.05em;font-size:clamp(38px,9.6vw,96px)}
-.itype h3{margin:.22em 0 0;font-family:var(--disp);font-weight:400;line-height:1;color:var(--ink);white-space:nowrap;min-height:1em;letter-spacing:.04em;font-size:clamp(50px,12.4vw,132px)}
-.itype h3 span{display:inline-block;text-shadow:.06em .06em 0 #fff,.1em .1em 0 var(--kraft);animation:istamp .42s cubic-bezier(.2,1.6,.4,1) both}
-.itype .ipop{animation:ipop .38s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes ipop{0%{transform:scale(1.9);opacity:0;filter:blur(4px)}55%{opacity:1;filter:none}100%{transform:none;opacity:1}}
-@keyframes istamp{0%{transform:scale(3.2) rotate(-12deg);opacity:0;filter:blur(6px)}55%{opacity:1;filter:none}100%{transform:none;opacity:1}}
 .cap{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .18s;padding:.5em 3vw .6em;background:rgba(255,252,244,.95);border-top:4px solid var(--ink);border-bottom:4px solid var(--ink)}
 .cap.on{opacity:1}
 .cap h2{margin:0;font-family:var(--disp);font-weight:400;line-height:1.05;color:var(--ink);white-space:nowrap;font-size:clamp(30px,min(9.4vw,13vh),110px)}
@@ -75,24 +66,42 @@ button,input,select{font:inherit}
 .door::before{content:"";width:9px;height:12px;border:2px solid currentColor;border-radius:2px 2px 0 0;border-bottom:0}
 .door:focus-visible,.again:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .again{white-space:nowrap;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ink);background:rgba(255,252,244,.85);color:var(--ink);font:500 13.5px var(--body);cursor:pointer;backdrop-filter:blur(4px)}
-.hero{flex:1;display:grid;align-items:end;max-width:1240px;width:100%;margin:0 auto;padding:clamp(24px,10vh,120px) clamp(16px,4vw,40px) 28px;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:28px}
+.hero{flex:1;display:grid;align-items:end;max-width:1240px;width:100%;margin:0 auto;padding:clamp(24px,10vh,120px) clamp(16px,4vw,40px) 28px;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:28px}
 .hero h1{margin:0;font:400 clamp(30px,7vw,76px)/1.02 var(--disp);color:var(--ink);text-shadow:.04em .04em 0 #fff}
 .hero .sub{margin:14px 0 0;font-size:17px;color:#3d372c;max-width:30em;text-shadow:0 0 8px rgba(255,252,244,.9)}
-.q{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45);border:3px solid var(--ink)}
+.q{word-break:keep-all;background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45);border:3px solid var(--ink)}
 .q h2{margin:0 0 12px;font:400 26px/1.1 var(--disp)}
 .q label{display:block;font:700 13px var(--body);margin:10px 0 5px}
 .q input,.q select{width:100%;height:46px;border:2px solid #d8ccb4;border-radius:12px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
 .q input:focus,.q select:focus{outline:0;border-color:var(--ink)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.trust{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;padding:10px 12px;border-radius:12px;background:#fbf9d8;border:2px dashed #b9c400;cursor:pointer}
+.trust{display:flex;gap:10px;align-items:flex-start;margin:0;cursor:pointer}
 .trust input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#7a8c00}
 .trust b{display:block;font-size:14.5px}.trust span{font-size:13px;color:#5c5546}
 .go{margin-top:14px;width:100%;min-height:52px;border:3px solid var(--ink);border-radius:14px;background:var(--neon);color:var(--ink);font:400 21px var(--disp);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .go:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .note{margin:10px 0 0;font-size:13px;color:#5c5546}
-.res{margin-top:12px;padding:12px;border-radius:12px;background:#1d1a14;color:#f7f0e3;font-size:14px}
-.res b{color:var(--neon)}
+.res{margin-top:12px;padding:14px;border-radius:12px;background:#1d1a14;color:#f7f0e3;font-size:14px;line-height:1.55}
+.res b{color:var(--neon)}.res h3{margin:0 0 6px;font:400 19px var(--disp);color:var(--neon)}.res ul{margin:6px 0 0;padding:0;list-style:none}.res li{margin:2px 0}
+.res .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.res .tags span{border:1.5px solid #6d6655;border-radius:999px;padding:1px 9px;font-size:12.5px}.res .tags .up{border-color:#ff9a7a;color:#ffc2ad}.res .tags .dn{border-color:var(--neon);color:var(--neon)}
+.flow{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;counter-reset:f}
+.flow li{counter-increment:f;font-size:12px;line-height:1.35;background:#efe9db;border-radius:10px;padding:7px 8px;color:#4a4335}.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--neon);font:700 11px var(--mono);margin-right:5px}.flow b{color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 4px;padding:4px;border-radius:12px;background:#e7e0d0}
+.tab{min-height:40px;border:0;border-radius:9px;background:transparent;font:700 14px var(--body);color:#5c5546;cursor:pointer;position:relative}
+.tab[aria-selected=true]{background:var(--ink);color:var(--neon)}.tab.done::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:#7a8c00}
+.tab:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.pane{padding:2px 2px 6px}
+.pane h3{margin:12px 0 0;font:800 13.5px var(--body);color:var(--ink);border-bottom:1.5px solid #d8ccb4;padding-bottom:4px}
+.pane small,.hint{display:block;font-size:12px;color:#6a6252;margin-top:4px}
+.ck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ck label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 11px;border:1.5px solid #d8ccb4;border-radius:999px;background:#fff;font:500 13.5px var(--body);cursor:pointer}
+.ck input{width:16px;height:16px;margin:0;accent-color:#1d1a14}.ck label:has(input:checked){border-color:var(--ink);background:#fbf9d8}
+.q .row label{margin-top:8px}.bl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.bl fieldset{border:1.5px solid #d8ccb4;border-radius:12px;margin:8px 0 0;padding:4px 10px 10px;min-width:0}.bl legend{font:800 13px var(--body);padding:0 4px}
+.bl label{font-size:12px!important;margin:7px 0 3px!important}.bl input,.bl select{height:40px!important;font-size:14px!important}
+.info{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.info li{font-size:13px;padding:8px 10px;border-radius:10px;background:#fff;border:1.5px solid #d8ccb4}.info b{display:block;font-size:13.5px}
+.next{margin-top:10px;border:0;background:none;font:700 13.5px var(--body);color:var(--ink);text-decoration:underline;cursor:pointer;padding:4px 0}
+.absent{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fbf9d8;border:2px dashed #b9c400}.absent .trust{margin:0;padding:0;background:none;border:0}
+.absent .more{margin-top:6px}.absent select{height:40px;font-size:14px}
 .pr{background:var(--kraft);color:var(--ink);border-top:3px solid var(--ink)}
 .pr ol{list-style:none;margin:0 auto;padding:22px clamp(16px,4vw,40px);max-width:1240px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .pr li{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:14px}
@@ -103,9 +112,9 @@ button,input,select{font:inherit}
 .ft div{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .ft a{color:#f7f0e3}
 @media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);align-items:start}.pr ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.tab{font-size:13px}.q{padding:16px 14px}}
 @media (max-width:560px){.hdr{flex-wrap:wrap;row-gap:8px}.brand{font-size:26px}.again{margin-left:auto}.door{order:3;margin-left:0;font-size:12.5px;min-height:36px}}
-@media (prefers-reduced-motion:reduce){.itype .ipop,.itype h3 span,.logo-ov b.ipop{animation:none}.intro.shk{animation:none}}
+@media (prefers-reduced-motion:reduce){.logo-ov b.ipop{animation:none}.intro.shk{animation:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -114,8 +123,6 @@ button,input,select{font:inherit}
 
 <div class="intro" id="intro" role="region" aria-label="1mm24 인트로">
   <canvas id="fx" aria-hidden="true"></canvas>
-  <div class="blk" id="blk"></div>
-  <div class="itype" id="itype" aria-live="polite"><h2 id="it1"></h2><h3 id="it2"></h3></div>
   <div class="cap" id="cap" aria-live="polite"><h2 id="capT"></h2><p id="capS" hidden></p></div>
   <div class="logo-ov" id="logoOv"><b id="logoB"><span class="la"><u>1</u><u>mm</u><u class="n">24</u></span><span class="lb"><u>일</u> <u>미리</u> <u class="n">이사</u></span></b><s id="logoS">1mm24 · 1mm도 안 틀리게, 안 오면 더 싸게</s></div>
   <div class="chip" id="chip"></div>
@@ -137,15 +144,92 @@ button,input,select{font:inherit}
     </div>
     <form class="q" id="q" novalidate onsubmit="return false">
       <h2>견적 받기</h2>
-      <div class="row">
-        <div><label for="from">출발 (동)</label><input id="from" name="from" autocomplete="off" placeholder="예: 망원동" required></div>
-        <div><label for="to">도착 (동)</label><input id="to" name="to" autocomplete="off" placeholder="예: 성수동" required></div>
+      <ol class="flow" aria-label="견적 순서"><li>입력하면 <b>예상 범위</b></li><li>영상으로 짐 확인 → <b>확정 견적</b></li><li>확정 뒤엔 짐이 안 바뀌면 <b>추가요금 없음</b></li></ol>
+      <div class="tabs" role="tablist" aria-label="견적 항목">
+        <button type="button" class="tab" role="tab" id="tb0" aria-controls="pn0" aria-selected="true">기본</button>
+        <button type="button" class="tab" role="tab" id="tb1" aria-controls="pn1" aria-selected="false" tabindex="-1">짐</button>
+        <button type="button" class="tab" role="tab" id="tb2" aria-controls="pn2" aria-selected="false" tabindex="-1">건물</button>
+        <button type="button" class="tab" role="tab" id="tb3" aria-controls="pn3" aria-selected="false" tabindex="-1">부가</button>
+        <button type="button" class="tab" role="tab" id="tb4" aria-controls="pn4" aria-selected="false" tabindex="-1">안심</button>
       </div>
-      <label for="size">집 크기</label>
-      <select id="size" name="size"><option>원룸 · 오피스텔</option><option>투룸</option><option>쓰리룸 이상</option></select>
-      <label for="d1">이사 날짜</label><input id="d1" name="d1" type="date">
-      <label class="trust" for="trust"><input type="checkbox" id="trust" name="trust" checked><span><b>이사 날 안 갈게요</b><span>출입 방법과 놓을 자리만 알려 주시면, 안 오시는 만큼 깎아 드려요.</span></span></label>
-      <button type="submit" class="go">견적 받기 →</button>
+      <div class="pane" role="tabpanel" id="pn0" aria-labelledby="tb0">
+        <label for="kind">이사 종류</label>
+        <select id="kind"><option>포장이사</option><option>반포장이사</option><option>일반이사</option><option>용달이사</option><option>보관이사</option><option>사무실이사</option></select>
+        <div class="row">
+          <div><label for="d1">이사 날짜</label><input id="d1" type="date"></div>
+          <div><label for="slot">시간대</label><select id="slot"><option>상관없음</option><option>오전</option><option>오후</option></select></div>
+        </div>
+        <div class="ck"><label><input type="checkbox" id="sonless"> 손없는날로 할래요</label></div>
+        <small id="dtag">주말·월말이면 값이 올라갈 수 있어요. 날짜를 고르면 알려 드려요.</small>
+        <div class="row">
+          <div><label for="from">출발 주소 (동)</label><input id="from" autocomplete="off" placeholder="예: 망원동" required></div>
+          <div><label for="to">도착 주소 (동)</label><input id="to" autocomplete="off" placeholder="예: 성수동" required></div>
+        </div>
+        <label for="dist">거리</label>
+        <select id="dist"><option>같은 구 (10km 안)</option><option>같은 시 (10~30km)</option><option>시외 (30~100km)</option><option>장거리 (100km 넘게)</option></select>
+        <div class="row">
+          <div><label for="py">평수</label><input id="py" type="number" inputmode="numeric" min="1" max="200" placeholder="예: 18"></div>
+          <div><label for="rooms">방 개수</label><select id="rooms"><option>원룸</option><option>방 2개</option><option>방 3개</option><option>방 4개 이상</option></select></div>
+        </div>
+        <button type="button" class="next" data-go="1">짐 입력하기 →</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pn1" aria-labelledby="tb1" hidden>
+        <h3>짐 확인 방법</h3>
+        <div class="ck"><label><input type="radio" name="how" value="영상" checked> 방 영상 보내기</label><label><input type="radio" name="how" value="체크리스트"> 체크리스트로 입력</label></div>
+        <small>예상 범위는 지금 입력으로, 확정 견적은 영상으로 짐을 본 뒤에 나와요.</small>
+        <h3>대형 가전·가구</h3>
+        <div class="ck" id="big"><label><input type="checkbox" value="냉장고"> 냉장고</label><label><input type="checkbox" value="세탁기"> 세탁기</label><label><input type="checkbox" value="장롱"> 장롱</label><label><input type="checkbox" value="침대 분해·조립"> 침대 분해·조립</label><label><input type="checkbox" value="피아노"> 피아노</label></div>
+        <div class="row">
+          <div><label for="boxes">박스 수</label><select id="boxes"><option>잘 모르겠어요</option><option>10개 안</option><option>10~30개</option><option>30~50개</option><option>50개 넘게</option></select></div>
+          <div><label for="junk">버릴 짐</label><select id="junk"><option>없어요</option><option>조금 (1톤 안)</option><option>많아요 (1톤 넘게)</option></select></div>
+        </div>
+        <button type="button" class="next" data-go="2">건물 입력하기 →</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pn2" aria-labelledby="tb2" hidden>
+        <div class="bl">
+          <fieldset><legend>출발</legend>
+            <label for="f_fl">층수</label><input id="f_fl" type="number" inputmode="numeric" min="-3" max="80" placeholder="예: 3">
+            <label for="f_ev">엘리베이터</label><select id="f_ev"><option>있음</option><option>있음 · 예약 필요</option><option>없음</option></select>
+            <label for="f_fee">관리사무소 사용료</label><select id="f_fee"><option>모름</option><option>없음</option><option>있음</option></select>
+            <label for="f_lad">사다리차</label><select id="f_lad"><option>필요 없음</option><option>필요 · 설치 가능</option><option>필요 · 설치 어려움</option><option>모름</option></select>
+            <label for="f_pk">주차·진입로</label><select id="f_pk"><option>앞에 주차 가능</option><option>떨어져 주차</option><option>골목 좁음</option></select>
+            <label for="f_st">계단·동선</label><select id="f_st"><option>보통</option><option>계단 좁음</option><option>꺾인 동선 · 긴 복도</option></select>
+          </fieldset>
+          <fieldset><legend>도착</legend>
+            <label for="t_fl">층수</label><input id="t_fl" type="number" inputmode="numeric" min="-3" max="80" placeholder="예: 12">
+            <label for="t_ev">엘리베이터</label><select id="t_ev"><option>있음</option><option>있음 · 예약 필요</option><option>없음</option></select>
+            <label for="t_fee">관리사무소 사용료</label><select id="t_fee"><option>모름</option><option>없음</option><option>있음</option></select>
+            <label for="t_lad">사다리차</label><select id="t_lad"><option>필요 없음</option><option>필요 · 설치 가능</option><option>필요 · 설치 어려움</option><option>모름</option></select>
+            <label for="t_pk">주차·진입로</label><select id="t_pk"><option>앞에 주차 가능</option><option>떨어져 주차</option><option>골목 좁음</option></select>
+            <label for="t_st">계단·동선</label><select id="t_st"><option>보통</option><option>계단 좁음</option><option>꺾인 동선 · 긴 복도</option></select>
+          </fieldset>
+        </div>
+        <button type="button" class="next" data-go="3">부가 서비스 →</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pn3" aria-labelledby="tb3" hidden>
+        <div class="ck" id="extra"><label><input type="checkbox" value="에어컨 이전 설치"> 에어컨 이전 설치</label><label><input type="checkbox" value="벽걸이 TV"> 벽걸이 TV</label><label><input type="checkbox" value="이사청소"> 이사청소</label><label><input type="checkbox" value="입주청소"> 입주청소</label><label><input type="checkbox" value="정리수납"> 정리수납</label><label><input type="checkbox" value="폐기물 처리"> 폐기물 처리</label><label><input type="checkbox" value="보관이사"> 보관이사</label><label><input type="checkbox" value="반려동물"> 반려동물</label><label><input type="checkbox" value="식물"> 식물</label></div>
+        <button type="button" class="next" data-go="4">안심 · 이사 뒤 →</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pn4" aria-labelledby="tb4" hidden>
+        <ul class="info">
+          <li><b>파손 보험</b>옮기다 생긴 파손은 보험으로 보상해요.</li>
+          <li><b>허가업체만</b>화물자동차 운송주선 허가를 받은 업체만 연결하고, 업체마다 허가 표시를 보여 드려요.</li>
+          <li><b>추가요금 기준 미리 안내</b>확정 견적 때 어떤 경우에 값이 달라지는지 먼저 알려 드려요. 확정 뒤엔 짐이 바뀌지 않는 한 추가요금이 없어요.</li>
+        </ul>
+        <h3>이사 뒤</h3>
+        <div class="ck"><label><input type="checkbox" id="after" checked> 전입신고 · 인터넷 · TV · 가스 이전 안내 받기</label></div>
+      </div>
+      <div class="absent">
+        <label class="trust" for="trust"><input type="checkbox" id="trust" checked><span><b>이사 날 안 갈게요 · 손님 없는 이사</b><span>안 오시는 만큼 깎아 드려요.</span></span></label>
+        <div class="more" id="absentMore">
+          <label for="entry">출입 방법</label>
+          <select id="entry"><option>현관 비밀번호 알려 드릴게요</option><option>관리사무소에 열쇠 맡길게요</option><option>경비실·이웃에게 맡길게요</option><option>그날 잠깐 만나서 열어 드릴게요</option></select>
+          <div class="ck"><label><input type="checkbox" id="plan" checked> 도면에 가구 자리 표시할게요</label><label><input type="checkbox" id="valu" checked> 귀중품은 따로 챙길게요</label><label><input type="checkbox" id="photo" checked disabled> 끝나고 사진 기록 받기 (기본)</label></div>
+          <div class="ck"><label><input type="checkbox" id="flex"> 날짜는 맡길게요 · <b>추가 할인</b></label></div>
+          <small class="hint" id="flexHint" hidden>고르신 날짜부터 7일 안, 업체가 비는 날로 잡고 그만큼 더 깎아 드려요.</small>
+        </div>
+      </div>
+      <button type="submit" class="go">예상 범위 보기 →</button>
       <p class="note">시연용 화면이에요. 입력해도 실제로 접수되지 않아요.</p>
       <div class="res" id="res" hidden aria-live="polite"></div>
     </form>
@@ -153,7 +237,7 @@ button,input,select{font:inherit}
   <section class="pr" aria-label="1mm24의 약속">
     <ol>
       <li><b>제일 싸게 부르고.</b><span>검증된 업체 견적 중 가장 낮은 값을 골라요.</span></li>
-      <li><b>그 값 그대로.</b><span>짐 목록을 확정한 뒤의 견적이 곧 최종가예요.</span></li>
+      <li><b>그 값 그대로.</b><span>영상으로 짐을 확인한 확정 견적은, 짐이 바뀌지 않는 한 추가요금이 없어요.</span></li>
       <li><b>안 오면, 더 싸져요.</b><span>이사 날 자리를 지키지 않아도 돼요. 그만큼 할인돼요.</span><small>손님 없는 이사</small></li>
       <li><b>오면, 끝나 있어요.</b><span>옮기기 전후 사진으로 남기고, 제자리에 놓아요.</span></li>
     </ol>
@@ -322,35 +406,27 @@ function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8
   // 박스 더미 (영수증이 놓인 맨 위 상자 윗면 y=1.2)
   kbox(G,1.1,.6,.9,0,.3,0);kbox(G,.9,.6,.8,.05,.9,-.02).rotation.y=.08;kbox(G,.9,.55,.8,-1.05,.275,-.3).rotation.y=-.2;kbox(G,.7,.5,.6,-1.0,.8,-.35).rotation.y=.15;kbox(G,.8,.6,.7,1.0,.3,-.5).rotation.y=.3;
   for(let k=0;k<7;k++)kbox(G,.8,.6,.7,-6.0+(k%3)*.9,.3+Math.floor(k/3)*.6,-4.7+(k%2)*.1);
-  // 영수증: 왼쪽/오른쪽 반쪽을 따로 (도장 쾅 → 반으로 찢어짐)
-  const RW=.46,RH=.8;let blink=0;
-  const rtx=bTex(320,560,(x,W,H)=>{x.fillStyle="#fbf8f1";x.fillRect(0,0,W,H);x.fillStyle="#2b2722";x.textAlign="center";x.font=KF(700,30,"'Noto Sans KR'");x.fillText("이사 영수증",W/2,52);
-    x.strokeStyle="#2b2722";x.setLineDash([6,6]);x.lineWidth=2;x.beginPath();x.moveTo(20,74);x.lineTo(W-20,74);x.stroke();x.setLineDash([]);
-    x.textAlign="left";x.font=KF(500,22,"'IBM Plex Mono'");const L=[["기본 운임","420,000"],["사다리차","120,000"],["포장재","30,000"]];L.forEach(([a,b],k)=>{x.fillText(a,24,120+k*44);x.textAlign="right";x.fillText(b,W-24,120+k*44);x.textAlign="left";});
-    const red=blink%2===0;x.fillStyle=red?"#e0301e":"#f6c9c2";x.fillRect(14,270,W-28,52);x.fillStyle=red?"#fff":"#b4261a";x.font=KF(900,26,"'Noto Sans KR'");x.fillText("추가요금",26,305);x.textAlign="right";x.font=KF(600,24,"'IBM Plex Mono'");x.fillText("+300,000",W-26,305);
-    x.textAlign="left";x.fillStyle="#2b2722";x.font=KF(700,24,"'Noto Sans KR'");x.fillText("합계",24,390);x.textAlign="right";x.font=KF(600,26,"'IBM Plex Mono'");x.fillText("870,000",W-24,390);
-    x.textAlign="center";x.font=KF(500,16,"'IBM Plex Mono'");x.fillStyle="#8a8478";x.fillText("현장에서 추가됨",W/2,450);for(let k=0;k<W;k+=16){x.fillStyle="#e7e0d0";x.beginPath();x.moveTo(k,H);x.lineTo(k+8,H-10);x.lineTo(k+16,H);x.fill();}});
-  const halves=[];for(const sd of[0,1]){const t=rtx.clone();t.needsUpdate=true;t.repeat.set(.5,1);t.offset.set(sd*.5,0);const m=new T.Mesh(new T.PlaneGeometry(RW/2,RH),new T.MeshToonMaterial({map:t,gradientMap:GRAD,side:T.DoubleSide,transparent:true}));
-    const piv=new T.Group();piv.position.set(0,1.218,0);G.add(piv);m.rotation.x=-Math.PI/2;m.position.set((sd-.5)*RW/2,0,0);piv.add(m);halves.push({piv,m,t});}
-  rtx.onUpdate=null;const relink=()=>{for(const h of halves){h.t.image=rtx.image;h.t.needsUpdate=true;}};
-  SET.receipt={halves,blink(n){if(n!==blink){blink=n;rtx.redraw();relink();}},rot:.14};
-  for(const h of halves){h.piv.rotation.y=.14;}
-  // 흩어지는 '추가요금' 글자
-  const LET=[..."추가요금"].map((ch,k)=>{const t=bTex(96,96,x=>{x.fillStyle="#e0301e";x.font=KF(900,78,"'Noto Sans KR'");x.textAlign="center";x.textBaseline="middle";x.fillText(ch,48,52);});const m=bPlane(G,.1,.1,t,0,1.21,0,true);m.material.side=T.DoubleSide;m.visible=false;return m;});SET.letters=LET;
-  // 도장 자국 (상자 윗면): 견적 = 최종가
+  // 견적서: 탭 다섯 개(기본·짐·건물·부가·안심)가 차례로 촤라락 채워짐
+  const RW=.46,RH=.8,TABS=[["기본","종류·날짜·주소·평수"],["짐","영상·대형 가전가구·박스"],["건물","층수·엘리베이터·사다리차"],["부가","에어컨·청소·정리수납"],["안심","보험·허가업체·사전 안내"]];let fillQ=[0,0,0,0,0];
+  const rtx=bTex(320,560,(x,W,H)=>{x.fillStyle="#fbf8f1";x.fillRect(0,0,W,H);x.fillStyle="#1d1a14";x.textAlign="center";x.font=KF(700,30,"'Noto Sans KR'");x.fillText("내 이사 견적서",W/2,52);
+    x.strokeStyle="#1d1a14";x.setLineDash([6,6]);x.lineWidth=2;x.beginPath();x.moveTo(20,74);x.lineTo(W-20,74);x.stroke();x.setLineDash([]);
+    TABS.forEach(([a,b],k)=>{const y=96+k*88,f=fillQ[k];x.fillStyle=f>=1?C.neon:"#ece6d8";rr(x,16,y,W-32,72,14);x.fill();x.lineWidth=3;x.strokeStyle="#1d1a14";x.stroke();
+      x.textAlign="left";x.fillStyle="#1d1a14";x.font=KF(900,26,"'Noto Sans KR'");x.fillText(a,32,y+32);x.font=KF(500,15,"'Noto Sans KR'");x.fillStyle="#5b564c";x.fillText(b,32,y+56);
+      x.fillStyle="#d8d1c2";x.fillRect(120,y+20,W-200,8);x.fillStyle="#1d1a14";x.fillRect(120,y+20,(W-200)*f,8);
+      if(f>=1){x.beginPath();x.arc(W-42,y+36,16,0,7);x.fillStyle="#1d1a14";x.fill();x.strokeStyle=C.neon;x.lineWidth=4;x.beginPath();x.moveTo(W-50,y+36);x.lineTo(W-44,y+43);x.lineTo(W-33,y+29);x.stroke();}});
+    for(let k=0;k<W;k+=16){x.fillStyle="#e7e0d0";x.beginPath();x.moveTo(k,H);x.lineTo(k+8,H-10);x.lineTo(k+16,H);x.fill();}});
+  const sheet=new T.Mesh(new T.PlaneGeometry(RW,RH),new T.MeshToonMaterial({map:rtx,gradientMap:GRAD}));sheet.rotation.set(-Math.PI/2,0,.14);sheet.position.y=1.218;G.add(sheet);
+  SET.sheet={fill(a){const q=a.map(v=>Math.round(v*6)/6);if(q.join()!==fillQ.join()){fillQ=q;rtx.redraw();}}};
+  // 도장 자국 (상자 윗면): 확정 견적
   const itx=bTex(512,256,x=>{x.save();x.translate(256,128);x.rotate(-.06);x.fillStyle="rgba(220,255,30,.95)";rr(x,-236,-100,472,200,26);x.fill();x.lineWidth=12;x.strokeStyle="#1d1a14";x.stroke();x.lineWidth=4;rr(x,-218,-82,436,164,18);x.stroke();
-    x.fillStyle="#1d1a14";x.textAlign="center";x.textBaseline="middle";x.font=KF(400,74,"'Black Han Sans'");x.fillText("견적 = 최종가",0,-8);x.font=KF(600,24,"'IBM Plex Mono'");x.fillText("1mm24 · NO EXTRA",0,58);x.restore();});
+    x.fillStyle="#1d1a14";x.textAlign="center";x.textBaseline="middle";x.font=KF(400,74,"'Black Han Sans'");x.fillText("확정 견적",0,-8);x.font=KF(700,26,"'Noto Sans KR'");x.fillText("1mm24 · 내 이사 그대로",0,58);x.restore();});
   const imp=bPlane(G,.62,.31,itx,0,1.222,0,true);imp.rotation.x=-Math.PI/2;imp.rotation.z=.1;imp.material.opacity=0;SET.imp=imp;
   // 도장: 형광 노랑 몸통 + 나무 손잡이
   const st=new T.Group();G.add(st);box(st,.34,.1,.2,C.neon,0,.08,0);box(st,.32,.04,.18,"#1d1a14",0,.01,0);cyl(st,.045,.06,.22,14,"#8a5a32",0,.24,0);sph(st,.085,"#a86c3a",0,.4,0);
   const stx=bTex(256,80,x=>{x.fillStyle=C.neon;x.fillRect(0,0,256,80);x.fillStyle="#1d1a14";x.font=KF(400,54,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("1mm24",128,44);});
   const sl=bPlane(st,.3,.09,stx,0,.08,.101);ink(st,.01);st.visible=false;SET.stamp=st;
-  // 두껍이 · 가격표
+  // 두껍이
   const td=makeToad();td.position.set(-2.55,0,1.25);td.rotation.y=.55;G.add(td);SET.toad=td;
-  let price=820000;const ptx=bTex(400,250,(x,W,H)=>{x.fillStyle="#fbf8f1";rr(x,8,8,W-16,H-16,24);x.fill();x.lineWidth=8;x.strokeStyle="#1d1a14";x.stroke();x.fillStyle="#1d1a14";x.textAlign="center";
-    x.font=KF(700,30,"'Noto Sans KR'");x.fillText(SET.priceOld?"손님 없는 이사":"내 이사 견적",W/2,62);const old=SET.priceOld;if(old){x.font=KF(500,30,"'IBM Plex Mono'");x.fillStyle="#9a9387";x.fillText("₩"+old.toLocaleString("ko-KR"),W/2,110);x.strokeStyle="#e0301e";x.lineWidth=5;x.beginPath();x.moveTo(W/2-110,100);x.lineTo(W/2+110,100);x.stroke();}
-    x.fillStyle="#1d1a14";x.font=KF(400,66,"'Black Han Sans'");x.fillText("₩"+price.toLocaleString("ko-KR"),W/2,old?190:160);});
-  const pt=bPlane(G,.56,.35,ptx,-1.38,1.4,1.75);pt.rotation.y=.25;pt.visible=false;SET.price={pt,set(v,old){if(v===price&&old===SET.priceOld)return;price=v;SET.priceOld=old;ptx.redraw();}};
   // 24호 트럭 (윙바디): 옆판+지붕 반쪽이 날개처럼 위로 열림
   const tk=new T.Group();tk.position.set(4.6,0,-1.4);G.add(tk);SET.truck=tk;
   box(tk,1.9,2.2,2.2,C.neon,2.95,1.55,0);box(tk,1.92,.35,2.22,"#1d1a14",2.95,.6,0);   // 캡
@@ -365,7 +441,7 @@ function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8
   const inner=[];for(let k=0;k<10;k++){const b=kbox(tk,.62,.48,.55,cx0-1.9+(k%5)*.85,1.26+Math.floor(k/5)*.5,(k%2?.35:-.35));inner.push(b);}SET.inner=inner;
   const wtx=bTex(1024,512,(x,W,H)=>{x.fillStyle="#f4f1e8";x.fillRect(0,0,W,H);x.fillStyle=C.neon;x.fillRect(0,H-90,W,90);x.fillStyle="#1d1a14";x.fillRect(0,H-100,W,12);
     x.font=KF(400,230,"'Black Han Sans'");x.textAlign="left";x.textBaseline="middle";x.fillText("1mm",60,H*.4);x.fillStyle="#1d1a14";x.save();x.shadowColor="rgba(0,0,0,.0)";x.fillStyle=C.neon;x.strokeStyle="#1d1a14";x.lineWidth=14;x.strokeText("24",520,H*.4);x.fillText("24",520,H*.4);x.restore();
-    x.fillStyle="#1d1a14";x.font=KF(700,40,"'Noto Sans KR'");x.fillText("견적 = 최종가 · 오면, 끝나 있어요",60,H-45);});
+    x.fillStyle="#1d1a14";x.font=KF(700,40,"'Noto Sans KR'");x.fillText("확정 견적 · 오면, 끝나 있어요",60,H-45);});
   const wings=[];for(const sz of[1,-1]){const piv=new T.Group();piv.position.set(cx0,.96+CH,0);tk.add(piv);
     box(piv,CL,.08,CW/2,"#eceae3",0,0,sz*CW/4);const side=box(piv,CL,CH,.07,"#f4f1e8",0,-CH/2,sz*CW/2);
     const lp=bPlane(piv,CL-.1,CH-.1,wtx,0,-CH/2,sz*(CW/2+.04));if(sz<0)lp.rotation.y=Math.PI;ink(piv,.02);wings.push([piv,sz]);}
@@ -546,12 +622,8 @@ function speed(X,Y,k){fc.strokeStyle=`rgba(42,36,32,${.55*(1-k)})`;fc.lineCap="r
 function shake(){el.classList.remove("shk");void el.offsetWidth;el.classList.add("shk");}
 const scr=v=>{const p=v.clone().project(cam);return [(p.x+1)/2*sw,(1-p.y)/2*sh];};
 
-// ---------- 글자: 폰파리와 같은 타이핑 (한 줄씩 '퉁' + 마지막 줄은 글자마다 도장) ----------
-const t1=$("it1"),t2=$("it2"),tp=$("itype"),cap=$("cap"),capT=$("capT"),capS=$("capS"),blk=$("blk"),logoOv=$("logoOv"),logoB=$("logoB"),chip=$("chip"),ntf=$("ntf");
-const L1="제일 싸게 부르고.",L2=[..."그 값 그대로."];let typed=-1;
-function setTyped(n){if(n===typed)return;const was=typed;typed=n;t1.textContent=n>=1?L1:"";
-  while(t2.children.length<(n>=2?L2.length:0)){const s=document.createElement("span");s.textContent=L2[t2.children.length]===" "?" ":L2[t2.children.length];t2.appendChild(s);}
-  if(n<2)t2.textContent="";if(was<0||n<=was)return;if(n===1){t1.classList.remove("ipop");void t1.offsetWidth;t1.classList.add("ipop");}SND.stamp(n-1);shake();}
+// ---------- 글자 ----------
+const cap=$("cap"),capT=$("capT"),capS=$("capS"),logoOv=$("logoOv"),logoB=$("logoB"),chip=$("chip"),ntf=$("ntf");
 let capK="";function caption(k,txt,small,big){if(k===capK)return;capK=k;if(!k){cap.classList.remove("on");return;}capT.innerHTML=txt;capT.classList.toggle("big",!!big);capS.hidden=!small;capS.textContent=small||"";cap.classList.add("on");capT.classList.remove("ipop");void capT.offsetWidth;capT.classList.add("ipop");SND.stamp(0);}
 
 // ---------- 카메라 · 장면 ----------
@@ -568,12 +640,10 @@ function draw(t){lastT=t;if(!R)return;
   fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,fx.width,fx.height);fc.setTransform(dpr,0,0,dpr,0,0);
   const cu=CH.used;
   // 글자 상태 (강조 문구는 화면 가운데 · 진한 띠 · 1초 가까이 머묾)
-  const blackOn=t>=2.7&&t<4.2;blk.classList.toggle("on",blackOn);tp.classList.toggle("on",blackOn);
-  if(blackOn)setTyped(t>=3.3?2:t>=2.78?1:0);else if(t<2.7)setTyped(0);
-  if(t>=1.7&&t<2.7)caption("e","견적 = <em>최종가</em>","현장 추가요금 0원");
+  if(t>=1.7&&t<2.7)caption("e","내 이사 그대로, <em>확정 견적</em>","제일 싸게 부르고, 그 값 그대로");
   else if(t>=4.85&&t<5.8)caption("a","안 오면, <em>더 싸져요.</em>","이사 날 손님이 없으면");
   else if(t>=9.0&&t<9.9)caption("m","<em>±1mm</em>","놓을 자리 그대로, 1mm도 안 틀리게",true);
-  else if(t>=10.25&&t<11.1)caption("b","오면, <em>끝나 있어요.</em>");else caption("");
+  else if(t>=10.1&&t<11.1)caption("b","오면, <em>끝나 있어요.</em>");else caption("");
   const chipK=t>=4.25&&t<5.8?"s":t>=7.95&&t<9.9?"e":"";chip.classList.toggle("on",!!chipK);
   if(chipK&&chip.dataset.k!==chipK){chip.dataset.k=chipK;chip.innerHTML=chipK==="s"?"<em>♪</em> 두껍아 두껍아, 헌 집 줄게 새 집 다오":"<em>●</em> 빈 집 · 손님은 회사에 · 두껍이가 배치 중";}
   ntf.classList.toggle("on",t>=9.5&&t<10.9);if(t>=9.5&&t<10.9)fire("ntf",()=>SND.jingle());
@@ -582,7 +652,7 @@ function draw(t){lastT=t;if(!R)return;
   if(t<5.8)show("gar");
   if(t<2.7){lightMode("dawn");
     const k=Math.min(1,t/1.9);camSet(V3(lerp(.72,.5,k),lerp(2.05,1.85,k),lerp(1.45,1.1,k)),V3(0,1.18,0));
-    SET.receipt.blink(t<1.6?Math.floor(t*4):0);
+    SET.sheet.fill([0,1,2,3,4].map(k=>{const u=clamp((t-.3-k*.16)/.22,0,1);if(u>=1)fire("tab"+k,()=>SND.tick());return u;}));
     // 도장: 폰파리 '쾅'과 같은 4단계 — ①들어 올림 ②가속하며 내려침 ③쾅·눌러 붙임 ④손목부터 들며 거둠
     const st=SET.stamp,H=1.2,TH=1.6;st.visible=t>1.15&&t<1.95;let p;
     if(t<1.45){const k=sm((t-1.15)/.3);p={x:lerp(.5,.16,k),y:lerp(2.3,1.72,k),r:lerp(-.5,-.4,k),s:1};}
@@ -591,18 +661,13 @@ function draw(t){lastT=t;if(!R)return;
     else{const u=sm((t-1.75)/.15);p={x:lerp(0,.35,u),y:lerp(H,2.2,u),r:lerp(0,-.5,u),s:1};}
     st.position.set(p.x,p.y,0);st.rotation.set(0,.1,p.r);st.scale.set(1+(1-p.s)*.6,p.s,1+(1-p.s)*.6);
     const hit=t>=TH;SET.imp.material.opacity=hit?1:0;
-    // 영수증 반으로 찢어짐 · 글자 흩어짐
-    const tk=hit?t-TH:0;SET.receipt.halves.forEach((h,i)=>{const sd=i?1:-1,k=eo(tk/.3);h.piv.position.set(sd*k*.32,1.218+(tk>0?Math.sin(clamp(tk/.3,0,1)*Math.PI)*.1:0),k*.12);h.piv.rotation.set(0,.14+sd*k*.5,sd*k*.35);h.m.material.opacity=1-clamp((tk-.15)/.15,0,1);});
-    SET.letters.forEach((m,i)=>{m.visible=hit&&tk<.3;const a=(i/4)*Math.PI*.9+.6,k=eo(tk/.3);m.position.set(-.12+i*.06+Math.cos(a)*k*.5,1.22+Math.sin(k*Math.PI)*.35+k*.1,.05+Math.sin(a)*k*.3);m.material.opacity=1-k*.6;m.lookAt(cam.position);m.rotateZ(k*5*(i%2?1:-1));});
     if(hit){fire("slam",()=>{flash=1;shake();SND.slam();});const [X,Y]=scr(V3(0,H,0));burst(X,Y,(t-TH)/.3,Math.min(sw,sh)/900);if(t-TH<.3)speed(X,Y,(t-TH)/.3);}
-  }else if(t<4.2){lightMode("dawn");}
+  }
   if(t>=4.2&&t<5.8){lightMode("dawn");SET.stamp.visible=false;
     const k=(t-4.2)/1.6;camSet(V3(lerp(-.55,-.8,k),1.7,lerp(4.1,3.8,k)),V3(-2.0,1.0,1.1));SET.toad.position.set(-2.55,0,1.25);SET.toad.rotation.y=.55;SET.toad.scale.setScalar(1);
     // 손님이 안 오기로 하면 → 값이 내려감, 두껍이 폴짝
     const inT=4.72;SET.toad.userData.anim(t,t<inT?"look":"ok");if(t>=inT)fire("jingle",()=>{SND.jingle();flash=Math.max(flash,.3);});
-    const pr=SET.price;pr.pt.visible=true;if(cam.aspect<.8)pr.pt.position.set(-1.85,2.15,1.05);else pr.pt.position.set(-1.2,1.75,1.2);pr.pt.lookAt(cam.position);
-    if(t<inT)pr.set(820000,0);else{const u=clamp((t-inT)/.35,0,1),v=Math.round(lerp(820000,738000,eo(u))/1000)*1000;if(v!==pr._v){pr._v=v;SND.tick();}pr.set(v,820000);}
-  }else SET.price.pt.visible=false;
+  }
   // 24호 트럭: 날개처럼 열림 → 상자가 튀어나옴
   if(t>=5.8&&t<6.4){show("street");lightMode("sunny");const k=(t-5.8)/.6,S=SET.street.position;camSet(V3(S.x+lerp(2.4,2.1,k),lerp(2.4,2.8,k),lerp(6.2,5.6,k)),V3(S.x+4.4,2.0,-1.4),1.4);
     const a=eo((t-5.82)/.35)*1.35;SET.wings.forEach(([p,sz])=>p.rotation.x=-sz*a);fire("wind",()=>SND.wind());
@@ -642,14 +707,14 @@ function draw(t){lastT=t;if(!R)return;
 // ---------- 재생 · 첫 방문 10초 · 다시 오면 3초 요약 · 건너뛰기 ----------
 const KEY="mm24_seen";let seen=false;try{seen=localStorage.getItem(KEY)==="1";}catch(e){}
 // [실제 시작, 실제 끝, 장면 시작, 장면 끝]
-const END=12.8,FULL=[[0,END,0,END]],SHORT=[[0,.9,1.3,2.6],[.9,1.9,8.75,9.9],[1.9,3,11.1,END]];
+const END=12.8,FULL=[[0,2.5,0,2.5],[2.5,3.8,4.45,5.8],[3.8,4.4,5.8,6.4],[4.4,5.7,6.4,7.9],[5.7,7.5,7.9,9.9],[7.5,8.6,9.9,11.1],[8.6,10.2,11.1,END]],SHORT=[[0,.9,1.3,2.6],[.9,1.9,8.75,9.9],[1.9,3,11.1,END]];
 let SEG=seen?SHORT:FULL,t0=0,raf=0,running=false,lastT=0;
 const dur=()=>SEG[SEG.length-1][1];
 function sceneT(r){for(const [a,b,A,B] of SEG)if(r<b)return A+(Math.max(r,a)-a)*(B-A)/(b-a);return END;}
 function resize(){sw=innerWidth;sh=innerHeight;dpr=Math.min(2,devicePixelRatio||1);fx.width=Math.round(sw*dpr);fx.height=Math.round(sh*dpr);if(R){R.setSize(sw,sh,false);cam.aspect=sw/sh;cam.fov=cam.aspect<.8?58:42;cam.updateProjectionMatrix();}if(!running)draw(lastT);}
 addEventListener("resize",resize);
 function loop(now){raf=requestAnimationFrame(loop);const r=(now-t0)/1000;if(r>=dur()){draw(END);return finish();}draw(sceneT(r));}
-function reset(){for(const k in once)delete once[k];typed=-1;capK="";flash=0;t1.textContent="";t2.textContent="";blk.classList.remove("on");tp.classList.remove("on");cap.classList.remove("on");chip.classList.remove("on");ntf.classList.remove("on");}
+function reset(){for(const k in once)delete once[k];capK="";flash=0;cap.classList.remove("on");chip.classList.remove("on");ntf.classList.remove("on");}
 function start(full){reset();SEG=full||!seen?FULL:SHORT;document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function finish(){cancelAnimationFrame(raf);raf=0;running=false;try{localStorage.setItem(KEY,"1");}catch(e){}seen=true;
   // 인트로가 끝나면 바로 견적 입력 (마지막 장면 = 밤 차고지가 배경으로 남음)
@@ -668,11 +733,31 @@ else start(false);
 const trust=$("trust");
 const today=new Date(),ds=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const a=new Date(today);a.setDate(a.getDate()+14);$("d1").value=ds(a);
+// 탭: 클릭 · 좌우 화살표
+const tabs=[...document.querySelectorAll(".tab")],panes=tabs.map((_,i)=>$("pn"+i));
+function tabTo(i,focus){tabs.forEach((b,k)=>{const on=k===i;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;panes[k].hidden=!on;if(k<i)b.classList.add("done");});if(focus)tabs[i].focus();}
+tabs.forEach((b,i)=>{b.onclick=()=>tabTo(i);b.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();tabTo((i+(e.key==="ArrowRight"?1:4))%5,true);}};});
+document.querySelectorAll(".next").forEach(b=>b.onclick=()=>tabTo(+b.dataset.go,true));
+// 날짜 → 주말·월말 표시
+const dtag=()=>{const v=$("d1").value;if(!v)return[];const d=new Date(v+"T00:00"),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),r=[];if(d.getDay()===0||d.getDay()===6)r.push("주말");if(d.getDate()>last-5)r.push("월말");return r;};
+const showD=()=>{const r=dtag();$("dtag").textContent=r.length?`고르신 날은 ${r.join("·")}이에요. 값이 올라갈 수 있어요.`:"평일 · 월중이에요. 붐비지 않는 날이에요.";};$("d1").addEventListener("change",showD);showD();
+// 손님 없는 이사 · 날짜 맡기기
+const syncA=()=>{$("absentMore").hidden=!trust.checked;$("flexHint").hidden=!$("flex").checked;};trust.addEventListener("change",syncA);$("flex").addEventListener("change",syncA);syncA();
 $("q").addEventListener("submit",e=>{e.preventDefault();const f=$("from").value.trim(),t=$("to").value.trim(),res=$("res");
-  if(!f||!t){res.hidden=false;res.textContent="출발과 도착 동네를 적어 주세요.";(f?$("to"):$("from")).focus();return;}
-  res.hidden=false;res.textContent="";const p=document.createElement("p");p.style.margin="0";
-  p.append(`${f} → ${t} · ${$("size").value}`,document.createElement("br"));const b=document.createElement("b");b.textContent=trust.checked?"손님 없는 이사: 검증된 업체 견적 중 최저가에 안 오시는 만큼 할인을 더해 보여 드려요.":"함께 있는 이사: 검증된 업체 견적 중 최저가를 보여 드려요.";p.append(b,document.createElement("br"),"시연 화면이라 실제로 접수되지는 않았어요.");res.append(p);});
+  if(!f||!t){tabTo(0);res.hidden=false;res.textContent="출발과 도착 주소(동)를 적어 주세요.";(f?$("to"):$("from")).focus();return;}
+  const ck=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value),big=ck("big"),ex=ck("extra"),up=[],dn=[];
+  dtag().forEach(x=>up.push(x));if($("sonless").checked)up.push("손없는날");
+  for(const [p,n] of[["f","출발"],["t","도착"]]){const fl=+$(p+"_fl").value||0;if($(p+"_ev").value==="없음"&&fl>=3)up.push(`${n} ${fl}층 · 엘리베이터 없음`);if($(p+"_lad").value.startsWith("필요 ·"))up.push(`${n} 사다리차`);if($(p+"_lad").value.endsWith("어려움"))up.push(`${n} 사다리차 설치 어려움`);if($(p+"_fee").value==="있음")up.push(`${n} 관리사무소 사용료`);if($(p+"_pk").value!=="앞에 주차 가능")up.push(`${n} ${$(p+"_pk").value}`);if($(p+"_st").value!=="보통")up.push(`${n} ${$(p+"_st").value}`);}
+  if(big.includes("피아노"))up.push("피아노");if($("dist").selectedIndex>=2)up.push($("dist").value.split(" ")[0]);if($("junk").selectedIndex)up.push("버릴 짐");
+  if(trust.checked)dn.push("손님 없는 이사 할인");if(trust.checked&&$("flex").checked)dn.push("날짜 맡기기 추가 할인");
+  res.hidden=false;res.textContent="";const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
+  res.append(el("h3","견적 요청 내용"));
+  res.append(el("p",`${f} → ${t} · ${$("kind").value} · ${$("rooms").value}${$("py").value?` ${$("py").value}평`:""}${big.length?` · ${big.join(", ")}`:""}${ex.length?` · 부가: ${ex.join(", ")}`:""}`));
+  const tg=el("div");tg.className="tags";up.forEach(x=>{const s=el("span","▲ "+x);s.className="up";tg.append(s);});dn.forEach(x=>{const s=el("span","▼ "+x);s.className="dn";tg.append(s);});if(tg.children.length){res.append(el("p","값에 영향을 주는 조건")) ;res.append(tg);}
+  const ul=el("ul");[ `① 허가업체 견적을 모아 예상 범위(최저가~최고가)로 보여 드려요.`,`② ${document.querySelector('input[name=how]:checked').value==="영상"?"방 영상으로":"체크리스트로"} 짐을 확인하면 확정 견적이 나와요.`,"③ 확정 뒤엔 짐이 바뀌지 않는 한 추가요금이 없어요."].forEach(x=>ul.append(el("li",x)));res.append(ul);
+  const b=el("b","시연 화면이라 실제로 접수되지 않았고, 금액은 계산하지 않아요.");res.append(b);});
 }
+</script>}
 </script>
 </body>
 </html>
