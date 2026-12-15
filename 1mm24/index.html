@@ -60,7 +60,7 @@ button,input,select{font:inherit}
 .isnd.on{opacity:.7}
 .iskip:focus-visible,.isnd:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 /* ===== 첫 화면: 차고지 배경 + 견적 입력 ===== */
-.site{position:relative;z-index:1;height:100%;height:100dvh;overflow:hidden;background:linear-gradient(180deg,rgba(255,250,238,.82),rgba(255,250,238,.45) 55%,rgba(255,250,238,.75));display:flex;flex-direction:column}
+.site{position:relative;z-index:1;height:100%;height:100dvh;overflow:hidden;background:linear-gradient(180deg,rgba(255,250,238,.72),rgba(255,250,238,.22) 55%,rgba(255,250,238,.5));display:flex;flex-direction:column}
 .hdr{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,4vw,40px);max-width:1240px;width:100%;margin:0 auto}
 .brand{font:400 30px/1 var(--disp);color:var(--ink);text-decoration:none}
 .brand i{font-style:normal;color:var(--ink);background:var(--neon);padding:0 .08em;border-radius:4px}
@@ -68,11 +68,12 @@ button,input,select{font:inherit}
 .door::before{content:"";width:9px;height:12px;border:2px solid currentColor;border-radius:2px 2px 0 0;border-bottom:0}
 .door:focus-visible,.again:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .again{white-space:nowrap;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ink);background:rgba(255,252,244,.85);color:var(--ink);font:500 13.5px var(--body);cursor:pointer;backdrop-filter:blur(4px)}
-.hero{flex:1;min-height:0;display:grid;align-items:center;max-width:1240px;width:100%;margin:0 auto;padding:12px clamp(16px,4vw,40px) clamp(14px,3vh,28px);grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:28px}
+.hero{flex:1;min-height:0;display:grid;align-items:center;max-width:1240px;width:100%;margin:0 auto;padding:12px clamp(16px,4vw,40px) clamp(14px,3vh,28px);grid-template-columns:minmax(0,1fr) minmax(0,480px);grid-template-rows:minmax(0,1fr);gap:28px}
 .hero h1{margin:0;font:400 clamp(30px,7vw,76px)/1.02 var(--disp);color:var(--ink);text-shadow:.04em .04em 0 #fff}
 .hero .sub{margin:14px 0 0;font-size:17px;color:#3d372c;max-width:30em;text-shadow:0 0 8px rgba(255,252,244,.9)}
 /* 견적: 폰파리처럼 한 화면에 질문 하나 · 누르면 다음 · 스크롤 없음 */
-.q{word-break:keep-all;background:var(--paper);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);border:3px solid var(--ink);display:flex;flex-direction:column;gap:12px;max-height:100%;min-height:0}
+.q{word-break:keep-all;background:var(--paper);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);border:3px solid var(--ink);display:flex;flex-direction:column;gap:12px;align-self:center;height:min(100%,500px);min-height:0}
+.q .note{margin-top:auto}
 .qtop{display:flex;align-items:center;gap:8px}
 .qbk{flex:none;width:36px;height:36px;border-radius:10px;border:2px solid var(--ink);background:#fff;font:700 18px/1 var(--body);color:var(--ink);cursor:pointer}
 .qbk:disabled{opacity:.25;cursor:default}
@@ -95,7 +96,7 @@ button,input,select{font:inherit}
 .res b{color:var(--neon)}.res p{margin:0 0 6px}.res ul{margin:6px 0;padding:0;list-style:none}.res li{margin:3px 0}
 .res .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.res .tags span{border:1.5px solid #6d6655;border-radius:999px;padding:1px 9px;font-size:12.5px}.res .tags .up{border-color:#ff9a7a;color:#ffc2ad}.res .tags .dn{border-color:var(--neon);color:var(--neon)}
 .note{margin:0;font-size:12px;color:#6a6252}
-@media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:12px}.hero h1{font-size:clamp(26px,7.4vw,48px)}.hero .sub{font-size:14px;margin-top:6px}.q{align-self:end}}
+@media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:12px}.hero h1{font-size:clamp(26px,7.4vw,48px)}.hero .sub{font-size:14px;margin-top:6px}}
 @media (max-height:700px) and (max-width:1000px){.hero .sub{display:none}}
 @media (max-height:600px) and (max-width:1000px){.hero h1{display:none}}
 @media (max-height:500px){.q{padding:10px 12px;gap:8px}.qopts{grid-template-columns:repeat(3,minmax(0,1fr))}.qopts.one{grid-template-columns:repeat(2,minmax(0,1fr))}.opt{min-height:42px;font-size:14.5px;padding:5px 10px}.qsay i,.note,.qsay span{display:none}.qsay div{padding:6px 10px}.hdr{padding-top:6px;padding-bottom:0}.hero{padding-top:4px;padding-bottom:8px}}
@@ -373,7 +374,7 @@ function makeToad(){const g=new T.Group();if(!window.TOAD_MODEL){g.userData.anim
   const WM=new T.LineBasicMaterial({color:"#2b2a3a",transparent:true,opacity:.75});
   for(let k=0;k<poles.length-1;k++)for(const [dy,dx] of[[5.0,-.6],[5.0,.6],[4.6,0]]){const a0=new T.Vector3(poles[k]+dx,dy,-3.7),a1=new T.Vector3(poles[k+1]+dx,dy,-3.7),m=a0.clone().lerp(a1,.5);m.y-=.55;const c=new T.QuadraticBezierCurve3(a0,m,a1);G.add(new T.Line(new T.BufferGeometry().setFromPoints(c.getPoints(16)),WM));}
   for(const lx of[-6,6])lamp(G,lx,1.2,3.4,Math.PI);
-  G.add(SET.truck);
+  G.add(SET.truck);SET.truckAt=[SET.truck.position.clone(),SET.truck.rotation.y];
   const td=makeToad();G.add(td);SET.toadS=td;}
 
 // ===== 2) 도시 (날개 단 상자 떼) =====
@@ -434,7 +435,7 @@ function makeToad(){const g=new T.Group();if(!window.TOAD_MODEL){g.userData.anim
   for(let k=-3;k<=3;k++)for(let m=-5;m<=5;m+=2){lamp(G,k*22+1.7,m*11+5.5,3.4,0);}
   // 새 집: 우리 아파트 101동의 불 켜진 창 하나로 날아 들어감
   const home=new T.Group();home.position.set(16,0,-6);G.add(home);const hh=20*.95+1.1;
-  const hm=new T.Mesh(BOX,B6(aptFront(20,"#dcff1e"),aptSide(20,"#7a9a00",1),"#dcd6cb"));hm.scale.set(14,hh,5);hm.position.y=hh/2;home.add(hm);box(home,14.3,.35,5.3,"#cfc8bc",0,hh+.17,0);
+  const hm=new T.Mesh(BOX,B6(aptFront(20,"#dcff1e"),aptSide(20,"#7a9a00",101),"#dcd6cb"));hm.scale.set(14,hh,5);hm.position.y=hh/2;home.add(hm);box(home,14.3,.35,5.3,"#cfc8bc",0,hh+.17,0);
   const hw=bTex(128,128,x=>{x.fillStyle="#fff1b8";x.fillRect(0,0,128,128);x.strokeStyle="#7a4f2a";x.lineWidth=10;x.strokeRect(5,5,118,118);x.beginPath();x.moveTo(64,0);x.lineTo(64,128);x.stroke();});
   bPlane(home,3,2.4,hw,-1.2,12,2.52);glow(home,-1.2,12,3.2,6);SET.cityWin=new T.Vector3(16-1.2,12,-6+2.7);ink(home,.08);
   const MIX=["box","sofa","box","fridge","tv","box","bed","dresser","box","ac","box"],swarm=[];for(let k=0;k<22;k++){const kd=MIX[k%MIX.length],b=flyThing(G,kd,kd==="box"?3.2:1.55);b.userData.o=[(rnd()-.5)*7,(rnd()-.5)*4,(rnd()-.5)*7,rnd()*6.28];swarm.push(b);}SET.swarm=swarm;}
@@ -600,23 +601,26 @@ function draw(t){lastT=t;if(!R)return;
   SET.truck.visible=t<11.1;
   if(t>=11.1){show("street");lightMode("sunny");const k=clamp((t-11.1)/.6,0,1),S=SET.street.position;camSet(V3(S.x-1.2,lerp(2.2,2.6,k),lerp(9,8.2,k)),V3(S.x-1.2,lerp(3.4,4.4,k),-5.8));
     const td=SET.toadS;if(cam.aspect<.8){td.position.set(cam.aspect>.65?-3.6:-2.7,0,cam.aspect>.65?-1.6:2.6);td.scale.setScalar(cam.aspect>.65?1.6:1.2);}else{td.position.set(-5.6,0,-2.2);td.scale.setScalar(2);}td.rotation.y=.35;td.userData.anim(t,"wave");}
+  // 인트로가 끝난 뒤 견적 화면 배경: 아파트 단지(우리 집 101동) 앞 도로에 1mm24 트럭
+  if(BG){show("city");lightMode("day");SET.swarm.forEach(b=>b.visible=false);const c0=SET.city.position,tk=SET.truck;if(tk.parent!==SET.city)SET.city.add(tk);tk.visible=true;const pt=cam.aspect<.8;tk.position.set(pt?0:5,0,pt?.6:-1.6);tk.rotation.y=-.5;   // 메뉴 뒤 배경: 상가 길에 선 1mm24 트럭 + 101동 아파트 단지
+    cam.position.set(c0.x-14,pt?4:4.6,c0.z+(pt?1.8:3));cam.lookAt(c0.x+(pt?6:14),pt?9:7.5,c0.z+(pt?-6:1));}
   if(flash>0){fc.fillStyle=`rgba(255,250,240,${flash*.55})`;fc.fillRect(0,0,sw,sh);flash*=.82;if(flash<.03)flash=0;}
   R.render(scene,cam);}
 
 // ---------- 재생: 매번 전체 인트로(약 10초) · 건너뛰기 ----------
 // [실제 시작, 실제 끝, 장면 시작, 장면 끝]
 const END=12.8,FULL=[[0,2.5,0,2.5],[2.5,3.8,4.45,5.8],[3.8,4.4,5.8,6.4],[4.4,5.7,6.4,7.9],[5.7,7.5,7.9,9.9],[7.5,8.6,9.9,11.1],[8.6,10.2,11.1,END]];
-let SEG=FULL,t0=0,raf=0,running=false,lastT=0;
+let BG=false,SEG=FULL,t0=0,raf=0,running=false,lastT=0;
 const dur=()=>SEG[SEG.length-1][1];
 function sceneT(r){for(const [a,b,A,B] of SEG)if(r<b)return A+(Math.max(r,a)-a)*(B-A)/(b-a);return END;}
 function resize(){sw=innerWidth;sh=innerHeight;dpr=Math.min(2,devicePixelRatio||1);fx.width=Math.round(sw*dpr);fx.height=Math.round(sh*dpr);if(R){R.setSize(sw,sh,false);cam.aspect=sw/sh;cam.fov=cam.aspect<.8?58:42;cam.updateProjectionMatrix();}if(!running)draw(lastT);}
 addEventListener("resize",resize);
 function loop(now){raf=requestAnimationFrame(loop);const r=(now-t0)/1000;if(r>=dur()){draw(END);return finish();}draw(sceneT(r));}
 function reset(){for(const k in once)delete once[k];capK="";flash=0;cap.classList.remove("on");chip.classList.remove("on");ntf.classList.remove("on");}
-function start(){reset();document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+function start(){reset();BG=false;{const tk=SET.truck;if(tk.parent!==SET.street)SET.street.add(tk);tk.position.copy(SET.truckAt[0]);tk.rotation.y=SET.truckAt[1];}document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function finish(){cancelAnimationFrame(raf);raf=0;running=false;
-  // 인트로가 끝나면 바로 견적 입력 (마지막 장면 = 밤 차고지가 배경으로 남음)
-  draw(END);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=document.querySelector("#qo button");if(f&&matchMedia("(min-width:1001px)").matches)f.focus({preventScroll:true});},650);}
+  // 인트로가 끝나면 바로 견적 입력 (배경 = 아파트 단지 앞 1mm24 트럭)
+  BG=true;draw(END);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=document.querySelector("#qo button");if(f&&matchMedia("(min-width:1001px)").matches)f.focus({preventScroll:true});},650);}
 $("iskip").onclick=e=>{e.stopPropagation();finish();};
 $("isnd").onclick=e=>{e.stopPropagation();audio();const b=$("isnd");b.classList.add("on");b.textContent="🔊 소리 켜짐";};
 el.addEventListener("pointerdown",()=>audio(),{passive:true});
