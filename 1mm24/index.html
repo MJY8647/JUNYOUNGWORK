@@ -375,15 +375,36 @@ function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8
   const gnd=new T.Mesh(new T.PlaneGeometry(260,260),mat("#8fae78"));gnd.rotation.x=-Math.PI/2;G.add(gnd);
   const road=(x,z,w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),mat("#5d6168"));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);G.add(m);};
   for(let k=-3;k<=3;k++){road(k*22,0,4,260);road(0,k*22,260,4);}
-  const winTex=(base,lit)=>bTex(128,256,(x,W,H)=>{x.fillStyle=base;x.fillRect(0,0,W,H);for(let r=0;r<8;r++)for(let c=0;c<3;c++){x.fillStyle=(r*3+c)%5===lit?"#ffe9a8":"#3b4b5c";x.fillRect(14+c*38,14+r*30,26,18);}});
-  const pal=["#efe3c8","#d9a37a","#b9c4cf","#e8d29a","#cfb79a","#a9b7a0"].map((c,i)=>winTex(c,i%5));let s=11;const rnd=()=>((s=(s*16807)%2147483647)/2147483647);
-  const bgeo=new T.BoxGeometry(1,1,1);
-  for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){for(let k=0;k<4;k++){const x=i*22+11+((k%2)-.5)*9,z=j*22+11+((k>>1)-.5)*9;if(Math.hypot(x-16,z+6)<10)continue;const h=5+rnd()*11,t=pal[Math.floor(rnd()*pal.length)];
-    const m=new T.Mesh(bgeo,new T.MeshToonMaterial({map:t,gradientMap:GRAD}));m.scale.set(7,h,7);m.position.set(x,h/2,z);G.add(m);}}
-  // 새 집: 열린 창문 하나에 불이 켜짐
-  const home=new T.Group();home.position.set(16,0,-6);G.add(home);box(home,9,16,8,"#f2e6cf",0,8,0);box(home,9.6,.6,8.6,"#a0683a",0,16.3,0);
+  let s=11;const rnd=()=>((s=(s*16807)%2147483647)/2147483647);
+  const B6=(fr,sd,tp)=>[sd,sd,tp,tp,fr,sd].map(t=>new T.MeshToonMaterial({map:t.isTexture?t:null,color:t.isTexture?"#ffffff":t,gradientMap:GRAD}));
+  // 아파트(판상형): 층마다 베란다 유리 띠 + 양 끝 색 띠, 옆벽에 '1○○동', 옥상 기계실
+  const ACC=["#4f7aa8","#6aa35a","#d0674b","#2f8a8a","#c48c52"];
+  const aptFront=(F,acc)=>bTex(256,F*24+28,(x,W,H)=>{x.fillStyle="#f6f1e7";x.fillRect(0,0,W,H);x.fillStyle=acc;x.fillRect(0,0,W,22);x.fillRect(0,0,14,H);x.fillRect(W-14,0,14,H);
+    for(let f=0;f<F;f++){const y=26+f*24;for(let c=0;c<4;c++){const cx=22+c*56;x.fillStyle=(f*7+c*3)%11===0?"#ffe7a3":"#a9cfe2";x.fillRect(cx,y+3,48,13);x.fillStyle="#ffffff";x.fillRect(cx+23,y+3,2,13);x.fillStyle="#d9d4ca";x.fillRect(cx-2,y+16,52,4);}}});
+  const aptSide=(F,acc,no)=>bTex(128,F*24+28,(x,W,H)=>{x.fillStyle="#efe9de";x.fillRect(0,0,W,H);x.fillStyle=acc;x.fillRect(0,0,W,22);x.beginPath();x.moveTo(0,H*.55);x.lineTo(W,H*.35);x.lineTo(W,H*.42);x.lineTo(0,H*.62);x.fill();
+    x.fillStyle=acc;x.font=KF(400,34,"'Black Han Sans'");x.textAlign="center";x.fillText(no+"동",W/2,64);});
+  const apt=(cx,cz,w,F,d,no,ry)=>{const acc=ACC[no%ACC.length],h=F*.95+1.1,g=new T.Group();g.position.set(cx,0,cz);g.rotation.y=ry||0;G.add(g);
+    const m=new T.Mesh(BOX,B6(aptFront(F,acc),aptSide(F,acc,no),"#dcd6cb"));m.scale.set(w,h,d);m.position.y=h/2;g.add(m);
+    box(g,w*.22,1.6,d*.6,"#e5ded2",w*.18,h+.8,0);box(g,w+.3,.35,d+.3,"#cfc8bc",0,h+.17,0);ink(g,.05);return g;};
+  // 상가: 1층 유리 가게 + 위층마다 알록달록 간판
+  const SIGN=[["치킨","#d0302a"],["약국","#2f8a4a"],["PC방","#2b4a9a"],["학원","#4f7aa8"],["카페","#6b4a2a"],["편의점","#1f8f6f"],["미용실","#b0418a"],["부동산","#d0674b"],["병원","#2a7fd4"],["분식","#e0a43a"],["안경","#3a3d42"],["세탁","#2f8a8a"]];
+  const shopFront=(fl,base,seed)=>bTex(256,fl*64,(x,W,H)=>{x.fillStyle=base;x.fillRect(0,0,W,H);
+    for(let f=1;f<fl;f++){const y=H-(f+1)*64;x.fillStyle="#bcd7e4";x.fillRect(14,y+30,W-28,24);x.fillStyle="#ffffff";for(let k=1;k<4;k++)x.fillRect(14+k*(W-28)/4,y+30,2,24);
+      const [t,c]=SIGN[(seed*5+f*3)%SIGN.length];x.fillStyle=c;x.fillRect(10,y+4,W-20,24);x.fillStyle="#ffffff";x.font=KF(900,19,"'Noto Sans KR'");x.textAlign="center";x.textBaseline="middle";x.fillText(t,W/2,y+17);}
+    const y=H-64;x.fillStyle="#3b4f5e";x.fillRect(10,y+22,W-20,42);x.fillStyle="#ffe7a3";for(let k=0;k<3;k++)x.fillRect(18+k*80,y+28,68,30);
+    const [t,c]=SIGN[(seed*7+1)%SIGN.length];x.fillStyle=c;x.fillRect(6,y+2,W-12,20);x.fillStyle="#ffffff";x.font=KF(900,16,"'Noto Sans KR'");x.textAlign="center";x.textBaseline="middle";x.fillText(t,W/2,y+12);});
+  const shop=(cx,cz,w,fl,d,seed,ry)=>{const base=["#e9dcc6","#d8d2c8","#c98f72","#e7e2d6","#bfb6a8"][seed%5],h=fl*1.6,g=new T.Group();g.position.set(cx,0,cz);g.rotation.y=ry||0;G.add(g);
+    const m=new T.Mesh(BOX,B6(shopFront(fl,base,seed),base,"#b9b2a6"));m.scale.set(w,h,d);m.position.y=h/2;g.add(m);box(g,w+.2,.3,d+.2,"#a8a196",0,h+.15,0);ink(g,.05);return g;};
+  // 배치: 앞쪽(카메라 쪽)은 낮은 상가 거리, 뒤쪽과 양옆은 아파트 단지
+  let no=101,sd=1;
+  for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){const bx=i*22+11,bz=j*22+11;
+    if(j>=0&&i>=-2&&i<=1){for(const [ox,oz] of[[-5,5],[5,5],[-5,-4],[5,-4]]){const x=bx+ox,z=bz+oz;if(Math.hypot(x-16,z+6)<9)continue;shop(x,z,8,3+Math.floor(rnd()*3),6,sd++);}}
+    else{const near=Math.hypot(bx,bz)<24;for(const oz of[-5,5]){const x=bx,z=bz+oz;if(Math.hypot(x-16,z+6)<12)continue;apt(x,z,17,Math.floor((near?12:15)+rnd()*(near?4:7)),4.5,no++);}}}
+  // 새 집: 우리 아파트 101동의 불 켜진 창 하나로 날아 들어감
+  const home=new T.Group();home.position.set(16,0,-6);G.add(home);const hh=20*.95+1.1;
+  const hm=new T.Mesh(BOX,B6(aptFront(20,"#dcff1e"),aptSide(20,"#7a9a00",1),"#dcd6cb"));hm.scale.set(14,hh,5);hm.position.y=hh/2;home.add(hm);box(home,14.3,.35,5.3,"#cfc8bc",0,hh+.17,0);
   const hw=bTex(128,128,x=>{x.fillStyle="#fff1b8";x.fillRect(0,0,128,128);x.strokeStyle="#7a4f2a";x.lineWidth=10;x.strokeRect(5,5,118,118);x.beginPath();x.moveTo(64,0);x.lineTo(64,128);x.stroke();});
-  const win=bPlane(home,3,3,hw,-1.2,12,4.02);SET.cityWin=new T.Vector3(16-1.2,12,-6+4.2);ink(home,.08);
+  bPlane(home,3,2.4,hw,-1.2,12,2.52);SET.cityWin=new T.Vector3(16-1.2,12,-6+2.7);ink(home,.08);
   const MIX=["box","sofa","box","fridge","tv","box","bed","dresser","box","ac","box"],swarm=[];for(let k=0;k<22;k++){const kd=MIX[k%MIX.length],b=flyThing(G,kd,kd==="box"?3.2:1.55);b.userData.o=[(rnd()-.5)*7,(rnd()-.5)*4,(rnd()-.5)*7,rnd()*6.28];swarm.push(b);}SET.swarm=swarm;}
 
 // ===== 3) 빈 새 집: 거실 · 침실 · 주방에 가구·가전·짐이 날아와 제자리에 =====
