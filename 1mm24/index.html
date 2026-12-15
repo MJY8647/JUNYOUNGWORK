@@ -87,7 +87,6 @@ button,input,select{font:inherit}
 .res .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.res .tags span{border:1.5px solid #6d6655;border-radius:999px;padding:1px 9px;font-size:12.5px}.res .tags .up{border-color:#ff9a7a;color:#ffc2ad}.res .tags .dn{border-color:var(--neon);color:var(--neon)}
 .flow{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;counter-reset:f}
 .flow li{counter-increment:f;font-size:12px;line-height:1.35;background:#efe9db;border-radius:10px;padding:7px 8px;color:#4a4335}.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--neon);font:700 11px var(--mono);margin-right:5px}.flow b{color:var(--ink)}
-.pane small,.hint{display:block;font-size:12px;color:#6a6252;margin-top:4px}
 .bl label{font-size:12px!important;margin:7px 0 3px!important}.bl input,.bl select{height:40px!important;font-size:14px!important}
 .absent{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fbf9d8;border:2px dashed #b9c400}.absent .trust{margin:0;padding:0;background:none;border:0}
 .hint{display:block;font-size:12px;color:#6a6252;margin-top:4px}.ck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ck label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 11px;border:1.5px solid #d8ccb4;border-radius:999px;background:#fff;font:500 13.5px var(--body);cursor:pointer}
@@ -153,8 +152,6 @@ button,input,select{font:inherit}
           <label for="entry">출입 방법</label>
           <select id="entry"><option>현관 비밀번호 알려 드릴게요</option><option>관리사무소에 열쇠 맡길게요</option><option>경비실·이웃에게 맡길게요</option><option>그날 잠깐 만나서 열어 드릴게요</option></select>
           <div class="ck"><label><input type="checkbox" id="plan" checked> 도면에 가구 자리 표시할게요</label><label><input type="checkbox" id="valu" checked> 귀중품은 따로 챙길게요</label><label><input type="checkbox" id="photo" checked disabled> 끝나고 사진 기록 받기 (기본)</label></div>
-          <div class="ck"><label><input type="checkbox" id="flex"> 날짜는 맡길게요 · <b>추가 할인</b></label></div>
-          <small class="hint" id="flexHint" hidden>고르신 날짜부터 7일 안, 업체가 비는 날로 잡고 그만큼 더 깎아 드려요.</small>
         </div>
       </div>
       <button type="submit" class="go">예상 범위 보기 →</button>
@@ -638,30 +635,29 @@ function draw(t){lastT=t;if(!R)return;
   if(flash>0){fc.fillStyle=`rgba(255,250,240,${flash*.55})`;fc.fillRect(0,0,sw,sh);flash*=.82;if(flash<.03)flash=0;}
   R.render(scene,cam);}
 
-// ---------- 재생 · 첫 방문 10초 · 다시 오면 3초 요약 · 건너뛰기 ----------
-const KEY="mm24_seen";let seen=false;try{seen=localStorage.getItem(KEY)==="1";}catch(e){}
+// ---------- 재생: 매번 전체 인트로(약 10초) · 건너뛰기 ----------
 // [실제 시작, 실제 끝, 장면 시작, 장면 끝]
-const END=12.8,FULL=[[0,2.5,0,2.5],[2.5,3.8,4.45,5.8],[3.8,4.4,5.8,6.4],[4.4,5.7,6.4,7.9],[5.7,7.5,7.9,9.9],[7.5,8.6,9.9,11.1],[8.6,10.2,11.1,END]],SHORT=[[0,.9,1.3,2.6],[.9,1.9,8.75,9.9],[1.9,3,11.1,END]];
-let SEG=seen?SHORT:FULL,t0=0,raf=0,running=false,lastT=0;
+const END=12.8,FULL=[[0,2.5,0,2.5],[2.5,3.8,4.45,5.8],[3.8,4.4,5.8,6.4],[4.4,5.7,6.4,7.9],[5.7,7.5,7.9,9.9],[7.5,8.6,9.9,11.1],[8.6,10.2,11.1,END]];
+let SEG=FULL,t0=0,raf=0,running=false,lastT=0;
 const dur=()=>SEG[SEG.length-1][1];
 function sceneT(r){for(const [a,b,A,B] of SEG)if(r<b)return A+(Math.max(r,a)-a)*(B-A)/(b-a);return END;}
 function resize(){sw=innerWidth;sh=innerHeight;dpr=Math.min(2,devicePixelRatio||1);fx.width=Math.round(sw*dpr);fx.height=Math.round(sh*dpr);if(R){R.setSize(sw,sh,false);cam.aspect=sw/sh;cam.fov=cam.aspect<.8?58:42;cam.updateProjectionMatrix();}if(!running)draw(lastT);}
 addEventListener("resize",resize);
 function loop(now){raf=requestAnimationFrame(loop);const r=(now-t0)/1000;if(r>=dur()){draw(END);return finish();}draw(sceneT(r));}
 function reset(){for(const k in once)delete once[k];capK="";flash=0;cap.classList.remove("on");chip.classList.remove("on");ntf.classList.remove("on");}
-function start(full){reset();SEG=full||!seen?FULL:SHORT;document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
-function finish(){cancelAnimationFrame(raf);raf=0;running=false;try{localStorage.setItem(KEY,"1");}catch(e){}seen=true;
+function start(){reset();document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+function finish(){cancelAnimationFrame(raf);raf=0;running=false;
   // 인트로가 끝나면 바로 견적 입력 (마지막 장면 = 밤 차고지가 배경으로 남음)
   draw(END);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=$("from");if(f&&matchMedia("(min-width:1001px)").matches)f.focus({preventScroll:true});},650);}
 $("iskip").onclick=e=>{e.stopPropagation();finish();};
 $("isnd").onclick=e=>{e.stopPropagation();audio();const b=$("isnd");b.classList.add("on");b.textContent="🔊 소리 켜짐";};
 el.addEventListener("pointerdown",()=>audio(),{passive:true});
 addEventListener("keydown",e=>{if(running&&e.key==="Escape")finish();});
-$("again").onclick=()=>{audio();start(true);};
+$("again").onclick=()=>{audio();start();};
 resize();
 if(FREEZE!=null){draw(FREEZE);setInterval(()=>draw(FREEZE),300);}
 else if(!R||REDUCE){draw(END);finish();}
-else start(false);
+else start();
 
 // ---------- 견적 입력 (시연) ----------
 const trust=$("trust");
@@ -670,11 +666,11 @@ const a=new Date(today);a.setDate(a.getDate()+14);$("d1").value=ds(a);
 // 날짜 → 주말·월말 표시
 const dtag=()=>{const v=$("d1").value;if(!v)return[];const d=new Date(v+"T00:00"),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),r=[];if(d.getDay()===0||d.getDay()===6)r.push("주말");if(d.getDate()>last-5)r.push("월말");return r;};
 const showD=()=>{const r=dtag();$("dtag").textContent=r.length?`${r.join("·")}이라 값이 조금 오를 수 있어요.`:"평일·월중이라 붐비지 않는 날이에요.";};$("d1").addEventListener("change",showD);showD();
-// 손님 없는 이사 · 날짜 맡기기
-const syncA=()=>{$("absentMore").hidden=!trust.checked;$("flexHint").hidden=!$("flex").checked;};trust.addEventListener("change",syncA);$("flex").addEventListener("change",syncA);syncA();
+// 손님 없는 이사: 체크하면 출입 방법 등 펼침
+const syncA=()=>{$("absentMore").hidden=!trust.checked;};trust.addEventListener("change",syncA);syncA();
 $("q").addEventListener("submit",e=>{e.preventDefault();const f=$("from").value.trim(),t=$("to").value.trim(),res=$("res");
   if(!f||!t){res.hidden=false;res.textContent="출발과 도착 동네를 적어 주세요.";(f?$("to"):$("from")).focus();return;}
-  const up=dtag(),dn=[];if(trust.checked)dn.push("손님 없는 이사 할인");if(trust.checked&&$("flex").checked)dn.push("날짜 맡기기 추가 할인");
+  const up=dtag(),dn=[];if(trust.checked)dn.push("손님 없는 이사 할인");
   res.hidden=false;res.textContent="";const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
   res.append(el("h3","견적 요청 내용"),el("p",`${f} → ${t} · ${$("kind").value} · ${$("rooms").value}`));
   const tg=el("div");tg.className="tags";up.forEach(x=>{const s=el("span","▲ "+x);s.className="up";tg.append(s);});dn.forEach(x=>{const s=el("span","▼ "+x);s.className="dn";tg.append(s);});if(tg.children.length)res.append(tg);
