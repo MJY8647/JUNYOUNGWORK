@@ -27,6 +27,8 @@ button,input,select{font:inherit}
 .cap.on{opacity:1}
 .cap h2{margin:0;font-family:var(--disp);font-weight:400;line-height:1.05;color:var(--ink);white-space:nowrap;font-size:clamp(30px,min(9.4vw,13vh),110px)}
 .cap h2 em{font-style:normal;color:var(--ink);background:linear-gradient(transparent 52%,var(--neon) 52%,var(--neon) 92%,transparent 92%);padding:0 .06em}
+.cap br.nb{display:none}
+@media (max-width:560px){.cap br.nb{display:inline}.cap h2{line-height:1.15}}
 .cap h2.big{font-size:clamp(48px,min(20vw,22vh),200px);letter-spacing:-.01em}
 .cap p{margin:.45em auto 0;display:inline-block;border:2px solid var(--ink);font:700 clamp(13px,min(4vw,4.4vh),24px) var(--body);color:var(--ink);background:var(--neon);padding:.28em .9em;border-radius:999px}
 .ntf{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-140%);width:min(92vw,440px);display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:rgba(255,252,244,.97);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .25s;opacity:0;pointer-events:none}
@@ -571,7 +573,7 @@ function draw(t){lastT=t;if(!R)return;
   fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,fx.width,fx.height);fc.setTransform(dpr,0,0,dpr,0,0);
   const cu=CH.used;
   // 글자 상태 (강조 문구는 화면 가운데 · 진한 띠 · 1초 가까이 머묾)
-  if(t>=1.7&&t<2.7)caption("e","내 이사 그대로, <em>확정 견적</em>","제일 싸게 부르고, 그 값 그대로");
+  if(t>=1.7&&t<2.7)caption("e","내 이사 그대로,<br class=\"nb\"> <em>확정 견적</em>","제일 싸게 부르고, 그 값 그대로");
   else if(t>=4.85&&t<5.8)caption("a","안 오면, <em>더 싸져요.</em>","이사 날 손님이 없으면");
   else if(t>=9.0&&t<9.9)caption("m","<em>±1mm</em>","놓을 자리 그대로, 1mm도 안 틀리게",true);
   else if(t>=10.1&&t<11.1)caption("b","오면, <em>끝나 있어요.</em>");else caption("");
