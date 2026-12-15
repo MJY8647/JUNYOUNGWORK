@@ -60,7 +60,7 @@ button,input,select{font:inherit}
 .isnd.on{opacity:.7}
 .iskip:focus-visible,.isnd:focus-visible{outline:2px solid var(--neon);outline-offset:3px}
 /* ===== 첫 화면: 차고지 배경 + 견적 입력 ===== */
-.site{position:relative;z-index:1;min-height:100%;background:linear-gradient(180deg,rgba(255,250,238,.82),rgba(255,250,238,.45) 55%,rgba(255,250,238,.75));display:flex;flex-direction:column}
+.site{position:relative;z-index:1;height:100%;height:100dvh;overflow:hidden;background:linear-gradient(180deg,rgba(255,250,238,.82),rgba(255,250,238,.45) 55%,rgba(255,250,238,.75));display:flex;flex-direction:column}
 .hdr{display:flex;align-items:center;gap:12px;padding:14px clamp(16px,4vw,40px);max-width:1240px;width:100%;margin:0 auto}
 .brand{font:400 30px/1 var(--disp);color:var(--ink);text-decoration:none}
 .brand i{font-style:normal;color:var(--ink);background:var(--neon);padding:0 .08em;border-radius:4px}
@@ -68,44 +68,39 @@ button,input,select{font:inherit}
 .door::before{content:"";width:9px;height:12px;border:2px solid currentColor;border-radius:2px 2px 0 0;border-bottom:0}
 .door:focus-visible,.again:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .again{white-space:nowrap;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ink);background:rgba(255,252,244,.85);color:var(--ink);font:500 13.5px var(--body);cursor:pointer;backdrop-filter:blur(4px)}
-.hero{flex:1;display:grid;align-items:start;max-width:1240px;width:100%;margin:0 auto;padding:clamp(20px,6vh,72px) clamp(16px,4vw,40px) 28px;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:28px}
+.hero{flex:1;min-height:0;display:grid;align-items:center;max-width:1240px;width:100%;margin:0 auto;padding:12px clamp(16px,4vw,40px) clamp(14px,3vh,28px);grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:28px}
 .hero h1{margin:0;font:400 clamp(30px,7vw,76px)/1.02 var(--disp);color:var(--ink);text-shadow:.04em .04em 0 #fff}
 .hero .sub{margin:14px 0 0;font-size:17px;color:#3d372c;max-width:30em;text-shadow:0 0 8px rgba(255,252,244,.9)}
-.q{word-break:keep-all;background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45);border:3px solid var(--ink)}
-.q h2{margin:0 0 12px;font:400 26px/1.1 var(--disp)}
-.q label{display:block;font:700 13px var(--body);margin:10px 0 5px}
-.q input,.q select{width:100%;height:46px;border:2px solid #d8ccb4;border-radius:12px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
-.q input:focus,.q select:focus{outline:0;border-color:var(--ink)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.trust{display:flex;gap:10px;align-items:flex-start;margin:0;cursor:pointer}
-.trust input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#7a8c00}
-.trust b{display:block;font-size:14.5px}.trust span{font-size:13px;color:#5c5546}
-.go{margin-top:14px;width:100%;min-height:52px;border:3px solid var(--ink);border-radius:14px;background:var(--neon);color:var(--ink);font:400 21px var(--disp);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
-.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-.go:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.note{margin:10px 0 0;font-size:13px;color:#5c5546}
-.res{margin-top:12px;padding:14px;border-radius:12px;background:#1d1a14;color:#f7f0e3;font-size:14px;line-height:1.55}
-.res b{color:var(--neon)}.res h3{margin:0 0 6px;font:400 19px var(--disp);color:var(--neon)}.res ul{margin:6px 0 0;padding:0;list-style:none}.res li{margin:2px 0}
-.res .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.res .tags span{border:1.5px solid #6d6655;border-radius:999px;padding:1px 9px;font-size:12.5px}.res .tags .up{border-color:#ff9a7a;color:#ffc2ad}.res .tags .dn{border-color:var(--neon);color:var(--neon)}
-.flow{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;counter-reset:f}
-.flow li{counter-increment:f;font-size:12px;line-height:1.35;background:#efe9db;border-radius:10px;padding:7px 8px;color:#4a4335}.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--neon);font:700 11px var(--mono);margin-right:5px}.flow b{color:var(--ink)}
-.bl label{font-size:12px!important;margin:7px 0 3px!important}.bl input,.bl select{height:40px!important;font-size:14px!important}
-.absent{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fbf9d8;border:2px dashed #b9c400}.absent .trust{margin:0;padding:0;background:none;border:0}
-.hint{display:block;font-size:12px;color:#6a6252;margin-top:4px}.ck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ck label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 11px;border:1.5px solid #d8ccb4;border-radius:999px;background:#fff;font:500 13.5px var(--body);cursor:pointer}
-.ck input{width:16px;height:16px;margin:0;accent-color:#1d1a14}.ck label:has(input:checked){border-color:var(--ink);background:#fbf9d8}
-.absent .more{margin-top:6px}.absent select{height:40px;font-size:14px}
-.pr{background:var(--kraft);color:var(--ink);border-top:3px solid var(--ink)}
-.pr ol{list-style:none;margin:0 auto;padding:22px clamp(16px,4vw,40px);max-width:1240px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.pr li{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:14px}
-.pr li b{display:block;font:400 22px/1.15 var(--disp)}
-.pr li span{display:block;margin-top:6px;font-size:14px;color:#4a4335}
-.pr li small{display:inline-block;margin-top:6px;font:600 12.5px var(--mono);background:var(--neon);padding:2px 8px;border-radius:999px}
-.ft{background:#141310;color:#bdb4a2;font-size:13px}
-.ft div{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
-.ft a{color:#f7f0e3}
-@media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);align-items:start}.pr ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.q{padding:16px 14px}}
-@media (max-width:560px){.hdr{flex-wrap:wrap;row-gap:8px}.brand{font-size:26px}.again{margin-left:auto}.door{order:3;margin-left:0;font-size:12.5px;min-height:36px}}
+/* 견적: 폰파리처럼 한 화면에 질문 하나 · 누르면 다음 · 스크롤 없음 */
+.q{word-break:keep-all;background:var(--paper);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);border:3px solid var(--ink);display:flex;flex-direction:column;gap:12px;max-height:100%;min-height:0}
+.qtop{display:flex;align-items:center;gap:8px}
+.qbk{flex:none;width:36px;height:36px;border-radius:10px;border:2px solid var(--ink);background:#fff;font:700 18px/1 var(--body);color:var(--ink);cursor:pointer}
+.qbk:disabled{opacity:.25;cursor:default}
+.qs{flex:1;display:flex;gap:4px;min-width:0}
+.qs button{flex:1;min-width:0;height:28px;border:0;border-radius:999px;background:#e7e0d0;color:#7a7262;font:700 11.5px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;cursor:default}
+.qs button.done{background:#d9e7a0;color:var(--ink);cursor:pointer}.qs button.now{background:var(--ink);color:var(--neon)}
+.qsay{display:flex;gap:10px;align-items:flex-start}
+.qsay i{flex:none;width:42px;height:42px;border-radius:50%;background:#8cc455;border:2.5px solid var(--ink);display:grid;place-items:center;font:400 15px var(--disp);font-style:normal;color:var(--ink);box-shadow:inset 0 -6px 0 #f7eec8}
+.qsay div{background:#fff;border:2px solid var(--ink);border-radius:4px 14px 14px 14px;padding:9px 12px;min-width:0}
+.qsay small{display:block;font:700 11.5px var(--body);color:#6a8a2a}.qsay b{display:block;font:400 clamp(20px,5.4vw,26px)/1.2 var(--disp)}.qsay span{display:block;font-size:13px;color:#5c5546;margin-top:3px}
+.qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:0;overflow:auto}
+.qopts.one{grid-template-columns:minmax(0,1fr)}
+.opt{min-height:54px;border:2.5px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:700 16px var(--body);cursor:pointer;padding:8px 12px;text-align:left;box-shadow:0 3px 0 var(--ink);display:flex;flex-direction:column;justify-content:center}
+.opt small{font:500 12.5px var(--body);color:#5c5546;margin-top:2px}.opt.hot{background:var(--neon)}.opt.sel{background:#fbf9d8}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}.opt:focus-visible,.qbk:focus-visible,.qs button:focus-visible{outline:3px solid #7a8c00;outline-offset:2px}
+.qin{display:flex;gap:8px}.qin input{flex:1;min-width:0;height:54px;border:2.5px solid var(--ink);border-radius:14px;padding:0 14px;font-size:17px;background:#fff;color:var(--ink)}
+.qin input:focus{outline:3px solid #7a8c00;outline-offset:1px}.qin .opt{flex:none;background:var(--neon);text-align:center;min-width:76px}
+.qerr{margin:0;font-size:13px;color:#b4261a}
+.res{padding:12px 14px;border-radius:12px;background:#1d1a14;color:#f7f0e3;font-size:13.5px;line-height:1.5;overflow:auto;min-height:0}
+.res b{color:var(--neon)}.res p{margin:0 0 6px}.res ul{margin:6px 0;padding:0;list-style:none}.res li{margin:3px 0}
+.res .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.res .tags span{border:1.5px solid #6d6655;border-radius:999px;padding:1px 9px;font-size:12.5px}.res .tags .up{border-color:#ff9a7a;color:#ffc2ad}.res .tags .dn{border-color:var(--neon);color:var(--neon)}
+.note{margin:0;font-size:12px;color:#6a6252}
+@media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:12px}.hero h1{font-size:clamp(26px,7.4vw,48px)}.hero .sub{font-size:14px;margin-top:6px}.q{align-self:end}}
+@media (max-height:700px) and (max-width:1000px){.hero .sub{display:none}}
+@media (max-height:600px) and (max-width:1000px){.hero h1{display:none}}
+@media (max-height:500px){.q{padding:10px 12px;gap:8px}.qopts{grid-template-columns:repeat(3,minmax(0,1fr))}.qopts.one{grid-template-columns:repeat(2,minmax(0,1fr))}.opt{min-height:42px;font-size:14.5px;padding:5px 10px}.qsay i,.note,.qsay span{display:none}.qsay div{padding:6px 10px}.hdr{padding-top:6px;padding-bottom:0}.hero{padding-top:4px;padding-bottom:8px}}
+@media (max-width:420px){.q{padding:12px}.opt{min-height:50px;font-size:15px}}
+@media (max-width:560px){.hdr{flex-wrap:wrap;row-gap:6px;padding-top:10px;padding-bottom:4px}.brand{font-size:26px}.again{margin-left:auto}.door{order:3;margin-left:0;font-size:12.5px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){.logo-ov b.ipop{animation:none}.intro.shk{animation:none}}
 [hidden]{display:none!important}
 </style>
@@ -134,42 +129,13 @@ button,input,select{font:inherit}
       <h1>이사,<br>1mm도 안 틀리게.</h1>
       <p class="sub">제일 싸게 부르고, 그 값 그대로. 이사 날 안 오시면 더 싸져요.</p>
     </div>
-    <form class="q" id="q" novalidate onsubmit="return false">
-      <h2>견적 받기</h2>
-      <ol class="flow" aria-label="견적 순서"><li>이것만 입력하면 <b>예상 범위</b></li><li>짐·건물·부가 서비스는 영상 확인 때 → <b>확정 견적</b></li><li>확정 뒤엔 짐이 안 바뀌면 <b>추가요금 없음</b></li></ol>
-      <label for="kind">이사 종류</label>
-      <select id="kind"><option>포장이사</option><option>반포장이사</option><option>일반이사</option><option>용달이사</option><option>보관이사</option><option>사무실이사</option></select>
-      <div class="row">
-        <div><label for="from">출발 (동)</label><input id="from" autocomplete="off" placeholder="예: 망원동" required></div>
-        <div><label for="to">도착 (동)</label><input id="to" autocomplete="off" placeholder="예: 성수동" required></div>
-      </div>
-      <div class="row">
-        <div><label for="d1">이사 날짜</label><input id="d1" type="date"></div>
-        <div><label for="rooms">집 크기</label><select id="rooms"><option>원룸</option><option>방 2개</option><option>방 3개</option><option>방 4개 이상</option></select></div>
-      </div>
-      <small class="hint" id="dtag"></small>
-      <div class="absent">
-        <label class="trust" for="trust"><input type="checkbox" id="trust" checked><span><b>이사 날 안 갈게요 · 손님 없는 이사</b><span>안 오시는 만큼 깎아 드려요.</span></span></label>
-        <div class="more" id="absentMore">
-          <label for="entry">출입 방법</label>
-          <select id="entry"><option>현관 비밀번호 알려 드릴게요</option><option>관리사무소에 열쇠 맡길게요</option><option>경비실·이웃에게 맡길게요</option><option>그날 잠깐 만나서 열어 드릴게요</option></select>
-          <div class="ck"><label><input type="checkbox" id="plan" checked> 도면에 가구 자리 표시할게요</label><label><input type="checkbox" id="valu" checked> 귀중품은 따로 챙길게요</label><label><input type="checkbox" id="photo" checked disabled> 끝나고 사진 기록 받기 (기본)</label></div>
-        </div>
-      </div>
-      <button type="submit" class="go">예상 범위 보기 →</button>
+    <section class="q" id="q" aria-label="견적 받기">
+      <div class="qtop"><button type="button" class="qbk" id="qbk" aria-label="이전 질문으로">←</button><nav class="qs" id="qs" aria-label="견적 단계"></nav></div>
+      <div class="qsay" aria-live="polite"><i aria-hidden="true">24</i><div><small>두껍이</small><b id="qq"></b><span id="qh"></span></div></div>
+      <div class="qopts" id="qo"></div>
       <p class="note">시연용 화면이에요. 입력해도 실제로 접수되지 않아요.</p>
-      <div class="res" id="res" hidden aria-live="polite"></div>
-    </form>
+    </section>
   </main>
-  <section class="pr" aria-label="1mm24의 약속">
-    <ol>
-      <li><b>제일 싸게 부르고.</b><span>검증된 업체 견적 중 가장 낮은 값을 골라요.</span></li>
-      <li><b>그 값 그대로.</b><span>영상으로 짐을 확인한 확정 견적은, 짐이 바뀌지 않는 한 추가요금이 없어요.</span></li>
-      <li><b>안 오면, 더 싸져요.</b><span>이사 날 자리를 지키지 않아도 돼요. 그만큼 할인돼요.</span><small>손님 없는 이사</small></li>
-      <li><b>오면, 끝나 있어요.</b><span>옮기기 전후 사진으로 남기고, 제자리에 놓아요.</span></li>
-    </ol>
-  </section>
-  <footer class="ft"><div><span>1mm24 · 폰파리와 같은 회사가 만드는 이사 브랜드</span><a href="https://claude.ai/artifact/9B5NHSbdRsNm49s5PeKshU" target="_blank" rel="noopener">폰파리 광장으로 건너가기 ↗</a></div></footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -650,7 +616,7 @@ function reset(){for(const k in once)delete once[k];capK="";flash=0;cap.classLis
 function start(){reset();document.body.classList.add("intro");el.hidden=false;el.classList.remove("out");$("site").hidden=true;running=true;t0=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function finish(){cancelAnimationFrame(raf);raf=0;running=false;
   // 인트로가 끝나면 바로 견적 입력 (마지막 장면 = 밤 차고지가 배경으로 남음)
-  draw(END);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=$("from");if(f&&matchMedia("(min-width:1001px)").matches)f.focus({preventScroll:true});},650);}
+  draw(END);logoOv.classList.remove("on");el.classList.add("out");$("site").hidden=false;document.body.classList.remove("intro");setTimeout(()=>{el.hidden=true;},600);setTimeout(()=>{const f=document.querySelector("#qo button");if(f&&matchMedia("(min-width:1001px)").matches)f.focus({preventScroll:true});},650);}
 $("iskip").onclick=e=>{e.stopPropagation();finish();};
 $("isnd").onclick=e=>{e.stopPropagation();audio();const b=$("isnd");b.classList.add("on");b.textContent="🔊 소리 켜짐";};
 el.addEventListener("pointerdown",()=>audio(),{passive:true});
@@ -661,23 +627,40 @@ if(FREEZE!=null){draw(FREEZE);setInterval(()=>draw(FREEZE),300);}
 else if(!R||REDUCE){draw(END);finish();}
 else start();
 
-// ---------- 견적 입력 (시연) ----------
-const trust=$("trust");
-const today=new Date(),ds=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const a=new Date(today);a.setDate(a.getDate()+14);$("d1").value=ds(a);
-// 날짜 → 주말·월말 표시
-const dtag=()=>{const v=$("d1").value;if(!v)return[];const d=new Date(v+"T00:00"),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),r=[];if(d.getDay()===0||d.getDay()===6)r.push("주말");if(d.getDate()>last-5)r.push("월말");return r;};
-const showD=()=>{const r=dtag();$("dtag").textContent=r.length?`${r.join("·")}이라 값이 조금 오를 수 있어요.`:"평일·월중이라 붐비지 않는 날이에요.";};$("d1").addEventListener("change",showD);showD();
-// 손님 없는 이사: 체크하면 출입 방법 등 펼침
-const syncA=()=>{$("absentMore").hidden=!trust.checked;};trust.addEventListener("change",syncA);syncA();
-$("q").addEventListener("submit",e=>{e.preventDefault();const f=$("from").value.trim(),t=$("to").value.trim(),res=$("res");
-  if(!f||!t){res.hidden=false;res.textContent="출발과 도착 동네를 적어 주세요.";(f?$("to"):$("from")).focus();return;}
-  const up=dtag(),dn=[];if(trust.checked)dn.push("손님 없는 이사 할인");
-  res.hidden=false;res.textContent="";const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
-  res.append(el("h3","견적 요청 내용"),el("p",`${f} → ${t} · ${$("kind").value} · ${$("rooms").value}`));
-  const tg=el("div");tg.className="tags";up.forEach(x=>{const s=el("span","▲ "+x);s.className="up";tg.append(s);});dn.forEach(x=>{const s=el("span","▼ "+x);s.className="dn";tg.append(s);});if(tg.children.length)res.append(tg);
-  const ul=el("ul");["① 허가업체 견적을 모아 예상 범위(최저가~최고가)로 보여 드려요.","② 방 영상을 받으면서 짐(대형 가전·가구·박스), 건물(층수·엘리베이터·사다리차·주차), 부가 서비스(에어컨·청소·정리수납)를 함께 확인하고 확정 견적을 드려요.","③ 확정 뒤엔 짐이 바뀌지 않는 한 추가요금이 없어요. 파손 보험 포함, 이사 뒤 전입신고·인터넷·가스 이전도 안내해 드려요."].forEach(x=>ul.append(el("li",x)));res.append(ul);
-  res.append(el("b","시연 화면이라 실제로 접수되지 않았고, 금액은 계산하지 않아요."));});
+// ---------- 견적 (시연): 한 번에 질문 하나, 누르면 바로 다음 ----------
+{const QA={},qq=$("qq"),qh=$("qh"),qo=$("qo"),qs=$("qs"),qbk=$("qbk");
+const ds=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,later=n=>{const d=new Date();d.setDate(d.getDate()+n);return d;};
+const dlab=d=>`${d.getMonth()+1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
+const dtag=d=>{if(!d)return[];const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),r=[];if(d.getDay()===0||d.getDay()===6)r.push("주말");if(d.getDate()>last-5)r.push("월말");return r;};
+const STEPS=[
+  {k:"kind",tab:"종류",q:"어떤 이사예요?",opts:["포장이사","반포장이사","일반이사","용달이사","보관이사","사무실이사"]},
+  {k:"size",tab:"크기",q:"집 크기는요?",opts:["원룸","방 2개","방 3개","방 4개 이상"]},
+  {k:"from",tab:"출발",q:"어디서 출발해요?",h:"동 이름만 적어 주세요.",input:"예: 망원동"},
+  {k:"to",tab:"도착",q:"어디로 가요?",h:"동 이름만 적어 주세요.",input:"예: 성수동"},
+  {k:"date",tab:"날짜",q:"언제 이사해요?",h:"주말·월말은 값이 조금 오를 수 있어요.",dates:[7,14,30]},
+  {k:"absent",tab:"방식",q:"이사 날, 오실 거예요?",one:1,opts:[["안 갈게요 · 손님 없는 이사","안 오시는 만큼 깎아 드려요",1],["그날 함께 있을게요","같이 확인하면서 옮겨요"]]},
+  {k:"entry",tab:"출입",q:"문은 어떻게 열면 될까요?",h:"가구 놓을 자리는 영상 확인 때 도면에 표시해요.",when:()=>QA.absent===0,opts:["비밀번호 알려 줄게요","관리실에 열쇠 맡길게요","경비실·이웃에 맡길게요","잠깐 만나서 열어 줄게요"]},
+  {k:"done",tab:"완료"}];
+let cur=0;const live=()=>STEPS.filter(s=>!s.when||s.when());
+const mk=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
+function next(){const L=live(),i=L.indexOf(STEPS[cur]);cur=STEPS.indexOf(L[i+1]);render(true);}
+function render(focus){const L=live(),st=STEPS[cur],ix=L.indexOf(st);qbk.disabled=ix===0;
+  qs.textContent="";L.forEach((s,k)=>{const b=mk("button",k<ix?"done":k===ix?"now":"",s.tab);b.type="button";if(k<ix)b.onclick=()=>{cur=STEPS.indexOf(s);render(true);};else b.tabIndex=-1;if(k===ix)b.setAttribute("aria-current","step");qs.append(b);});
+  qq.textContent=st.q||"";qh.textContent=st.h||"";qo.textContent="";qo.className="qopts"+(st.one||st.input?" one":"");
+  if(st.opts)st.opts.forEach((o,k)=>{const [t,sub,hot]=Array.isArray(o)?o:[o];const b=mk("button","opt"+(hot?" hot":"")+(QA[st.k]===k?" sel":""));b.type="button";b.append(t);if(sub)b.append(mk("small","",sub));b.onclick=()=>{QA[st.k]=k;next();};qo.append(b);});
+  if(st.input){const w=mk("div","qin"),inp=mk("input");inp.placeholder=st.input;inp.value=QA[st.k]||"";inp.autocomplete="off";inp.setAttribute("aria-label",st.q);const go=mk("button","opt","다음");go.type="button";const err=mk("p","qerr");
+    const ok=()=>{const v=inp.value.trim();if(!v){err.textContent="동 이름을 적어 주세요.";inp.focus();return;}QA[st.k]=v;next();};go.onclick=ok;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok();}};w.append(inp,go);qo.append(w,err);if(focus)setTimeout(()=>inp.focus({preventScroll:true}),30);return;}
+  if(st.dates){st.dates.forEach(n=>{const d=later(n),b=mk("button","opt"+(QA.date&&ds(QA.date)===ds(d)?" sel":""));b.type="button";b.append(n===7?"다음 주":n===14?"2주 뒤":"한 달 뒤");b.append(mk("small","",dlab(d)+(dtag(d).length?" · "+dtag(d).join("·"):"")));b.onclick=()=>{QA.date=d;next();};qo.append(b);});
+    const b=mk("button","opt");b.type="button";b.append("날짜 직접 고르기");const inp=mk("input");inp.type="date";inp.min=ds(new Date());inp.style.cssText="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none";inp.setAttribute("aria-label","이사 날짜");
+    inp.onchange=()=>{if(inp.value){QA.date=new Date(inp.value+"T00:00");next();}};b.onclick=()=>{try{inp.showPicker();}catch(e){inp.style.cssText="height:46px;border:2px solid #1d1a14;border-radius:12px;padding:0 10px;font-size:16px";inp.focus();}};b.append(inp);qo.append(b);}
+  if(st.k==="done"){qq.textContent="견적 요청을 받았어요";qh.textContent="";const r=mk("div","res"),S=STEPS,ab=QA.absent===0;
+    r.append(mk("p","",`${QA.from} → ${QA.to} · ${S[0].opts[QA.kind]} · ${S[1].opts[QA.size]} · ${dlab(QA.date)}`));
+    const tg=mk("div","tags");dtag(QA.date).forEach(x=>tg.append(mk("span","up","▲ "+x)));if(ab)tg.append(mk("span","dn","▼ 손님 없는 이사 할인"));if(tg.children.length)r.append(tg);
+    const ul=mk("ul");["① 허가업체 견적을 모아 예상 범위(최저가~최고가)로 보여 드려요.","② 방 영상으로 짐·건물·부가 서비스를 확인하면 확정 견적이 나와요.","③ 확정 뒤엔 짐이 바뀌지 않는 한 추가요금이 없어요."+(ab?" 끝나면 사진으로 보여 드려요.":"")].forEach(x=>ul.append(mk("li","",x)));r.append(ul,mk("b","","시연 화면이라 접수되지 않았고, 금액은 계산하지 않아요."));
+    const again=mk("button","opt","처음부터 다시");again.type="button";again.onclick=()=>{for(const k in QA)delete QA[k];cur=0;render(true);};qo.className="qopts one";qo.append(r,again);}
+  if(focus&&!st.input){const f=qo.querySelector("button");f&&f.focus({preventScroll:true});}}
+qbk.onclick=()=>{const L=live(),i=L.indexOf(STEPS[cur]);if(i>0){cur=STEPS.indexOf(L[i-1]);render(true);}};
+render(false);}
 }
 </script>
 </body>
