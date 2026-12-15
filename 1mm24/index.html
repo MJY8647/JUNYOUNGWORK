@@ -395,11 +395,29 @@ function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8
     const [t,c]=SIGN[(seed*7+1)%SIGN.length];x.fillStyle=c;x.fillRect(6,y+2,W-12,20);x.fillStyle="#ffffff";x.font=KF(900,16,"'Noto Sans KR'");x.textAlign="center";x.textBaseline="middle";x.fillText(t,W/2,y+12);});
   const shop=(cx,cz,w,fl,d,seed,ry)=>{const base=["#e9dcc6","#d8d2c8","#c98f72","#e7e2d6","#bfb6a8"][seed%5],h=fl*1.6,g=new T.Group();g.position.set(cx,0,cz);g.rotation.y=ry||0;G.add(g);
     const m=new T.Mesh(BOX,B6(shopFront(fl,base,seed),base,"#b9b2a6"));m.scale.set(w,h,d);m.position.y=h/2;g.add(m);box(g,w+.2,.3,d+.2,"#a8a196",0,h+.15,0);ink(g,.05);return g;};
+  const TREES=[];
+  // 놀이터: 주황 바닥 · 미끄럼틀 · 그네 · 모래밭
+  const playground=(x,z,small)=>{const g=new T.Group();g.position.set(x,0,z);G.add(g);const w=small?4.5:7;
+    const mt=new T.Mesh(new T.PlaneGeometry(w,4.2),mat("#f08a5d"));mt.rotation.x=-Math.PI/2;mt.position.y=.05;g.add(mt);
+    box(g,1.0,1.6,1.0,"#4f7aa8",-w/2+1.1,.8,-.6);box(g,1.2,.12,.2,"#2b2d31",-w/2+1.1,1.68,-.6);const sl=box(g,.7,.1,2.0,"#e0a43a",-w/2+1.1,.85,.75);sl.rotation.x=.72;
+    const sx=small?w/2-1.1:.6;for(const d of[-1,1])box(g,.12,1.8,.12,"#d0302a",sx+d*.9,.9,-.6);box(g,2.0,.12,.12,"#d0302a",sx,1.8,-.6);for(const d of[-.4,.4]){box(g,.03,1.1,.03,"#2b2d31",sx+d,1.25,-.6);box(g,.45,.08,.3,"#e8d36a",sx+d,.7,-.6);}
+    if(!small){const sb=new T.Mesh(new T.CircleGeometry(.9,16),mat("#f2dfb0"));sb.rotation.x=-Math.PI/2;sb.position.set(w/2-1.3,.07,.8);g.add(sb);sph(g,.3,"#6cbf45",w/2-1.3,.2,.8);}};
+  // 주차장: 회색 바닥 · 흰 주차선 · 작은 차
+  const parking=(x,z)=>{const g=new T.Group();g.position.set(x,0,z);G.add(g);const pk=new T.Mesh(new T.PlaneGeometry(7,4.2),mat("#9aa0a6"));pk.rotation.x=-Math.PI/2;pk.position.y=.05;g.add(pk);
+    for(let k=0;k<5;k++){const l=new T.Mesh(new T.PlaneGeometry(.08,1.8),mat("#ffffff"));l.rotation.x=-Math.PI/2;l.position.set(-3+k*1.5,.06,-1);g.add(l);}
+    [0,1,3].forEach((k,c)=>{const cx=-2.25+k*1.5,cc=["#ffffff","#3a3d42","#4f7aa8","#d0302a"][(c+Math.floor(x))&3];box(g,1.0,.45,1.6,cc,cx,.32,-1);box(g,.85,.35,.8,"#bcd7e4",cx,.72,-1.05);});};
   // 배치: 앞쪽(카메라 쪽)은 낮은 상가 거리, 뒤쪽과 양옆은 아파트 단지
   let no=101,sd=1;
   for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){const bx=i*22+11,bz=j*22+11;
     if(j>=0&&i>=-2&&i<=1){for(const [ox,oz] of[[-5,5],[5,5],[-5,-4],[5,-4]]){const x=bx+ox,z=bz+oz;if(Math.hypot(x-16,z+6)<9)continue;shop(x,z,8,3+Math.floor(rnd()*3),6,sd++);}}
-    else{const near=Math.hypot(bx,bz)<24;for(const oz of[-5,5]){const x=bx,z=bz+oz;if(Math.hypot(x-16,z+6)<12)continue;apt(x,z,17,Math.floor((near?12:15)+rnd()*(near?4:7)),4.5,no++);}}}
+    else{const near=Math.hypot(bx,bz)<24,z0=bz-5;if(Math.hypot(bx-16,z0+6)>=12)apt(bx,z0,16,Math.floor((near?12:15)+rnd()*(near?4:7)),4.5,no++);
+      // 단지 앞마당: 잔디 · 나무 줄 · 놀이터 또는 주차장
+      const lawn=new T.Mesh(new T.PlaneGeometry(18,11),mat("#9fd17f"));lawn.rotation.x=-Math.PI/2;lawn.position.set(bx,.03,bz+3.5);G.add(lawn);
+      for(let k=0;k<6;k++)TREES.push([bx-8+k*3.2,bz-.6+(k%2)*.4]);for(const tz of[4,8])TREES.push([bx-8.3,bz+tz],[bx+8.3,bz+tz]);
+      if((i+j)%2===0)playground(bx-3,bz+5.2);else{playground(bx-4.2,bz+5.2,true);parking(bx+3.6,bz+5.2);}}}
+  // 나무 (한꺼번에 그림)
+  {const n=TREES.length,tr=new T.InstancedMesh(new T.CylinderGeometry(.18,.24,1.6,6),mat("#8a5a32"),n),cn=new T.InstancedMesh(new T.SphereGeometry(1.1,10,8),mat("#ffffff"),n),M4=new T.Matrix4(),col=new T.Color();
+    TREES.forEach(([x,z],k)=>{const sc=.85+rnd()*.45;M4.makeScale(sc,sc,sc).setPosition(x,.8*sc,z);tr.setMatrixAt(k,M4);M4.makeScale(sc,sc*1.1,sc).setPosition(x,2.1*sc,z);cn.setMatrixAt(k,M4);cn.setColorAt(k,col.set(["#5aa53a","#6cbf45","#7fcf52","#4f9a3a"][k%4]));});G.add(tr,cn);}
   // 새 집: 우리 아파트 101동의 불 켜진 창 하나로 날아 들어감
   const home=new T.Group();home.position.set(16,0,-6);G.add(home);const hh=20*.95+1.1;
   const hm=new T.Mesh(BOX,B6(aptFront(20,"#dcff1e"),aptSide(20,"#7a9a00",1),"#dcd6cb"));hm.scale.set(14,hh,5);hm.position.y=hh/2;home.add(hm);box(home,14.3,.35,5.3,"#cfc8bc",0,hh+.17,0);
