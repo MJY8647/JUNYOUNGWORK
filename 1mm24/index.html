@@ -66,7 +66,7 @@ button,input,select{font:inherit}
 .door::before{content:"";width:9px;height:12px;border:2px solid currentColor;border-radius:2px 2px 0 0;border-bottom:0}
 .door:focus-visible,.again:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .again{white-space:nowrap;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ink);background:rgba(255,252,244,.85);color:var(--ink);font:500 13.5px var(--body);cursor:pointer;backdrop-filter:blur(4px)}
-.hero{flex:1;display:grid;align-items:end;max-width:1240px;width:100%;margin:0 auto;padding:clamp(24px,10vh,120px) clamp(16px,4vw,40px) 28px;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:28px}
+.hero{flex:1;display:grid;align-items:start;max-width:1240px;width:100%;margin:0 auto;padding:clamp(20px,6vh,72px) clamp(16px,4vw,40px) 28px;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:28px}
 .hero h1{margin:0;font:400 clamp(30px,7vw,76px)/1.02 var(--disp);color:var(--ink);text-shadow:.04em .04em 0 #fff}
 .hero .sub{margin:14px 0 0;font-size:17px;color:#3d372c;max-width:30em;text-shadow:0 0 8px rgba(255,252,244,.9)}
 .q{word-break:keep-all;background:var(--paper);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45);border:3px solid var(--ink)}
@@ -87,20 +87,11 @@ button,input,select{font:inherit}
 .res .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.res .tags span{border:1.5px solid #6d6655;border-radius:999px;padding:1px 9px;font-size:12.5px}.res .tags .up{border-color:#ff9a7a;color:#ffc2ad}.res .tags .dn{border-color:var(--neon);color:var(--neon)}
 .flow{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;counter-reset:f}
 .flow li{counter-increment:f;font-size:12px;line-height:1.35;background:#efe9db;border-radius:10px;padding:7px 8px;color:#4a4335}.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--neon);font:700 11px var(--mono);margin-right:5px}.flow b{color:var(--ink)}
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 4px;padding:4px;border-radius:12px;background:#e7e0d0}
-.tab{min-height:40px;border:0;border-radius:9px;background:transparent;font:700 14px var(--body);color:#5c5546;cursor:pointer;position:relative}
-.tab[aria-selected=true]{background:var(--ink);color:var(--neon)}.tab.done::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:#7a8c00}
-.tab:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.pane{padding:2px 2px 6px}
-.pane h3{margin:12px 0 0;font:800 13.5px var(--body);color:var(--ink);border-bottom:1.5px solid #d8ccb4;padding-bottom:4px}
 .pane small,.hint{display:block;font-size:12px;color:#6a6252;margin-top:4px}
-.ck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ck label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 11px;border:1.5px solid #d8ccb4;border-radius:999px;background:#fff;font:500 13.5px var(--body);cursor:pointer}
-.ck input{width:16px;height:16px;margin:0;accent-color:#1d1a14}.ck label:has(input:checked){border-color:var(--ink);background:#fbf9d8}
-.q .row label{margin-top:8px}.bl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.bl fieldset{border:1.5px solid #d8ccb4;border-radius:12px;margin:8px 0 0;padding:4px 10px 10px;min-width:0}.bl legend{font:800 13px var(--body);padding:0 4px}
 .bl label{font-size:12px!important;margin:7px 0 3px!important}.bl input,.bl select{height:40px!important;font-size:14px!important}
-.info{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.info li{font-size:13px;padding:8px 10px;border-radius:10px;background:#fff;border:1.5px solid #d8ccb4}.info b{display:block;font-size:13.5px}
-.next{margin-top:10px;border:0;background:none;font:700 13.5px var(--body);color:var(--ink);text-decoration:underline;cursor:pointer;padding:4px 0}
 .absent{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fbf9d8;border:2px dashed #b9c400}.absent .trust{margin:0;padding:0;background:none;border:0}
+.hint{display:block;font-size:12px;color:#6a6252;margin-top:4px}.ck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ck label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 11px;border:1.5px solid #d8ccb4;border-radius:999px;background:#fff;font:500 13.5px var(--body);cursor:pointer}
+.ck input{width:16px;height:16px;margin:0;accent-color:#1d1a14}.ck label:has(input:checked){border-color:var(--ink);background:#fbf9d8}
 .absent .more{margin-top:6px}.absent select{height:40px;font-size:14px}
 .pr{background:var(--kraft);color:var(--ink);border-top:3px solid var(--ink)}
 .pr ol{list-style:none;margin:0 auto;padding:22px clamp(16px,4vw,40px);max-width:1240px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -112,7 +103,7 @@ button,input,select{font:inherit}
 .ft div{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .ft a{color:#f7f0e3}
 @media (max-width:1000px){.hero{grid-template-columns:minmax(0,1fr);align-items:start}.pr ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.tab{font-size:13px}.q{padding:16px 14px}}
+@media (max-width:420px){.pr ol{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.q{padding:16px 14px}}
 @media (max-width:560px){.hdr{flex-wrap:wrap;row-gap:8px}.brand{font-size:26px}.again{margin-left:auto}.door{order:3;margin-left:0;font-size:12.5px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){.logo-ov b.ipop{animation:none}.intro.shk{animation:none}}
 [hidden]{display:none!important}
@@ -144,81 +135,18 @@ button,input,select{font:inherit}
     </div>
     <form class="q" id="q" novalidate onsubmit="return false">
       <h2>견적 받기</h2>
-      <ol class="flow" aria-label="견적 순서"><li>입력하면 <b>예상 범위</b></li><li>영상으로 짐 확인 → <b>확정 견적</b></li><li>확정 뒤엔 짐이 안 바뀌면 <b>추가요금 없음</b></li></ol>
-      <div class="tabs" role="tablist" aria-label="견적 항목">
-        <button type="button" class="tab" role="tab" id="tb0" aria-controls="pn0" aria-selected="true">기본</button>
-        <button type="button" class="tab" role="tab" id="tb1" aria-controls="pn1" aria-selected="false" tabindex="-1">짐</button>
-        <button type="button" class="tab" role="tab" id="tb2" aria-controls="pn2" aria-selected="false" tabindex="-1">건물</button>
-        <button type="button" class="tab" role="tab" id="tb3" aria-controls="pn3" aria-selected="false" tabindex="-1">부가</button>
-        <button type="button" class="tab" role="tab" id="tb4" aria-controls="pn4" aria-selected="false" tabindex="-1">안심</button>
+      <ol class="flow" aria-label="견적 순서"><li>이것만 입력하면 <b>예상 범위</b></li><li>짐·건물·부가 서비스는 영상 확인 때 → <b>확정 견적</b></li><li>확정 뒤엔 짐이 안 바뀌면 <b>추가요금 없음</b></li></ol>
+      <label for="kind">이사 종류</label>
+      <select id="kind"><option>포장이사</option><option>반포장이사</option><option>일반이사</option><option>용달이사</option><option>보관이사</option><option>사무실이사</option></select>
+      <div class="row">
+        <div><label for="from">출발 (동)</label><input id="from" autocomplete="off" placeholder="예: 망원동" required></div>
+        <div><label for="to">도착 (동)</label><input id="to" autocomplete="off" placeholder="예: 성수동" required></div>
       </div>
-      <div class="pane" role="tabpanel" id="pn0" aria-labelledby="tb0">
-        <label for="kind">이사 종류</label>
-        <select id="kind"><option>포장이사</option><option>반포장이사</option><option>일반이사</option><option>용달이사</option><option>보관이사</option><option>사무실이사</option></select>
-        <div class="row">
-          <div><label for="d1">이사 날짜</label><input id="d1" type="date"></div>
-          <div><label for="slot">시간대</label><select id="slot"><option>상관없음</option><option>오전</option><option>오후</option></select></div>
-        </div>
-        <div class="ck"><label><input type="checkbox" id="sonless"> 손없는날로 할래요</label></div>
-        <small id="dtag">주말·월말이면 값이 올라갈 수 있어요. 날짜를 고르면 알려 드려요.</small>
-        <div class="row">
-          <div><label for="from">출발 주소 (동)</label><input id="from" autocomplete="off" placeholder="예: 망원동" required></div>
-          <div><label for="to">도착 주소 (동)</label><input id="to" autocomplete="off" placeholder="예: 성수동" required></div>
-        </div>
-        <label for="dist">거리</label>
-        <select id="dist"><option>같은 구 (10km 안)</option><option>같은 시 (10~30km)</option><option>시외 (30~100km)</option><option>장거리 (100km 넘게)</option></select>
-        <div class="row">
-          <div><label for="py">평수</label><input id="py" type="number" inputmode="numeric" min="1" max="200" placeholder="예: 18"></div>
-          <div><label for="rooms">방 개수</label><select id="rooms"><option>원룸</option><option>방 2개</option><option>방 3개</option><option>방 4개 이상</option></select></div>
-        </div>
-        <button type="button" class="next" data-go="1">짐 입력하기 →</button>
+      <div class="row">
+        <div><label for="d1">이사 날짜</label><input id="d1" type="date"></div>
+        <div><label for="rooms">집 크기</label><select id="rooms"><option>원룸</option><option>방 2개</option><option>방 3개</option><option>방 4개 이상</option></select></div>
       </div>
-      <div class="pane" role="tabpanel" id="pn1" aria-labelledby="tb1" hidden>
-        <h3>짐 확인 방법</h3>
-        <div class="ck"><label><input type="radio" name="how" value="영상" checked> 방 영상 보내기</label><label><input type="radio" name="how" value="체크리스트"> 체크리스트로 입력</label></div>
-        <small>예상 범위는 지금 입력으로, 확정 견적은 영상으로 짐을 본 뒤에 나와요.</small>
-        <h3>대형 가전·가구</h3>
-        <div class="ck" id="big"><label><input type="checkbox" value="냉장고"> 냉장고</label><label><input type="checkbox" value="세탁기"> 세탁기</label><label><input type="checkbox" value="장롱"> 장롱</label><label><input type="checkbox" value="침대 분해·조립"> 침대 분해·조립</label><label><input type="checkbox" value="피아노"> 피아노</label></div>
-        <div class="row">
-          <div><label for="boxes">박스 수</label><select id="boxes"><option>잘 모르겠어요</option><option>10개 안</option><option>10~30개</option><option>30~50개</option><option>50개 넘게</option></select></div>
-          <div><label for="junk">버릴 짐</label><select id="junk"><option>없어요</option><option>조금 (1톤 안)</option><option>많아요 (1톤 넘게)</option></select></div>
-        </div>
-        <button type="button" class="next" data-go="2">건물 입력하기 →</button>
-      </div>
-      <div class="pane" role="tabpanel" id="pn2" aria-labelledby="tb2" hidden>
-        <div class="bl">
-          <fieldset><legend>출발</legend>
-            <label for="f_fl">층수</label><input id="f_fl" type="number" inputmode="numeric" min="-3" max="80" placeholder="예: 3">
-            <label for="f_ev">엘리베이터</label><select id="f_ev"><option>있음</option><option>있음 · 예약 필요</option><option>없음</option></select>
-            <label for="f_fee">관리사무소 사용료</label><select id="f_fee"><option>모름</option><option>없음</option><option>있음</option></select>
-            <label for="f_lad">사다리차</label><select id="f_lad"><option>필요 없음</option><option>필요 · 설치 가능</option><option>필요 · 설치 어려움</option><option>모름</option></select>
-            <label for="f_pk">주차·진입로</label><select id="f_pk"><option>앞에 주차 가능</option><option>떨어져 주차</option><option>골목 좁음</option></select>
-            <label for="f_st">계단·동선</label><select id="f_st"><option>보통</option><option>계단 좁음</option><option>꺾인 동선 · 긴 복도</option></select>
-          </fieldset>
-          <fieldset><legend>도착</legend>
-            <label for="t_fl">층수</label><input id="t_fl" type="number" inputmode="numeric" min="-3" max="80" placeholder="예: 12">
-            <label for="t_ev">엘리베이터</label><select id="t_ev"><option>있음</option><option>있음 · 예약 필요</option><option>없음</option></select>
-            <label for="t_fee">관리사무소 사용료</label><select id="t_fee"><option>모름</option><option>없음</option><option>있음</option></select>
-            <label for="t_lad">사다리차</label><select id="t_lad"><option>필요 없음</option><option>필요 · 설치 가능</option><option>필요 · 설치 어려움</option><option>모름</option></select>
-            <label for="t_pk">주차·진입로</label><select id="t_pk"><option>앞에 주차 가능</option><option>떨어져 주차</option><option>골목 좁음</option></select>
-            <label for="t_st">계단·동선</label><select id="t_st"><option>보통</option><option>계단 좁음</option><option>꺾인 동선 · 긴 복도</option></select>
-          </fieldset>
-        </div>
-        <button type="button" class="next" data-go="3">부가 서비스 →</button>
-      </div>
-      <div class="pane" role="tabpanel" id="pn3" aria-labelledby="tb3" hidden>
-        <div class="ck" id="extra"><label><input type="checkbox" value="에어컨 이전 설치"> 에어컨 이전 설치</label><label><input type="checkbox" value="벽걸이 TV"> 벽걸이 TV</label><label><input type="checkbox" value="이사청소"> 이사청소</label><label><input type="checkbox" value="입주청소"> 입주청소</label><label><input type="checkbox" value="정리수납"> 정리수납</label><label><input type="checkbox" value="폐기물 처리"> 폐기물 처리</label><label><input type="checkbox" value="보관이사"> 보관이사</label><label><input type="checkbox" value="반려동물"> 반려동물</label><label><input type="checkbox" value="식물"> 식물</label></div>
-        <button type="button" class="next" data-go="4">안심 · 이사 뒤 →</button>
-      </div>
-      <div class="pane" role="tabpanel" id="pn4" aria-labelledby="tb4" hidden>
-        <ul class="info">
-          <li><b>파손 보험</b>옮기다 생긴 파손은 보험으로 보상해요.</li>
-          <li><b>허가업체만</b>화물자동차 운송주선 허가를 받은 업체만 연결하고, 업체마다 허가 표시를 보여 드려요.</li>
-          <li><b>추가요금 기준 미리 안내</b>확정 견적 때 어떤 경우에 값이 달라지는지 먼저 알려 드려요. 확정 뒤엔 짐이 바뀌지 않는 한 추가요금이 없어요.</li>
-        </ul>
-        <h3>이사 뒤</h3>
-        <div class="ck"><label><input type="checkbox" id="after" checked> 전입신고 · 인터넷 · TV · 가스 이전 안내 받기</label></div>
-      </div>
+      <small class="hint" id="dtag"></small>
       <div class="absent">
         <label class="trust" for="trust"><input type="checkbox" id="trust" checked><span><b>이사 날 안 갈게요 · 손님 없는 이사</b><span>안 오시는 만큼 깎아 드려요.</span></span></label>
         <div class="more" id="absentMore">
@@ -247,6 +175,7 @@ button,input,select{font:inherit}
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="chars/toad.js"></script>
 <script>
 if(!window.THREE){document.getElementById("intro").hidden=true;document.getElementById("site").hidden=false;document.body.classList.remove("intro");}
 else{
@@ -348,43 +277,48 @@ function flyThing(p,kind,s){const g=new T.Group();p.add(g);const b=new T.Group()
   g.userData={body:b,size:[w*s,h*s,d*s],W,flap(a,k){for(const [hh,sd] of W){hh.rotation.z=sd*a;hh.scale.setScalar(k==null?1:k);hh.visible=k!==0;}}};return g;}
 
 // 두껍이: '두껍아 두껍아 헌 집 줄게 새 집 다오'에서 온 1mm24 일꾼. 초록 피부 + 형광 작업 조끼 + 상자 갈색 허리띠 + 줄자 (파란 두꺼비와 다르게)
-function makeToad(){const g=new T.Group(),SK="#7fb24a",SK2="#6a9a3c",BL="#f3e7b8";
-  const sp=(p,r,c,x,y,z,sx,sy,sz)=>{const m=new T.Mesh(new T.SphereGeometry(r,24,16),mat(c));m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);p.add(m);return m;};
-  const bod=new T.Group();g.add(bod);
-  // 발 (넓적한 물갈퀴 발)
-  for(const sd of[-1,1]){sp(g,.16,SK,sd*.2,.05,.1,1.2,.42,1.5);}
-  // 몸통 · 배
-  sp(bod,.4,SK,0,.42,0,1.08,.95,.95);sp(bod,.3,BL,0,.4,.17,1.05,1,.62);
-  // 작업 조끼 (앞이 트인 형광 노랑 + 반사띠)
-  const vm=new T.MeshToonMaterial({color:C.neon,gradientMap:GRAD,side:T.DoubleSide});
-  const vest=new T.Mesh(new T.CylinderGeometry(.42,.46,.34,28,1,true,Math.PI*.62,Math.PI*1.76),vm);vest.position.set(0,.47,0);bod.add(vest);
-  const vs=new T.Mesh(new T.CylinderGeometry(.465,.47,.05,28,1,true,Math.PI*.62,Math.PI*1.76),new T.MeshToonMaterial({color:"#c9ccd1",gradientMap:GRAD,side:T.DoubleSide}));vs.position.set(0,.43,0);bod.add(vs);vs.userData.noink=1;
-  // 가슴 '24' 명찰
+// 두껍이: 부드럽게 빚은 3D 모델(chars/toad.js) + 관절 뼈대(엉덩이·허리·목·어깨·팔꿈치·고관절·발목)
+const TOADG={};
+function toadGeo(k,mir){const key=k+(mir?"m":"");if(TOADG[key])return TOADG[key];const d=window.TOAD_MODEL[k],u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+  const P=new Int16Array(u8(d.p).buffer),N=new Int8Array(u8(d.n).buffer),Ci=u8(d.c),I=d.big?new Uint32Array(u8(d.i).buffer):new Uint16Array(u8(d.i).buffer);
+  const PAL=["#8cc455","#6fa83f","#f7eec8","#f59a8c","#4a2a1c",C.neon,"#d9dde2",C.kraft2,"#a8d672","#bfe000"].map(c=>new T.Color(c).convertSRGBToLinear());
+  const pos=new Float32Array(P.length),nor=new Float32Array(N.length),col=new Float32Array(P.length);
+  for(let v=0;v<P.length/3;v++){const sx=mir?-1:1;pos[v*3]=P[v*3]/16000*sx;pos[v*3+1]=P[v*3+1]/16000;pos[v*3+2]=P[v*3+2]/16000;nor[v*3]=N[v*3]/127*sx;nor[v*3+1]=N[v*3+1]/127;nor[v*3+2]=N[v*3+2]/127;const c=PAL[Ci[v]];col[v*3]=c.r;col[v*3+1]=c.g;col[v*3+2]=c.b;}
+  // 색 경계 계단 현상 완화: 이웃 정점끼리 색을 두 번 섞음
+  for(let it=0;it<2;it++){const acc=new Float32Array(col.length),cnt=new Float32Array(col.length/3);for(let q=0;q<I.length;q+=3)for(let a=0;a<3;a++)for(let b=0;b<3;b++){const va=I[q+a],vb=I[q+b];acc[va*3]+=col[vb*3];acc[va*3+1]+=col[vb*3+1];acc[va*3+2]+=col[vb*3+2];cnt[va]++;}for(let v=0;v<cnt.length;v++)if(cnt[v])for(let c=0;c<3;c++)col[v*3+c]=acc[v*3+c]/cnt[v];}
+  const idx=I.slice();if(mir)for(let q=0;q<idx.length;q+=3){const t=idx[q+1];idx[q+1]=idx[q+2];idx[q+2]=t;}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("color",new T.BufferAttribute(col,3));g.setIndex(new T.BufferAttribute(idx,1));
+  // 외곽선: 법선 방향으로 살짝 부풀린 뒤집힌 껍질
+  const o=g.clone(),op=o.attributes.position.array;for(let q=0;q<op.length;q++)op[q]+=nor[q]*.011;o.deleteAttribute("color");
+  return TOADG[key]={g,o};}
+const TOADM=new T.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});
+function makeToad(){const g=new T.Group();if(!window.TOAD_MODEL){g.userData.anim=()=>{};return g;}
+  const part=(p,k,mir,x,y,z)=>{const {g:ge,o}=toadGeo(k,mir),m=new T.Mesh(ge,TOADM);m.position.set(x||0,y||0,z||0);m.userData.noink=1;const e=new T.Mesh(o,OLM);e.userData.ink=1;m.add(e);p.add(m);return m;};
+  const J=(p,x,y,z)=>{const j=new T.Group();j.position.set(x,y,z);p.add(j);return j;};
+  const hips=J(g,0,.3,0),spine=J(hips,0,0,0);part(spine,"body");part(spine,"vest");part(spine,"belt");
+  const neck=J(spine,0,.5,0);part(neck,"head");
+  // 웃는 입: 얼굴 표면을 따라가는 매끈한 선
+  const mc=new T.CatmullRomCurve3(window.TOAD_MODEL.mouth.map(([x,y,z])=>new T.Vector3(x,y,z))),mo=new T.Mesh(new T.TubeGeometry(mc,32,.011,8,false),new T.MeshBasicMaterial({color:"#3a2014"}));mo.userData.noink=1;neck.add(mo);
+  // 눈: 흰자 + 눈동자 + 반짝이 (깜빡일 때 흰자째 감김)
+  const eyes=[],pups=[];for(const sd of[-1,1]){const e=J(neck,sd*.22,.35,.19);const w=new T.Mesh(new T.SphereGeometry(.13,28,20),mat("#ffffff",{map:null}));w.userData.noink=1;e.add(w);
+    const pu=J(e,0,.012,.106);const pm=new T.Mesh(new T.SphereGeometry(.06,20,14),mat("#1d1a14",{map:null}));pm.scale.z=.55;pm.userData.noink=1;pu.add(pm);const hl=new T.Mesh(new T.SphereGeometry(.021,10,8),new T.MeshBasicMaterial({color:"#ffffff"}));hl.position.set(.022,.026,.03);pu.add(hl);eyes.push(e);pups.push(pu);}
+  // 가슴 '24' 명찰 · 허리 줄자
   const bt=bTex(96,64,x=>{x.fillStyle="#1d1a14";rr(x,2,2,92,60,12);x.fill();x.fillStyle=C.neon;x.font=KF(400,44,"'Black Han Sans'");x.textAlign="center";x.textBaseline="middle";x.fillText("24",48,36);});
-  const badge=bPlane(bod,.13,.087,bt,.24,.55,.36);badge.rotation.y=.62;
-  // 상자 갈색 허리띠 + 줄자
-  const belt=cyl(bod,.445,.445,.07,28,C.kraft2,0,.28,0);
-  const tm=new T.Group();tm.position.set(-.4,.28,.14);tm.rotation.y=-.9;bod.add(tm);const tmc=cyl(tm,.1,.1,.07,20,"#1d1a14",0,0,0);tmc.rotation.x=Math.PI/2;
-  const tmf=cyl(tm,.06,.06,.075,20,C.neon,0,0,0);tmf.rotation.x=Math.PI/2;box(tm,.12,.025,.008,"#f2c94c",.05,-.1,.04).userData.noink=1;
-  // 머리: 넓고 납작, 웃는 입, 볼 홍조, 머리 위로 솟은 큰 눈
-  const hd=new T.Group();hd.position.set(0,.86,0);bod.add(hd);
-  sp(hd,.4,SK,0,0,0,1.25,.78,1);
-  for(const [x,y,z] of[[-.22,.2,-.12],[.26,.18,-.08],[.05,.26,-.2],[-.34,.05,.05],[.36,0,.02]])sp(hd,.035,SK2,x,y,z);
-  const smile=new T.Mesh(new T.TorusGeometry(.2,.018,8,24,Math.PI*.8),mat("#3a2418"));smile.position.set(0,-.06,.37);smile.rotation.z=Math.PI*1.1;smile.scale.set(1.1,.7,1);hd.add(smile);smile.userData.noink=1;
-  for(const sd of[-1,1]){const c=sp(hd,.06,"#f39a8a",sd*.32,-.06,.3,1,.6,.4);c.userData.noink=1;}
-  const eyes=[];for(const sd of[-1,1]){const e=new T.Group();e.position.set(sd*.2,.22,.12);hd.add(e);sp(e,.13,SK,0,0,-.02);sp(e,.11,"#ffffff",0,.02,.04);
-    const pu=new T.Group();pu.position.set(0,.02,.14);e.add(pu);sp(pu,.06,"#1d1a14",0,0,0,1,1,.6);const hl=sp(pu,.02,"#ffffff",.022,.025,.03);hl.userData.noink=1;eyes.push(pu);}
-  // 팔 (어깨 축에서 회전), 손은 동그란 네 손가락
-  const arms=[];for(const sd of[-1,1]){const a=new T.Group();a.position.set(sd*.4,.55,.02);bod.add(a);const u=cyl(a,.07,.06,.3,12,SK,0,-.15,0);
-    const h=new T.Group();h.position.set(0,-.32,0);a.add(h);sp(h,.085,SK,0,0,0);for(let k=0;k<3;k++)sp(h,.035,SK,(k-1)*.045,-.07,.03);a.rotation.z=sd*.35;arms.push(a);}
-  ink(g,.014);
-  g.userData={bod,hd,eyes,arms,anim(t,mode){const b=Math.abs(Math.sin(t*5)),sq=1-.04*b;bod.scale.set(1+(1-sq)*.6,sq,1+(1-sq)*.6);bod.position.y=b*.03;
-    const blink=(t%2.6)<.12?.15:1;eyes.forEach(e=>e.scale.y=blink);hd.rotation.z=Math.sin(t*2)*.05;
-    const [L,R]=arms;L.rotation.set(0,0,-.35);R.rotation.set(0,0,.35);hd.rotation.x=0;
-    if(mode==="look"){hd.rotation.x=-.35;eyes.forEach(e=>e.position.y=.06);}else eyes.forEach(e=>e.position.y=.02);
-    if(mode==="wave"){R.rotation.set(0,0,2.5+Math.sin(t*14)*.35);}
-    if(mode==="ok"){R.rotation.set(-.4,0,2.2);L.rotation.set(-.4,0,-2.2);bod.position.y=Math.abs(Math.sin(t*9))*.08;}
-    if(mode==="tape"){L.rotation.set(-1.1,0,-.5);}}};
+  const badge=bPlane(spine,.17,.113,bt,.25,.22,.368);badge.rotation.set(-.1,.62,0);
+  const tm=J(spine,-.43,-.03,.1);tm.rotation.y=-1.25;const tmc=cyl(tm,.095,.095,.07,22,"#1d1a14",0,0,0);tmc.rotation.x=Math.PI/2;const tmf=cyl(tm,.058,.058,.075,22,C.neon,0,0,0);tmf.rotation.x=Math.PI/2;box(tm,.12,.025,.008,"#f2c94c",.05,-.095,.04).userData.noink=1;ink(tm,.01);
+  // 팔 · 다리
+  const sh=[],el=[],hp=[],an=[];for(const sd of[-1,1]){const mir=sd<0;const s=J(spine,sd*.41,.33,.02);part(s,"upper",mir);const e=J(s,0,-.17,0);part(e,"lower",mir);sh.push(s);el.push(e);
+    const h=J(hips,sd*.19,-.06,0);part(h,"thigh",mir);const a=J(h,0,-.17,.04);part(a,"foot",mir);a.rotation.y=sd*.25;hp.push(h);an.push(a);}
+  g.userData={anim(t,mode){const br=Math.sin(t*4.5);spine.scale.set(1+br*.012,1-br*.012,1+br*.012);hips.position.y=.3;hips.rotation.set(0,0,0);spine.rotation.set(0,0,Math.sin(t*2)*.03);
+    neck.rotation.set(0,0,Math.sin(t*2.1+1)*.05);const bl=(t%2.7)<.11?.12:1;eyes.forEach(e=>e.scale.y=bl);pups.forEach(p=>p.position.set(0,.012,.106));
+    sh.forEach((s,k)=>{const sd=k?1:-1;s.rotation.set(0,0,sd*(.28+br*.03));el[k].rotation.set(0,0,sd*-.15);});hp.forEach(h=>h.rotation.set(0,0,0));an.forEach(a=>a.rotation.x=0);
+    if(mode==="look"){neck.rotation.x=-.3;pups.forEach(p=>p.position.set(0,.045,.09));}
+    if(mode==="ok"){// 폴짝: 웅크렸다 뛰어오르며 양팔 번쩍
+      const ph=(t*1.6)%1,air=ph<.6?Math.sin(ph/.6*Math.PI):0,crouch=ph>=.6?Math.sin((ph-.6)/.4*Math.PI):0;hips.position.y=.3+air*.22-crouch*.06;
+      hp.forEach((h,k)=>{h.rotation.x=-air*.6-crouch*.5;an[k].rotation.x=air*.7+crouch*.4;});sh.forEach((s,k)=>{const sd=k?1:-1;s.rotation.set(-.3,0,sd*(1.2+air*1.3));el[k].rotation.z=sd*.3;});neck.rotation.x=-air*.15;}
+    if(mode==="wave"){const w=Math.sin(t*11);sh[1].rotation.set(-.2,0,2.55);el[1].rotation.set(0,0,.25+w*.45);spine.rotation.z=-.06+w*.02;sh[0].rotation.set(0,0,-.35);}
+    if(mode==="tape"){// 줄자를 앞으로 쭉 빼서 재는 중 · 고개 끄덕
+      sh[0].rotation.set(-1.25,0,-.25);el[0].rotation.set(-.35,0,0);sh[1].rotation.set(-.9,0,.35);el[1].rotation.set(-.5,0,0);neck.rotation.x=.18+Math.sin(t*6)*.06;pups.forEach(p=>p.position.set(0,-.02,.095));}}};
   return g;}
 
 // ===== 1) 헌 집 거실 (영수증 · 도장 · 두껍이) — 밝은 아침, 이삿짐 상자 =====
@@ -733,31 +667,20 @@ else start(false);
 const trust=$("trust");
 const today=new Date(),ds=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const a=new Date(today);a.setDate(a.getDate()+14);$("d1").value=ds(a);
-// 탭: 클릭 · 좌우 화살표
-const tabs=[...document.querySelectorAll(".tab")],panes=tabs.map((_,i)=>$("pn"+i));
-function tabTo(i,focus){tabs.forEach((b,k)=>{const on=k===i;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;panes[k].hidden=!on;if(k<i)b.classList.add("done");});if(focus)tabs[i].focus();}
-tabs.forEach((b,i)=>{b.onclick=()=>tabTo(i);b.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();tabTo((i+(e.key==="ArrowRight"?1:4))%5,true);}};});
-document.querySelectorAll(".next").forEach(b=>b.onclick=()=>tabTo(+b.dataset.go,true));
 // 날짜 → 주말·월말 표시
 const dtag=()=>{const v=$("d1").value;if(!v)return[];const d=new Date(v+"T00:00"),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),r=[];if(d.getDay()===0||d.getDay()===6)r.push("주말");if(d.getDate()>last-5)r.push("월말");return r;};
-const showD=()=>{const r=dtag();$("dtag").textContent=r.length?`고르신 날은 ${r.join("·")}이에요. 값이 올라갈 수 있어요.`:"평일 · 월중이에요. 붐비지 않는 날이에요.";};$("d1").addEventListener("change",showD);showD();
+const showD=()=>{const r=dtag();$("dtag").textContent=r.length?`${r.join("·")}이라 값이 조금 오를 수 있어요.`:"평일·월중이라 붐비지 않는 날이에요.";};$("d1").addEventListener("change",showD);showD();
 // 손님 없는 이사 · 날짜 맡기기
 const syncA=()=>{$("absentMore").hidden=!trust.checked;$("flexHint").hidden=!$("flex").checked;};trust.addEventListener("change",syncA);$("flex").addEventListener("change",syncA);syncA();
 $("q").addEventListener("submit",e=>{e.preventDefault();const f=$("from").value.trim(),t=$("to").value.trim(),res=$("res");
-  if(!f||!t){tabTo(0);res.hidden=false;res.textContent="출발과 도착 주소(동)를 적어 주세요.";(f?$("to"):$("from")).focus();return;}
-  const ck=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value),big=ck("big"),ex=ck("extra"),up=[],dn=[];
-  dtag().forEach(x=>up.push(x));if($("sonless").checked)up.push("손없는날");
-  for(const [p,n] of[["f","출발"],["t","도착"]]){const fl=+$(p+"_fl").value||0;if($(p+"_ev").value==="없음"&&fl>=3)up.push(`${n} ${fl}층 · 엘리베이터 없음`);if($(p+"_lad").value.startsWith("필요 ·"))up.push(`${n} 사다리차`);if($(p+"_lad").value.endsWith("어려움"))up.push(`${n} 사다리차 설치 어려움`);if($(p+"_fee").value==="있음")up.push(`${n} 관리사무소 사용료`);if($(p+"_pk").value!=="앞에 주차 가능")up.push(`${n} ${$(p+"_pk").value}`);if($(p+"_st").value!=="보통")up.push(`${n} ${$(p+"_st").value}`);}
-  if(big.includes("피아노"))up.push("피아노");if($("dist").selectedIndex>=2)up.push($("dist").value.split(" ")[0]);if($("junk").selectedIndex)up.push("버릴 짐");
-  if(trust.checked)dn.push("손님 없는 이사 할인");if(trust.checked&&$("flex").checked)dn.push("날짜 맡기기 추가 할인");
+  if(!f||!t){res.hidden=false;res.textContent="출발과 도착 동네를 적어 주세요.";(f?$("to"):$("from")).focus();return;}
+  const up=dtag(),dn=[];if(trust.checked)dn.push("손님 없는 이사 할인");if(trust.checked&&$("flex").checked)dn.push("날짜 맡기기 추가 할인");
   res.hidden=false;res.textContent="";const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
-  res.append(el("h3","견적 요청 내용"));
-  res.append(el("p",`${f} → ${t} · ${$("kind").value} · ${$("rooms").value}${$("py").value?` ${$("py").value}평`:""}${big.length?` · ${big.join(", ")}`:""}${ex.length?` · 부가: ${ex.join(", ")}`:""}`));
-  const tg=el("div");tg.className="tags";up.forEach(x=>{const s=el("span","▲ "+x);s.className="up";tg.append(s);});dn.forEach(x=>{const s=el("span","▼ "+x);s.className="dn";tg.append(s);});if(tg.children.length){res.append(el("p","값에 영향을 주는 조건")) ;res.append(tg);}
-  const ul=el("ul");[ `① 허가업체 견적을 모아 예상 범위(최저가~최고가)로 보여 드려요.`,`② ${document.querySelector('input[name=how]:checked').value==="영상"?"방 영상으로":"체크리스트로"} 짐을 확인하면 확정 견적이 나와요.`,"③ 확정 뒤엔 짐이 바뀌지 않는 한 추가요금이 없어요."].forEach(x=>ul.append(el("li",x)));res.append(ul);
-  const b=el("b","시연 화면이라 실제로 접수되지 않았고, 금액은 계산하지 않아요.");res.append(b);});
+  res.append(el("h3","견적 요청 내용"),el("p",`${f} → ${t} · ${$("kind").value} · ${$("rooms").value}`));
+  const tg=el("div");tg.className="tags";up.forEach(x=>{const s=el("span","▲ "+x);s.className="up";tg.append(s);});dn.forEach(x=>{const s=el("span","▼ "+x);s.className="dn";tg.append(s);});if(tg.children.length)res.append(tg);
+  const ul=el("ul");["① 허가업체 견적을 모아 예상 범위(최저가~최고가)로 보여 드려요.","② 방 영상을 받으면서 짐(대형 가전·가구·박스), 건물(층수·엘리베이터·사다리차·주차), 부가 서비스(에어컨·청소·정리수납)를 함께 확인하고 확정 견적을 드려요.","③ 확정 뒤엔 짐이 바뀌지 않는 한 추가요금이 없어요. 파손 보험 포함, 이사 뒤 전입신고·인터넷·가스 이전도 안내해 드려요."].forEach(x=>ul.append(el("li",x)));res.append(ul);
+  res.append(el("b","시연 화면이라 실제로 접수되지 않았고, 금액은 계산하지 않아요."));});
 }
-</script>}
 </script>
 </body>
 </html>
